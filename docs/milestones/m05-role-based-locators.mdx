@@ -1,7 +1,169 @@
 ---
 title: "M05 — Refactor CSS selectors to role-based locators"
+description: Take a brittle, selector-heavy spec and rebuild it on user-facing locators.
 ---
 
 # M05 — Refactor CSS selectors to role-based locators
 
-_Content coming soon._
+<LevelBadge level="beginner" /> <TimeEstimate minutes={40} />
+
+**Track:** [Playwright Level 1](/playwright/level-1-core-mechanics)
+
+## Learning objectives
+
+- Recognize brittle, implementation-tied selectors on sight.
+- Convert them to role/label/text-based locators without changing what the test verifies.
+- Use strict mode correctly when multiple elements could match.
+
+## Prerequisites
+
+- [Locators](/playwright/level-1-core-mechanics/locators)
+
+## Scenario
+
+You've inherited this test against
+[demo.playwright.dev/todomvc](https://demo.playwright.dev/todomvc). It works today, but it's
+tightly coupled to the exact current markup — any CSS refactor that doesn't change user-
+visible behavior at all would break it:
+
+```ts
+import {test, expect} from '@playwright/test';
+
+test('todo flow', async ({page}) => {
+  await page.goto('https://demo.playwright.dev/todomvc');
+
+  await page.click('.new-todo');
+  await page.fill('.new-todo', 'Buy milk');
+  await page.press('.new-todo', 'Enter');
+
+  await page.click('.new-todo');
+  await page.fill('.new-todo', 'Walk the dog');
+  await page.press('.new-todo', 'Enter');
+
+  await page.click('ul.todo-list li:nth-child(1) input.toggle');
+
+  const count = await page.locator('ul.todo-list li').count();
+  expect(count).toBe(2);
+
+  await page.click('ul.todo-list li:nth-child(1) button.destroy');
+
+  const remaining = await page.locator('ul.todo-list li').count();
+  expect(remaining).toBe(1);
+});
+```
+
+## Tasks
+
+1. Identify every selector in this test that's tied to CSS classes or DOM position rather
+   than user-facing semantics.
+2. Rewrite the test using role-based, label-based, or the app's own `data-testid` locators
+   wherever possible.
+3. Split the single large test into smaller, atomic, well-named tests — this one is
+   currently checking three unrelated things (adding items, completing an item, deleting an
+   item) under one vague name.
+4. Confirm your rewritten tests still pass and still verify the same behaviors as the
+   original.
+
+## Acceptance criteria
+
+- No `nth-child`, no bare CSS class selectors (`.new-todo`, `.toggle`, `.destroy`), and no
+  XPath anywhere in the rewritten tests.
+- The single original test is split into at least 3 separate, atomically-named tests.
+- Each rewritten test still passes.
+- At least one rewritten locator uses chaining/filtering (from the [Locators
+  page](/playwright/level-1-core-mechanics/locators)) instead of positional indexing
+  (`nth-child`) to target a specific item.
+
+## Hints
+
+<details>
+<summary>Hint 1</summary>
+
+The `.new-todo` input has a placeholder — use `getByPlaceholder`. It's used repeatedly
+throughout the original; every one of those calls should become the same locator.
+
+</details>
+
+<details>
+<summary>Hint 2 — replacing `nth-child(1)`</summary>
+
+`nth-child(1)` assumes position, which breaks the moment item order changes for any reason.
+Replace it with `.filter({hasText: '...'})` scoped to the specific item's text, the same
+pattern used in [Milestone M04](/milestones/m04-first-playwright-tests).
+
+</details>
+
+## Solution
+
+<details>
+<summary>Reference solution</summary>
+
+```ts
+import {test, expect} from '@playwright/test';
+
+test.beforeEach(async ({page}) => {
+  await page.goto('https://demo.playwright.dev/todomvc');
+});
+
+async function addTodo(page, text: string) {
+  await page.getByPlaceholder('What needs to be done?').fill(text);
+  await page.getByPlaceholder('What needs to be done?').press('Enter');
+}
+
+test('adding two items shows both in the list', async ({page}) => {
+  await addTodo(page, 'Buy milk');
+  await addTodo(page, 'Walk the dog');
+
+  await expect(page.getByTestId('todo-item')).toHaveCount(2);
+});
+
+test('completing an item marks it complete without affecting others', async ({page}) => {
+  await addTodo(page, 'Buy milk');
+  await addTodo(page, 'Walk the dog');
+
+  const milkItem = page.getByTestId('todo-item').filter({hasText: 'Buy milk'});
+  await milkItem.getByRole('checkbox').check();
+
+  await expect(milkItem).toHaveClass(/completed/);
+  await expect(
+    page.getByTestId('todo-item').filter({hasText: 'Walk the dog'}),
+  ).not.toHaveClass(/completed/);
+});
+
+test('deleting an item removes only that item', async ({page}) => {
+  await addTodo(page, 'Buy milk');
+  await addTodo(page, 'Walk the dog');
+
+  const milkItem = page.getByTestId('todo-item').filter({hasText: 'Buy milk'});
+  await milkItem.hover();
+  await milkItem.getByRole('button', {name: 'Delete'}).click();
+
+  await expect(page.getByTestId('todo-item')).toHaveCount(1);
+  await expect(page.getByTestId('todo-title')).toHaveText('Walk the dog');
+});
+```
+
+Each test now states clearly, in its name, exactly one behavior it verifies. None of them
+depend on item position — they select by text content, which only breaks if the actual item
+text changes, exactly the [locator resilience
+principle](/playwright/level-1-core-mechanics/locators) this milestone is practicing.
+
+</details>
+
+## Stretch goals
+
+- Find and fix any remaining implicit assumption about item order in your rewritten tests.
+- Extract `addTodo` into a proper [fixture](/playwright/level-2-structuring-a-suite/fixtures-and-hooks)
+  instead of a plain helper function (Level 2 material — optional preview).
+
+## Self-assessment checklist
+
+<Checklist
+  id="m05-self-assessment"
+  items={[
+    'Zero CSS class selectors and zero nth-child remain in my rewritten tests',
+    'Every rewritten test still passes and verifies the same behavior as the original',
+    'The one large test is now split into atomic, individually-named tests',
+    'I used filter-by-text instead of positional indexing at least once',
+  ]}
+/>

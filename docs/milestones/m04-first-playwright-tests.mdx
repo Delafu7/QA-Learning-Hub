@@ -1,7 +1,148 @@
 ---
 title: "M04 — Your first three Playwright tests"
+description: Scaffold a project and write three tests against a public demo app.
 ---
 
 # M04 — Your first three Playwright tests
 
-_Content coming soon._
+<LevelBadge level="beginner" /> <TimeEstimate minutes={45} />
+
+**Track:** [Playwright Level 0-1](/playwright/level-0-orientation)
+
+## Learning objectives
+
+- Scaffold a real Playwright project from scratch.
+- Write tests using role-based and test-ID locators against a real, running app.
+- Use web-first assertions correctly.
+
+## Prerequisites
+
+- [Installation and Project Scaffolding](/playwright/level-0-orientation/installation-and-scaffolding)
+- [Locators](/playwright/level-1-core-mechanics/locators)
+- [Assertions](/playwright/level-1-core-mechanics/assertions)
+
+## Scenario
+
+You're going to test [demo.playwright.dev/todomvc](https://demo.playwright.dev/todomvc) — a
+small, stable, public TodoMVC app maintained specifically for practicing Playwright. It has:
+a text input (placeholder "What needs to be done?") for adding items, a checkbox per item to
+mark it complete, a delete button per item, a "Mark all as complete" checkbox, filter links
+(All/Active/Completed), and a "Clear completed" button.
+
+## Tasks
+
+1. Scaffold a new Playwright project (`npm init playwright@latest`) in a fresh directory.
+2. Write **Test 1**: adding an item makes it appear in the list with the correct text.
+3. Write **Test 2**: completing an item (checking its checkbox) marks it visually complete
+   and it's excluded when the "Active" filter is applied.
+4. Write **Test 3**: deleting an item removes it from the list, and the remaining items are
+   unaffected.
+5. Run all three tests headless, then run them again with `--headed` to watch them execute.
+
+## Acceptance criteria
+
+- All three tests pass consistently when run with `npx playwright test`.
+- No test uses `page.click('.some-css-class')` or an XPath selector — every locator is
+  role-based, label-based, text-based, or uses the app's existing `data-testid` attributes.
+- No test uses `waitForTimeout` or any hard sleep.
+- Each test is independent — running any single one alone (`npx playwright test -g "adds"`)
+  passes without needing the others to have run first.
+
+## Hints
+
+<details>
+<summary>Hint 1 — finding the right locator for a specific item's checkbox</summary>
+
+Each todo item has `data-testid="todo-item"`. There will be more than one on the page once
+you've added an item, so scope to the specific one by its text before finding the checkbox
+inside it — the same filter-then-locate pattern from the [Locators
+page](/playwright/level-1-core-mechanics/locators).
+
+</details>
+
+<details>
+<summary>Hint 2 — waiting for the "Active" filter to apply</summary>
+
+The filter is a link (`page.getByRole('link', {name: 'Active'})`). After clicking it, don't
+add a sleep — assert directly on what should now be true (e.g. that the completed item's
+locator is not visible under the Active filter). A correctly-written web-first assertion
+will wait for the filtered view to update on its own.
+
+</details>
+
+## Solution
+
+<details>
+<summary>Reference solution</summary>
+
+```ts
+import {test, expect} from '@playwright/test';
+
+test.beforeEach(async ({page}) => {
+  await page.goto('https://demo.playwright.dev/todomvc');
+});
+
+test('adding an item shows it in the list', async ({page}) => {
+  await page.getByPlaceholder('What needs to be done?').fill('Buy milk');
+  await page.getByPlaceholder('What needs to be done?').press('Enter');
+
+  await expect(page.getByTestId('todo-title')).toHaveText('Buy milk');
+});
+
+test('completing an item hides it from the Active filter', async ({page}) => {
+  await page.getByPlaceholder('What needs to be done?').fill('Buy milk');
+  await page.getByPlaceholder('What needs to be done?').press('Enter');
+
+  const item = page.getByTestId('todo-item').filter({hasText: 'Buy milk'});
+  await item.getByRole('checkbox').check();
+  await expect(item).toHaveClass(/completed/);
+
+  await page.getByRole('link', {name: 'Active'}).click();
+  await expect(page.getByTestId('todo-item')).toHaveCount(0);
+});
+
+test('deleting an item removes only that item', async ({page}) => {
+  await page.getByPlaceholder('What needs to be done?').fill('Buy milk');
+  await page.getByPlaceholder('What needs to be done?').press('Enter');
+  await page.getByPlaceholder('What needs to be done?').fill('Walk the dog');
+  await page.getByPlaceholder('What needs to be done?').press('Enter');
+
+  const milkItem = page.getByTestId('todo-item').filter({hasText: 'Buy milk'});
+  await milkItem.hover(); // the delete button is only shown on hover
+  await milkItem.getByRole('button', {name: 'Delete'}).click();
+
+  await expect(page.getByTestId('todo-item')).toHaveCount(1);
+  await expect(page.getByTestId('todo-title')).toHaveText('Walk the dog');
+});
+```
+
+A few things worth noticing: `hover()` before clicking Delete matters because the delete
+button is only rendered visibly on hover in this app — a real UI behavior your test has to
+account for, not something to work around. Each test adds its own todo item(s) at the start
+rather than relying on a previous test having added one — that's the independence the
+acceptance criteria require, since a shared browser session between tests would otherwise
+create exactly the kind of order-dependent flakiness covered in [Determinism and
+Flakiness](/automation-foundations/determinism-and-flakiness).
+
+</details>
+
+## Stretch goals
+
+- Add a fourth test for the "Mark all as complete" checkbox (`page.getByLabel('Mark all as
+  complete')`).
+- Add a test for the "Clear completed" button removing only completed items.
+- Refactor the repeated "add an item" steps into a small helper function or your first
+  [fixture](/playwright/level-2-structuring-a-suite/fixtures-and-hooks) (Level 2 material —
+  optional preview if you want a head start).
+
+## Self-assessment checklist
+
+<Checklist
+  id="m04-self-assessment"
+  items={[
+    'All three tests pass when run together and when run individually',
+    'I used zero CSS class selectors and zero XPath',
+    'I used zero waitForTimeout calls',
+    'I can explain why each test creates its own todo item instead of relying on a previous test',
+  ]}
+/>

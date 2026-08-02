@@ -1,7 +1,153 @@
 ---
 title: "M10 — Run an accessibility audit and triage the findings"
+description: Run axe-core against a real page and turn violations into a prioritized backlog.
 ---
 
 # M10 — Run an accessibility audit and triage the findings
 
-_Content coming soon._
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={50} />
+
+**Track:** [Playwright Level 3](/playwright/level-3-advanced)
+
+## Learning objectives
+
+- Run an automated accessibility scan with `@axe-core/playwright` and read structured
+  results.
+- Triage violations by severity into a prioritized, actionable list.
+- Recognize what an automated scan can't tell you, and note what would need manual
+  verification.
+
+## Prerequisites
+
+- [Accessibility Testing](/playwright/level-3-advanced/accessibility-testing)
+
+## Scenario
+
+You'll audit [demo.playwright.dev/todomvc](https://demo.playwright.dev/todomvc) — the same
+app from earlier milestones. This milestone is deliberately open-ended on the specific
+findings: you're going to run a real scan and work with whatever it actually reports, not a
+pre-determined list, because that's what real accessibility testing looks like. Automated
+scan results also change over time as tools and target apps update, so working from your own
+live results is more honest practice than a fixed answer key would be.
+
+## Tasks
+
+1. In a fresh project, install `@axe-core/playwright` and write a test that runs `new
+   AxeBuilder({page}).analyze()` against the TodoMVC app.
+2. Print out every violation's `id`, `impact`, and `description` (don't just assert
+   `violations` is empty yet — you need to see what's actually there first).
+3. For each violation found, write one row in a triage table: violation ID, impact level,
+   a plain-language description of the real-world effect on a user, and a proposed priority
+   (Critical/High/Medium/Low — see [severity vs.
+   priority](/qa-process/bug-reporting)) with your reasoning.
+4. Decide, and justify, which violations (if any) should be **gating** — failing the test
+   suite — versus tracked but non-blocking for now.
+5. Write down at least one thing a screen reader user might struggle with on this page that
+   you don't think the automated scan would catch, and explain why it's outside the scan's
+   reach.
+
+## Acceptance criteria
+
+- Your test successfully runs and prints real violation data (or confirms zero violations —
+  either is a valid finding, but it must be the *actual* result of running the scan, not
+  assumed).
+- Every violation found has a triage row with a stated real-world effect and a priority,
+  not just the raw axe-core output copied verbatim.
+- Your gating decision is justified with reasoning, not just "block everything" or "block
+  nothing."
+- Task 5's manual-testing gap is genuinely outside what a rule-based scanner could plausibly
+  detect (not something axe-core actually does check, like missing alt text).
+
+## Hints
+
+<details>
+<summary>Hint 1 — if the scan finds zero violations</summary>
+
+That's a legitimate, real result — TodoMVC is a small, well-built reference app, and it's
+entirely possible axe-core reports nothing. If that happens, don't fabricate findings to
+fill out the triage table — instead, write your triage section explaining *why* zero
+violations doesn't mean the page is fully accessible (tie this back to the "what automated
+checks can and cannot catch" section of the [Accessibility Testing
+page](/playwright/level-3-advanced/accessibility-testing)), and complete task 5 as your
+actual deliverable for this scenario.
+
+</details>
+
+<details>
+<summary>Hint 2 — what manual testing might reveal that a scan can't</summary>
+
+Try tabbing through the page using only your keyboard (no mouse) and see if you can add,
+complete, and delete a todo item without ever touching the mouse. Also consider: does the
+reading order (what a screen reader would announce, top to bottom) match the logical order a
+sighted user would follow visually?
+
+</details>
+
+## Solution
+
+<details>
+<summary>Reference approach</summary>
+
+```ts
+import {test, expect} from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+
+test('accessibility audit of the TodoMVC app', async ({page}) => {
+  await page.goto('https://demo.playwright.dev/todomvc');
+
+  // Add a todo first so the scan covers the populated-list state too,
+  // not just the empty initial page.
+  await page.getByPlaceholder('What needs to be done?').fill('Buy milk');
+  await page.getByPlaceholder('What needs to be done?').press('Enter');
+
+  const results = await new AxeBuilder({page}).analyze();
+
+  for (const violation of results.violations) {
+    console.log(`[${violation.impact}] ${violation.id}: ${violation.description}`);
+  }
+
+  // Once you've reviewed the output and decided which violations (if
+  // any) should gate the suite, replace this with a real assertion —
+  // e.g. asserting zero violations of 'critical' or 'serious' impact
+  // specifically, if that's the gating decision your triage reached:
+  const gatingViolations = results.violations.filter(
+    (v) => v.impact === 'critical' || v.impact === 'serious',
+  );
+  expect(gatingViolations).toEqual([]);
+});
+```
+
+**Triage table template** (fill in with your actual results):
+
+| Violation ID | Impact | Real-world effect | Priority | Gate the suite? |
+|---|---|---|---|---|
+| *(from your scan)* | | | | |
+
+**A manual-only gap, regardless of your specific scan results:** whether the *order* in
+which a screen reader announces the "What needs to be done?" input, the item count, and the
+filter links makes logical sense as a sequential experience — axe-core checks individual
+elements against WCAG rules, but it has no model of whether the overall flow through the
+page makes sense as an experience, which is fundamentally a judgment call only a human (ideally
+someone who actually uses a screen reader day to day) can make.
+
+</details>
+
+## Stretch goals
+
+- Scope your scan to exclude a specific region (`.exclude(...)`) and confirm the excluded
+  violations, if any, disappear from the result.
+- Run the scan again after completing and then deleting a todo item, to check whether the
+  transient states (an item mid-deletion, an empty list after clearing) introduce any new
+  violations not present in the initial state.
+
+## Self-assessment checklist
+
+<Checklist
+  id="m10-self-assessment"
+  items={[
+    'I ran a real scan and worked from actual results, not assumed findings',
+    'Every violation I found has a stated real-world effect and priority, not just the raw axe-core text',
+    'My gating decision has explicit reasoning behind it',
+    'My manual-testing gap is genuinely outside automated detection, not something axe-core already checks',
+  ]}
+/>

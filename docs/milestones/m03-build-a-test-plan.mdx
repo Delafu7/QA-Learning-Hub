@@ -1,7 +1,176 @@
 ---
 title: "M03 — Build a test plan for a small feature"
+description: Write a scoped test plan for a real feature using the reusable template.
 ---
 
 # M03 — Build a test plan for a small feature
 
-_Content coming soon._
+<LevelBadge level="beginner" /> <TimeEstimate minutes={60} />
+
+**Track:** [QA Process & Craft](/qa-process)
+
+## Learning objectives
+
+- Scope a test plan proportionally to a feature's actual risk.
+- Apply risk-based thinking to decide what gets deep coverage vs. a light pass.
+- Write explicit, checkable entry and exit criteria.
+
+## Prerequisites
+
+- [Test Plans and Test Strategy](/qa-process/test-plan-strategy)
+- [Risk-Based Testing](/testing-fundamentals/risk-based-testing)
+
+## Scenario
+
+Your team is shipping a new feature: **bulk CSV import of contacts**. Users can upload a CSV
+file with columns for name, email, phone, and company; the system validates each row and
+either imports it or reports a per-row error, then shows a summary ("142 imported, 3 skipped
+due to errors"). Key facts:
+
+- Max file size: 5MB. Max rows: 10,000.
+- Duplicate emails (matching an existing contact) are skipped, not overwritten, and counted
+  separately in the summary.
+- This is a new feature, replacing a manual "add contacts one at a time" workflow that
+  existing users are used to.
+- The feature will be available to all paid-tier accounts at launch — a meaningful chunk of
+  the user base.
+- There's no separate staging import queue — imports run synchronously against production
+  data as soon as the user confirms.
+
+## Tasks
+
+1. Using the [test plan template](/qa-process/test-plan-strategy), write a scoped plan for
+   this feature. Include scope, objectives, test approach, environment/test data, entry
+   criteria, and exit criteria at minimum.
+2. In the test approach section, explicitly note which [test design
+   techniques](/testing-fundamentals/test-design-techniques) apply to which parts of the
+   feature (e.g. where do boundary values matter, where does a decision table help).
+3. Do a lightweight risk assessment (see [Risk-Based
+   Testing](/testing-fundamentals/risk-based-testing)) for at least three distinct aspects of
+   this feature, and let it visibly shape your test approach — some parts should get more
+   coverage than others, and your plan should say why.
+4. Write exit criteria specific enough that two different people would agree on whether
+   they've been met.
+
+## Acceptance criteria
+
+- The plan explicitly states what's out of scope, not just what's in scope.
+- At least one boundary-value-relevant area (file size or row count) and one decision-table-
+  relevant area (the row validation/import/skip logic) are called out with the specific
+  technique named.
+- The risk assessment covers at least three aspects and visibly changes the depth of testing
+  recommended for at least one of them (not uniform depth everywhere).
+- Exit criteria are objective and checkable — no vague language like "sufficiently tested."
+
+## Hints
+
+<details>
+<summary>Hint 1 — where the real risk is</summary>
+
+Notice "imports run synchronously against production data" and "replacing a manual workflow
+existing users are used to." Those two facts should push your risk assessment toward
+something specific: what happens on a partial failure mid-import (some rows imported, then
+something goes wrong)? Is that recoverable, and does the user have a clear way to know
+exactly what happened?
+
+</details>
+
+<details>
+<summary>Hint 2 — scope boundaries</summary>
+
+The feature description doesn't mention what happens with malformed CSV files (wrong
+encoding, extra columns, missing headers) — is that in scope for this test plan, or a
+separate concern? State your assumption explicitly rather than leaving it ambiguous.
+
+</details>
+
+## Solution
+
+<details>
+<summary>Reference solution</summary>
+
+```markdown
+# Test Plan: Bulk CSV Import of Contacts
+
+## Scope
+Uploading a CSV file (up to 5MB, up to 10,000 rows) with name/email/phone/company columns;
+per-row validation and import; duplicate-email skip logic; the post-import summary.
+Explicitly out of scope for this plan: CSV files with non-UTF-8 encoding or non-standard
+delimiters (assumed handled by a separate "malformed file" validation pass, to be confirmed
+with engineering before sign-off) and performance/load testing beyond the stated 10,000-row
+limit.
+
+## Objectives
+Verify correct import behavior across valid data, boundary conditions (file size, row
+count), duplicate handling, and partial-failure recovery, given this replaces a workflow
+existing paying users depend on and runs synchronously against live data.
+
+## Test approach
+- Equivalence partitioning + boundary value analysis on file size (just under/at/over 5MB)
+  and row count (0 rows, 1 row, 9999, 10,000, 10,001).
+- Decision table for per-row outcome: valid data + new email (imported), valid data +
+  duplicate email (skipped, counted), invalid data regardless of email status (rejected,
+  reason shown), covering the row-level validation/import/skip logic.
+- Exploratory pass specifically on interrupted/partial imports (closing the tab mid-import,
+  a network drop mid-request) given the synchronous, production-data nature of this
+  feature — this is the highest-risk area per the risk assessment below.
+- Manual review of the summary screen's accuracy against actual database state after each
+  test import.
+
+## Environment and test data
+Staging (with production-equivalent database configuration), using generated CSV fixtures
+for each boundary case, plus a small set of pre-existing contacts to test duplicate-email
+skip behavior against.
+
+## Entry criteria
+Feature deployed to staging; DoR met on the originating ticket; CSV fixture files prepared
+for each planned test case.
+
+## Exit criteria
+All planned test cases executed; all boundary and decision-table cases pass; no open
+Critical/High severity defects; the partial-failure/interruption scenario has been tested at
+least once and its actual behavior documented (even if it surfaces a defect to be triaged
+separately, "documented and triaged" satisfies this criterion — "zero defects" is not
+required to exit, given this is a new, higher-risk feature).
+
+## Risks and assumptions
+1. **Partial/interrupted import (High risk):** synchronous, production-data writes with no
+   staging queue mean a failure mid-import could leave data in an inconsistent, unclear
+   state. Gets the deepest coverage (dedicated exploratory charter, not just scripted
+   cases).
+2. **Row validation/duplicate logic (Medium risk):** well-defined, testable via a decision
+   table — moderate risk because it's new code, but the logic itself is fully specified and
+   not ambiguous.
+3. **Malformed file handling (assumed out of scope, Low risk *for this plan*):** flagged as
+   an open assumption requiring confirmation, not tested here — if engineering confirms this
+   isn't handled by a separate pass, this plan will need to be revised before exit.
+
+## Roles and responsibilities
+[Tester name] executes the plan; [Engineer name] available for triage of any defects found
+in the interrupted-import exploratory session.
+
+## Schedule
+Testing begins once entry criteria are met; targeting sign-off within 3 business days given
+this is a new-user-facing feature going to a large existing account base.
+```
+
+</details>
+
+## Stretch goals
+
+- Write the equivalent test plan as a checklist your team could actually paste into a ticket
+  template.
+- Identify what would change in this plan if the feature were being rolled out behind a
+  feature flag to 1% of accounts first, rather than to all paid accounts at once.
+
+## Self-assessment checklist
+
+<Checklist
+  id="m03-self-assessment"
+  items={[
+    'My plan explicitly states what is out of scope, not just what is in scope',
+    'I named specific test design techniques and applied them to specific parts of the feature',
+    'My risk assessment visibly changed how much testing depth different areas get',
+    'My exit criteria are objective enough that two people would agree whether they are met',
+  ]}
+/>

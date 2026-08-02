@@ -40,6 +40,16 @@ network. `route.fulfill()` responds with whatever you specify — status code, h
 without the real backend ever being called. This test can reliably force a 500 response
 every single run, something you generally can't do on demand against a real API.
 
+For a 2xx JSON response specifically, `fulfill`'s `json` option saves the manual
+`JSON.stringify` and `contentType` — it serializes the value and sets the content type for
+you:
+
+```ts
+await page.route('**/api/v1/fruits', (route) =>
+  route.fulfill({json: [{name: 'Strawberry', id: 21}]}),
+);
+```
+
 ## Modifying instead of fully replacing a response
 
 ```ts

@@ -1,7 +1,135 @@
 ---
 title: "M09 — Add a hybrid API + UI test"
+description: Cross-check that the UI accurately reflects what the real API actually returns.
 ---
 
 # M09 — Add a hybrid API + UI test
 
-_Content coming soon._
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={45} />
+
+**Track:** [Playwright Level 3](/playwright/level-3-advanced) / [API Testing](/api-testing)
+
+## Learning objectives
+
+- Combine the `request` fixture and `page` fixture in a single test with a real purpose.
+- Write a test that verifies frontend/backend consistency, not just frontend behavior in
+  isolation.
+- Recognize the difference between this pattern and "seed via API, verify via UI" from
+  [API Testing with the request Fixture](/playwright/level-3-advanced/api-testing-with-playwright).
+
+## Prerequisites
+
+- [API Testing with the request Fixture](/playwright/level-3-advanced/api-testing-with-playwright)
+- [Testing APIs with Playwright](/api-testing/testing-apis-with-playwright)
+
+## Scenario
+
+You'll use [demo.playwright.dev/api-mocking](https://demo.playwright.dev/api-mocking/)
+again — this time with **no mocking at all**. Its UI fetches and displays fruit data from
+`api/v1/fruits`, which you can also call directly. Your job is to write a test that verifies
+the UI is *actually showing what the real API returns* — a genuinely different kind of
+hybrid test than seeding data via API and checking the UI reflects it. This one checks that
+the frontend and backend haven't drifted out of sync with each other, which matters
+specifically because a frontend and backend are often built, deployed, and changed somewhat
+independently.
+
+## Tasks
+
+1. Write a test that calls `GET api/v1/fruits` directly using the `request` fixture and
+   captures the response data.
+2. In the same test, navigate to the UI page.
+3. Assert that the number of fruit items rendered in the UI matches the number of items the
+   API returned.
+4. Assert that at least one specific fruit name from the real API response is visible in the
+   UI.
+5. Write a short comment in your test explaining, in your own words, what kind of bug this
+   test would catch that a UI-only test (with hardcoded expected fruit names) would not.
+
+## Acceptance criteria
+
+- The test makes a real, unmocked API call and a real page navigation — no `page.route()`
+  anywhere in this test.
+- At least one assertion compares a *count* derived from the live API response against
+  what's rendered, not a hardcoded number.
+- At least one assertion checks specific content (a fruit name) taken from the actual API
+  response at test-run time, not typed in as a literal string.
+- The explanatory comment from task 5 is present and specific (not "this tests the API and
+  UI together").
+
+## Hints
+
+<details>
+<summary>Hint 1 — getting a value from the API response into your UI assertion</summary>
+
+```ts
+const response = await request.get('https://demo.playwright.dev/api-mocking/api/v1/fruits');
+const fruits = await response.json();
+// fruits is now an array you can pull values from for your later assertions
+```
+
+</details>
+
+<details>
+<summary>Hint 2 — counting rendered items</summary>
+
+The fruit list renders as `<li>` elements, which get an implicit `listitem` ARIA role —
+`page.getByRole('listitem')` should give you a count to compare against `fruits.length`.
+
+</details>
+
+## Solution
+
+<details>
+<summary>Reference solution</summary>
+
+```ts
+import {test, expect} from '@playwright/test';
+
+test('the UI shows exactly the fruits the API returns', async ({request, page}) => {
+  const response = await request.get('https://demo.playwright.dev/api-mocking/api/v1/fruits');
+  expect(response.status()).toBe(200);
+  const fruits: {name: string; id: number}[] = await response.json();
+
+  await page.goto('https://demo.playwright.dev/api-mocking/');
+
+  // Count check: catches a bug where the API adds/removes items but the
+  // UI's rendering logic silently drops or duplicates some of them.
+  await expect(page.getByRole('listitem')).toHaveCount(fruits.length);
+
+  // Content check, using a real value from the live response rather than
+  // a hardcoded fruit name: catches a bug where the UI renders the right
+  // NUMBER of items but with stale, cached, or mistranslated content.
+  const firstFruitName = fruits[0].name;
+  await expect(page.getByText(firstFruitName, {exact: true})).toBeVisible();
+});
+```
+
+**What this catches that a UI-only test with hardcoded expectations wouldn't:** if someone
+hardcodes `expect(page.getByText('Strawberry')).toBeVisible()` in a UI test, that test keeps
+passing even if the API's actual data changes entirely (as long as "Strawberry" happens to
+still be in there) — it never notices if the *count* is wrong, or if the API and UI have
+genuinely drifted apart (a rendering bug that drops the 3rd item in every response, for
+example, regardless of what that item happens to be named on any given run).
+
+</details>
+
+## Stretch goals
+
+- Extend the test to verify every single fruit name from the API appears somewhere in the
+  UI, not just the first one.
+- Discuss (as a comment, or with a teammate if you're doing this milestone in a group): what
+  would make this test flaky if the real API's data could change between the two calls
+  (the direct API call and whatever the page's own internal fetch does)? Is that a real risk
+  here, and if it were, how would you mitigate it?
+
+## Self-assessment checklist
+
+<Checklist
+  id="m09-self-assessment"
+  items={[
+    'My test makes a real API call and a real page load, with no mocking',
+    'At least one assertion uses a count derived from the live API response, not a hardcoded number',
+    'At least one assertion checks specific content pulled from the API response, not a literal string I typed',
+    'I can explain what kind of bug this test catches that a UI-only test with hardcoded expectations would miss',
+  ]}
+/>

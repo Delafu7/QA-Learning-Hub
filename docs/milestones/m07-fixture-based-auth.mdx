@@ -1,7 +1,186 @@
 ---
 title: "M07 — Build a fixture-based auth setup"
+description: Replace UI login in every test with a storageState fixture and global setup.
 ---
 
 # M07 — Build a fixture-based auth setup
 
-_Content coming soon._
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={60} />
+
+**Track:** [Playwright Level 2](/playwright/level-2-structuring-a-suite)
+
+## Learning objectives
+
+- Build a setup project that authenticates once and saves `storageState`.
+- Wire a real test project to depend on that setup and start already authenticated.
+- Measure and explain the speed and reliability improvement over logging in per test.
+
+## Prerequisites
+
+- [Authentication](/playwright/level-2-structuring-a-suite/authentication)
+- [`playwright.config.ts` In Depth](/playwright/level-2-structuring-a-suite/playwright-config)
+
+## Scenario
+
+You'll use [the-internet.herokuapp.com/login](https://the-internet.herokuapp.com/login) — a
+long-standing, stable public QA practice site with a genuinely working login form. Valid
+credentials are `tomsmith` / `SuperSecretPassword!`, publicly documented on the login page
+itself. A successful login redirects to `/secure`, which shows a "You logged into a secure
+area!" message and a "Logout" link.
+
+You've been handed three tests that each log in through the UI independently:
+
+```ts
+async function login(page) {
+  await page.goto('https://the-internet.herokuapp.com/login');
+  await page.getByLabel('Username').fill('tomsmith');
+  await page.getByLabel('Password').fill('SuperSecretPassword!');
+  await page.getByRole('button', {name: 'Login'}).click();
+}
+
+test('secure area shows a welcome message', async ({page}) => {
+  await login(page);
+  await expect(page.getByText('You logged into a secure area!')).toBeVisible();
+});
+
+test('secure area has a logout link', async ({page}) => {
+  await login(page);
+  await expect(page.getByRole('link', {name: 'Logout'})).toBeVisible();
+});
+
+test('secure area heading is correct', async ({page}) => {
+  await login(page);
+  await expect(page.getByRole('heading', {name: 'Secure Area'})).toBeVisible();
+});
+```
+
+## Tasks
+
+1. Create a setup project (`tests/auth.setup.ts`) that logs in once and saves `storageState`
+   to a file.
+2. Configure `playwright.config.ts` with a `setup` project and a real test project that
+   `dependencies` on it and loads the saved `storageState`.
+3. Rewrite the three tests above to navigate directly to `/secure` — no login call inside any
+   of them — relying entirely on the pre-authenticated state.
+4. Confirm all three tests still pass, and that the login form is only ever submitted once
+   per full test run (add a `console.log` in the setup file temporarily to confirm it runs
+   exactly once, not three times).
+
+## Acceptance criteria
+
+- No test file other than `auth.setup.ts` contains a call to `getByLabel('Username')` or
+  submits the login form.
+- All three tests pass when run together.
+- The setup project runs exactly once per full suite run, confirmed by your own check in
+  task 4.
+- `playwright/.auth/` (or wherever you save `storageState`) is added to `.gitignore`.
+
+## Hints
+
+<details>
+<summary>Hint 1 — the config wiring</summary>
+
+You need two projects: one with `testMatch: /auth\.setup\.ts/` and no `dependencies`, and one
+(your real Chromium project) with `dependencies: ['setup']` and `use: {storageState:
+'playwright/.auth/user.json'}`. See the pattern in the [Authentication
+page](/playwright/level-2-structuring-a-suite/authentication).
+
+</details>
+
+<details>
+<summary>Hint 2 — confirming the secure area without logging in</summary>
+
+Once `storageState` is loaded for a project, `page.goto('https://the-internet.herokuapp.com/secure')`
+should land you directly on the authenticated page — no redirect back to `/login` — because
+the session cookie from your saved state is already present.
+
+</details>
+
+## Solution
+
+<details>
+<summary>Reference solution</summary>
+
+```ts
+// tests/auth.setup.ts
+import {test as setup} from '@playwright/test';
+
+const authFile = 'playwright/.auth/user.json';
+
+setup('authenticate', async ({page}) => {
+  await page.goto('https://the-internet.herokuapp.com/login');
+  await page.getByLabel('Username').fill('tomsmith');
+  await page.getByLabel('Password').fill('SuperSecretPassword!');
+  await page.getByRole('button', {name: 'Login'}).click();
+  await page.waitForURL('**/secure');
+
+  await page.context().storageState({path: authFile});
+});
+```
+
+```ts
+// playwright.config.ts
+export default defineConfig({
+  projects: [
+    {name: 'setup', testMatch: /auth\.setup\.ts/},
+    {
+      name: 'chromium',
+      use: {...devices['Desktop Chrome'], storageState: 'playwright/.auth/user.json'},
+      dependencies: ['setup'],
+    },
+  ],
+});
+```
+
+```ts
+// tests/secure-area.spec.ts
+import {test, expect} from '@playwright/test';
+
+test.beforeEach(async ({page}) => {
+  await page.goto('https://the-internet.herokuapp.com/secure');
+});
+
+test('secure area shows a welcome message', async ({page}) => {
+  await expect(page.getByText('You logged into a secure area!')).toBeVisible();
+});
+
+test('secure area has a logout link', async ({page}) => {
+  await expect(page.getByRole('link', {name: 'Logout'})).toBeVisible();
+});
+
+test('secure area heading is correct', async ({page}) => {
+  await expect(page.getByRole('heading', {name: 'Secure Area'})).toBeVisible();
+});
+```
+
+```
+# .gitignore
+playwright/.auth/
+```
+
+With this structure, `npx playwright test` runs the `setup` project first (once), then the
+`chromium` project's three tests all start already authenticated via the saved
+`storageState` — login happens exactly once per full run, not three times, which is both
+faster and means a login-form bug can't accidentally fail all three unrelated tests at once.
+
+</details>
+
+## Stretch goals
+
+- Add a fourth test verifying that navigating to `/secure` **without** the saved
+  `storageState` (create a second project with no `storageState` set) correctly redirects
+  back to `/login` — proving the protection is real, not just that your happy path works.
+- Time a full run of this suite against a version where all three tests log in
+  independently, and note the difference.
+
+## Self-assessment checklist
+
+<Checklist
+  id="m07-self-assessment"
+  items={[
+    'No test file other than the setup file submits the login form',
+    'All three tests pass together, starting from a pre-authenticated state',
+    'I confirmed the setup project runs exactly once per full suite run',
+    'The saved storageState file is gitignored, not committed',
+  ]}
+/>

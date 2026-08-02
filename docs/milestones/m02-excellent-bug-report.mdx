@@ -1,7 +1,171 @@
 ---
 title: "M02 — Turn a messy bug into an excellent report"
+description: Rewrite a vague, evidence-free bug report so a developer can act on it immediately.
 ---
 
 # M02 — Turn a messy bug into an excellent report
 
-_Content coming soon._
+<LevelBadge level="beginner" /> <TimeEstimate minutes={30} />
+
+**Track:** [QA Process & Craft](/qa-process)
+
+## Learning objectives
+
+- Recognize what's missing from a vague bug report.
+- Write reproduction steps precise enough that someone else gets the same result.
+- Set severity and priority independently, with reasoning.
+
+## Prerequisites
+
+- [Bug Reporting](/qa-process/bug-reporting)
+
+## Scenario
+
+A colleague on your team, testing quickly before a demo, filed this bug report and moved on
+to something else:
+
+> **Title:** export doesn't work
+>
+> Tried exporting my report and it just doesn't work. Please fix ASAP, this is blocking the
+> demo tomorrow!!
+
+That's the entire report. You've been asked to investigate and turn it into something the
+backend team can actually act on. Through your own investigation (imagine you reproduced
+this yourself against a reporting feature that lets a user filter a data table by date range
+and export the filtered result as CSV), you've established the following facts — your job is
+to turn *these facts* into a properly structured report:
+
+- It reproduces specifically when the selected date range spans a **daylight saving time
+  transition** (e.g. filtering "Mar 8 – Mar 12, 2026" in a US-based account).
+- The exported CSV's date column shows timestamps shifted by one hour for rows on the
+  transition day only.
+- Date ranges that don't cross a DST transition export correctly.
+- You reproduced this in the staging environment, Chrome 128, logged in as a standard
+  (non-admin) user.
+- It's consistent — reproduced 4 out of 4 attempts, always on the specific transition-day
+  rows.
+- The browser console shows no errors; this looks like a server-side timestamp calculation
+  issue, not a frontend rendering bug.
+
+## Tasks
+
+1. Write a specific, descriptive title that would let someone scanning a bug list understand
+   the actual problem without opening the ticket.
+2. Write out environment, preconditions, and exact numbered reproduction steps using the
+   facts given above.
+3. Write expected result vs. actual result, precisely.
+4. Assign severity and priority *independently*, each with a one-sentence justification.
+5. Note what evidence you'd attach if this were a real bug (you don't need to produce actual
+   screenshots — just state what you'd capture and why).
+
+## Acceptance criteria
+
+- The title identifies the specific trigger condition (DST transition), not just "export is
+  broken."
+- Reproduction steps are numbered and specific enough that someone unfamiliar with the
+  feature could follow them exactly.
+- Expected and actual results are both stated precisely (not "it's wrong" — what specific
+  value is expected vs. what specific value appears).
+- Severity and priority are set with independent, stated reasoning — not the same
+  justification copy-pasted twice.
+- The report notes the reproduction rate (4/4) and environment details given in the scenario.
+
+## Hints
+
+<details>
+<summary>Hint 1 — thinking about severity vs. priority</summary>
+
+Severity is about impact if the bug isn't fixed: how many users, how bad is a one-hour
+timestamp shift on an exported report (does it affect anything downstream, like billing or
+compliance records)? Priority is about urgency given everything else going on — the original
+report claims this blocks a demo tomorrow. Are those actually the same consideration here, or
+different ones? A demo blocker and a genuinely severe defect aren't automatically the same
+thing.
+
+</details>
+
+<details>
+<summary>Hint 2 — what's still missing even from the "facts" given</summary>
+
+Notice the scenario doesn't say whether this happens for *every* timezone, or only
+US-based/DST-observing ones — and doesn't say whether it's specifically the "spring forward"
+transition, "fall back," or both. A genuinely excellent report would flag this as an open
+question for further investigation, not silently assume the answer.
+
+</details>
+
+## Solution
+
+<details>
+<summary>Reference solution</summary>
+
+```
+Title: CSV export shows timestamps shifted by 1 hour for rows on a
+  daylight saving time transition day
+
+Environment: Staging, Chrome 128, logged in as a standard (non-admin)
+  user, US-based account
+
+Preconditions: Account has report data spanning at least one DST
+  transition date (e.g. Mar 8, 2026 in US timezones)
+
+Steps to reproduce:
+  1. Navigate to Reports > Data Table
+  2. Set the date range filter to a period that includes a DST
+     transition day (e.g. Mar 8 - Mar 12, 2026)
+  3. Click "Export as CSV"
+  4. Open the exported file and inspect the timestamp column for the
+     transition day's rows
+
+Expected result: All timestamps in the exported CSV match the
+  timestamps shown in the on-screen data table exactly
+
+Actual result: Rows dated on the DST transition day show timestamps
+  shifted by exactly 1 hour compared to what's displayed on screen.
+  Rows on non-transition days in the same export are correct.
+
+Evidence: [screenshot of on-screen data table], [the exported CSV
+  file], [a side-by-side diff highlighting the affected rows]
+
+Severity: High — exported data is factually incorrect for affected
+  rows, and if this data feeds any downstream process (billing,
+  compliance reporting), incorrect timestamps could have real
+  consequences beyond display.
+Priority: High — also blocks tomorrow's demo, which is a separate,
+  time-bound reason to prioritize immediately regardless of the
+  severity assessment.
+
+Scope: Reproduced 4/4 attempts, consistently on transition-day rows
+  only. No browser console errors — likely a server-side timestamp
+  calculation issue rather than a frontend rendering bug.
+
+Open question: not yet confirmed whether this affects both DST
+  transitions (spring forward and fall back) or only one, and whether
+  it reproduces for non-US, DST-observing timezones. Recommend the
+  assignee check both before considering this fully understood.
+```
+
+Notice severity and priority happen to both land on "High" here, but for genuinely different
+reasons — that's worth stating explicitly rather than implying they're the same judgment
+made twice.
+
+</details>
+
+## Stretch goals
+
+- Write the equivalent bug report as it would appear in your team's actual issue tracker
+  format (Jira, Linear, GitHub Issues) if you use one.
+- Draft a one-sentence Slack message you'd send to the backend team flagging this as
+  urgent, that doesn't just repeat the whole ticket.
+
+## Self-assessment checklist
+
+<Checklist
+  id="m02-self-assessment"
+  items={[
+    'My title identifies the specific trigger condition, not just the general symptom',
+    'Every reproduction step is a concrete action, not a restated goal',
+    'I set severity and priority independently, with different (even if both are High) justifications',
+    'I flagged at least one open question instead of quietly assuming an answer',
+  ]}
+/>

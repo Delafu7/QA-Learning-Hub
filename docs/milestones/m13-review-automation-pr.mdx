@@ -1,7 +1,201 @@
 ---
 title: "M13 — Review a badly written automation PR"
+description: Produce a review comment list for a PR full of automation anti-patterns.
 ---
 
 # M13 — Review a badly written automation PR
 
-_Content coming soon._
+<LevelBadge level="advanced" /> <TimeEstimate minutes={40} />
+
+**Track:** [Playwright Level 4](/playwright/level-4-professional-practice)
+
+## Learning objectives
+
+- Spot automation anti-patterns in a PR diff, not just in isolated examples.
+- Write specific, actionable review comments — not vague disapproval.
+- Prioritize which issues genuinely need to block merge vs. which are worth a comment but
+  not a blocker.
+
+## Prerequisites
+
+- [Maintainability and PR Review](/playwright/level-4-professional-practice/maintainability-and-pr-review)
+- [Playwright Anti-Patterns Catalogue](/playwright/level-4-professional-practice/anti-patterns-catalogue)
+
+## Scenario
+
+A teammate has opened a PR adding checkout tests. CI is green. They've asked you to review
+it before merging. Here's the diff:
+
+```ts title="tests/checkout.spec.ts (new file)"
+import {test, expect} from '@playwright/test';
+
+let sharedOrderId;
+
+test('checkout test', async ({page}) => {
+  await page.goto('https://shop.example.com/login');
+  await page.fill('#email', 'testuser@example.com');
+  await page.fill('#password', 'Password123');
+  await page.click('.btn.btn-login');
+  await page.waitForTimeout(2000);
+
+  await page.click('body > div.app > div.catalog > div:nth-child(3) > button');
+  await page.waitForTimeout(1000);
+  await page.click('.cart-icon');
+  await page.click('text=Checkout');
+  await page.waitForTimeout(1000);
+
+  if (await page.locator('.promo-code-input').isVisible()) {
+    await page.fill('.promo-code-input', 'SAVE10');
+    await page.click('.apply-promo');
+  }
+
+  await page.click('.place-order-button');
+  await page.waitForTimeout(3000);
+
+  const url = page.url();
+  sharedOrderId = url.split('/').pop();
+  console.log('order created: ' + sharedOrderId);
+});
+
+test('order confirmation test', async ({page}) => {
+  await page.goto('https://shop.example.com/login');
+  await page.fill('#email', 'testuser@example.com');
+  await page.fill('#password', 'Password123');
+  await page.click('.btn.btn-login');
+  await page.waitForTimeout(2000);
+
+  await page.goto(`https://shop.example.com/orders/${sharedOrderId}`);
+  await page.waitForTimeout(1000);
+});
+```
+
+## Tasks
+
+1. Go through the diff line by line and list every anti-pattern you can identify, citing the
+   specific catalogue entry each one matches.
+2. For each finding, write it as an actual review comment — specific, and suggesting a
+   concrete fix, the way you'd genuinely leave it on a real PR.
+3. Decide which findings are merge-blockers and which are worth raising but not blocking,
+   and justify the split.
+4. Write a short, professional summary comment (2-3 sentences) as if posting the overall
+   review verdict.
+
+## Acceptance criteria
+
+- You identify at least 6 distinct anti-patterns from the catalogue (there are more than 6
+  present).
+- Each review comment references the specific line/pattern and suggests a concrete
+  alternative, not just "this is bad."
+- Your blocking-vs-non-blocking split has stated reasoning.
+- Your summary comment is something you'd actually be comfortable posting — professional,
+  specific, not dismissive of the author's effort.
+
+## Hints
+
+<details>
+<summary>Hint 1 — starting the scan</summary>
+
+Go through the [anti-patterns catalogue](/playwright/level-4-professional-practice/anti-patterns-catalogue)
+one entry at a time and check the diff against each one specifically, rather than trying to
+spot everything in one unstructured read-through. You'll find more this way.
+
+</details>
+
+<details>
+<summary>Hint 2 — the `sharedOrderId` variable</summary>
+
+Look at how it's declared and used across the two tests. What happens if you run just
+`order confirmation test` on its own, without `checkout test` running first? What happens if
+Playwright runs these two tests in parallel, or in a different order?
+
+</details>
+
+## Solution
+
+<details>
+<summary>Reference solution</summary>
+
+**Findings:**
+
+1. **Dependent test ordering.** `sharedOrderId` is set by the first test and read by the
+   second — the second test silently depends on the first having run, in order, in the same
+   worker. Breaks under parallelization or `--shard`, and fails confusingly if run alone.
+   *Fix: each test should create its own order (via API, ideally — see next finding).*
+2. **Hard-coded shared login.** `testuser@example.com` is used, unparameterized, by both
+   tests — a real risk of cross-test contention if this suite grows and runs in parallel
+   against a shared environment.
+3. **XPath/CSS soup.** `body > div.app > div.catalog > div:nth-child(3) > button` is
+   maximally brittle — tied to exact DOM position and structure. *Fix: role-based locator,
+   scoped to the specific product by name/text.*
+4. **Sleeps everywhere.** Five separate `waitForTimeout` calls, none waiting for a specific
+   condition. *Fix: web-first assertions on the actual resulting state after each action
+   (e.g. `await expect(page).toHaveURL(/\/cart/)` after navigating to cart).*
+5. **UI login in every test.** Both tests log in through the UI from scratch. *Fix:
+   `storageState` + a setup project, per [Authentication](/playwright/level-2-structuring-a-suite/authentication).*
+6. **Conditional logic in a test.** The `if (await page.locator('.promo-code-input').isVisible())`
+   branch means this test silently covers two different scenarios depending on unpredictable
+   page state, with no guarantee either branch runs on a given execution. *Fix: split into
+   two explicit tests, or force the scenario deterministically via seeded test data.*
+7. **Vague test names.** `'checkout test'` and `'order confirmation test'` don't describe
+   the specific behavior being verified — a failure notification for either tells you almost
+   nothing.
+8. **`console.log` instead of a real mechanism for sharing data**, on top of the dependent-
+   ordering problem itself — even setting aside the ordering issue, logging to console isn't
+   how data should move between tests.
+9. **No real assertions in the checkout test at all.** It performs actions and captures a
+   URL fragment into a variable, but never actually asserts the order was created
+   successfully (an [assertion-free test](/playwright/level-4-professional-practice/anti-patterns-catalogue),
+   in spirit — the only real check happens in the second test, coupled to the first).
+
+**Review comments** (a sample of how these would read on an actual PR):
+
+> **Line with `sharedOrderId`:** This creates a hard dependency between the two tests — `order
+> confirmation test` will fail if run alone, in a different order, or in parallel with
+> `checkout test`. Can we create the order via API directly in the second test (or in a
+> shared fixture) instead of depending on module-level state from the first test?
+
+> **The `nth-child` selector for the catalog item:** This will break on any unrelated layout
+> change to the catalog page. Could we add a `data-testid` to each product card, or select
+> by the product's visible name with `getByRole('button', {name: '...'})` scoped to the
+> product?
+
+> **The five `waitForTimeout` calls:** These make the suite both slower than necessary and
+> still not fully reliable — a slow CI runner could still race past a 1-2 second sleep. Can
+> we replace each with an assertion on what should actually be true after that step (e.g.
+> the cart icon showing an updated count, the URL changing to `/checkout`)?
+
+**Blocking vs. non-blocking:** the dependent-ordering issue (#1) and the complete absence of
+real assertions (#9) are merge-blockers — this PR doesn't actually verify checkout works, and
+it will produce confusing, order-dependent failures the moment the suite grows. The
+selector/sleep/login issues (#2-5, #7-8) are real and should be fixed, but could reasonably
+be addressed as a fast follow-up if the team is under real time pressure — as long as that
+follow-up is tracked, not silently forgotten.
+
+**Summary comment:**
+
+> Thanks for putting this together — checkout coverage is genuinely needed. Before this
+> merges, I think we need to fix the dependency between the two tests (the second one can't
+> run on its own right now) and add real assertions to the first test, since right now it
+> doesn't actually verify the order succeeded. I've left comments on the selectors, sleeps,
+> and login pattern too — happy to pair on a rewrite if useful, since there's a good amount
+> to untangle here.
+
+</details>
+
+## Stretch goals
+
+- Rewrite the entire PR as it should look, applying every fix from your review.
+- Practice delivering the same feedback out loud, as if in a live PR review conversation,
+  in under 90 seconds.
+
+## Self-assessment checklist
+
+<Checklist
+  id="m13-self-assessment"
+  items={[
+    'I found at least 6 distinct, correctly identified anti-patterns',
+    'Every comment I wrote suggests a specific fix, not just a criticism',
+    'My blocking/non-blocking split has explicit reasoning',
+    'My summary comment is something I would actually be comfortable posting on a real PR',
+  ]}
+/>

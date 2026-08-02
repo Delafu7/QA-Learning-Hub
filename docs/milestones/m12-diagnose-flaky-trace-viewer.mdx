@@ -1,7 +1,164 @@
 ---
 title: "M12 — Diagnose a flaky test using the Trace Viewer"
+description: Use a trace file to find the real root cause of an intermittent failure you generate yourself.
 ---
 
 # M12 — Diagnose a flaky test using the Trace Viewer
 
-_Content coming soon._
+<LevelBadge level="advanced" /> <TimeEstimate minutes={45} />
+
+**Track:** [Playwright Level 4](/playwright/level-4-professional-practice)
+
+## Learning objectives
+
+- Reproduce genuine, intermittent flakiness on demand.
+- Use the Trace Viewer to find a failure's actual root cause instead of guessing.
+- Apply the [flakiness triage playbook](/playwright/level-4-professional-practice/flakiness-triage-playbook)
+  end to end, on a real (if manufactured) example.
+
+## Prerequisites
+
+- [The Flakiness Triage Playbook](/playwright/level-4-professional-practice/flakiness-triage-playbook)
+- [Network Interception and Mocking](/playwright/level-3-advanced/network-interception)
+
+## Scenario
+
+Rather than hunting for a real flaky test in the wild (unpredictable by nature — not
+something a milestone can reliably hand you), you're going to build one deliberately, so the
+flakiness is genuinely reproducible on demand. This mirrors a real, common root cause almost
+exactly: a network response with variable timing, combined with an assertion that doesn't
+wait for it.
+
+```ts
+import {test, expect} from '@playwright/test';
+
+test('shows the fruit list after loading', async ({page}) => {
+  // Inject a random delay to simulate real-world network variance
+  await page.route('**/api/v1/fruits', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, Math.random() * 400));
+    await route.continue();
+  });
+
+  await page.goto('https://demo.playwright.dev/api-mocking/');
+
+  // Bug: .count() checks the DOM right now, with no retry — it doesn't
+  // wait for the (randomly-delayed) fetch to actually resolve first.
+  const count = await page.getByRole('listitem').count();
+  expect(count).toBeGreaterThan(0);
+});
+```
+
+## Tasks
+
+1. Set up this test in a fresh spec file and confirm it passes most of the time but fails
+   intermittently — run it with `npx playwright test --repeat-each=20` and count how many
+   times it fails.
+2. Run it again with `--trace on` until you capture a failing run, then open that trace with
+   `npx playwright show-trace`.
+3. Using the Trace Viewer, find the exact moment the assertion ran versus the moment the
+   fruit list actually finished rendering. Write down what you observe.
+4. Apply the fix from the [Auto-Waiting and
+   Actionability](/playwright/level-1-core-mechanics/auto-waiting-and-actionability) and
+   [Flakiness Triage Playbook](/playwright/level-4-professional-practice/flakiness-triage-playbook)
+   pages — replace the non-retrying check with a web-first assertion.
+5. Re-run the fixed version with `--repeat-each=20` and confirm zero failures.
+
+## Acceptance criteria
+
+- You have direct evidence (a failure count from step 1) that the original test is
+  genuinely flaky, not just theoretically so.
+- You examined an actual trace of a real failure and can describe, specifically, what the
+  timeline showed (not just "it was a timing issue" — the trace should show you the exact
+  gap between the assertion running and the content actually appearing).
+- The fixed version passes 20/20 on a repeat-each run.
+- The fix uses a proper web-first assertion (`toHaveCount` or similar), not a
+  `waitForTimeout` band-aid.
+
+## Hints
+
+<details>
+<summary>Hint 1 — what to look for in the trace</summary>
+
+In the Trace Viewer's timeline, find the action corresponding to your `count()` call and
+look at the DOM snapshot captured at that exact moment — on a failing run, you should see
+the fruit list is still empty at that point, because the artificially delayed network
+response hadn't resolved yet.
+
+</details>
+
+<details>
+<summary>Hint 2 — the fix</summary>
+
+```ts
+await expect(page.getByRole('listitem')).not.toHaveCount(0);
+```
+
+or, if you know the expected count from a real API call (see [Milestone
+M09](/milestones/m09-hybrid-api-ui-test) for that pattern):
+
+```ts
+await expect(page.getByRole('listitem').first()).toBeVisible();
+```
+
+Either works — the key property is that it's a web-first assertion that retries until true
+or the timeout elapses, unlike `.count()`.
+
+</details>
+
+## Solution
+
+<details>
+<summary>Reference solution</summary>
+
+```ts
+import {test, expect} from '@playwright/test';
+
+test('shows the fruit list after loading', async ({page}) => {
+  await page.route('**/api/v1/fruits', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, Math.random() * 400));
+    await route.continue();
+  });
+
+  await page.goto('https://demo.playwright.dev/api-mocking/');
+
+  // Fixed: a web-first assertion retries until the condition is true
+  // (or the timeout elapses), instead of checking once, immediately.
+  await expect(page.getByRole('listitem').first()).toBeVisible();
+  await expect(page.getByRole('listitem')).not.toHaveCount(0);
+});
+```
+
+**What the trace actually shows:** on a failing run of the original version, the DOM
+snapshot at the moment `.count()` executes shows an empty `<ul>` — the injected delay hadn't
+resolved yet, so `page.getByRole('listitem')` legitimately found zero elements *at that
+exact instant*. `.count()` isn't a bug in Playwright; it did exactly what it's documented to
+do (a single, non-retrying query) — the bug is in the test, for using a non-retrying check
+against content whose arrival time isn't guaranteed to be immediate.
+
+This is the general shape of a huge share of real-world flaky tests: not a mysterious tool
+problem, but a specific, findable mismatch between "when does this data actually arrive" and
+"when does the test check for it" — exactly what the [triage
+playbook](/playwright/level-4-professional-practice/flakiness-triage-playbook)'s
+trace-driven diagnosis process is built to find quickly.
+
+</details>
+
+## Stretch goals
+
+- Widen the injected random delay (e.g. up to 2 seconds) and observe how the failure rate
+  changes — does it get worse, and does that match your understanding of why?
+- Deliberately introduce a *different* flaky root cause (shared state between two tests
+  using a hardcoded todo item name) and diagnose that one too, to practice recognizing a
+  different failure signature in the trace.
+
+## Self-assessment checklist
+
+<Checklist
+  id="m12-self-assessment"
+  items={[
+    'I have a concrete failure count proving the original test is genuinely flaky',
+    'I examined a real trace and can describe specifically what the DOM snapshot showed at the moment of failure',
+    'My fix replaces the non-retrying check with a proper web-first assertion',
+    'The fixed test passed 20/20 on a repeat-each run, not just once',
+  ]}
+/>

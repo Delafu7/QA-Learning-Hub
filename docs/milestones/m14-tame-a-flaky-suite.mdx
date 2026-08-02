@@ -1,7 +1,224 @@
 ---
 title: "M14 — Capstone: tame a flaky test suite"
+description: Combine triage, quarantine policy, and CI changes to stabilize a flaky suite end to end.
 ---
 
 # M14 — Capstone: tame a flaky test suite
 
-_Content coming soon._
+<LevelBadge level="advanced" /> <TimeEstimate minutes={90} />
+
+**Track:** [Playwright Level 4](/playwright/level-4-professional-practice) (capstone)
+
+This is the last milestone in the curriculum, and it's deliberately the biggest: it combines
+diagnosis, root-cause fixing, quarantine policy, and CI configuration into one exercise, the
+way a real flaky-suite cleanup actually plays out.
+
+## Learning objectives
+
+- Diagnose multiple, distinct flaky-test root causes in the same suite.
+- Fix each at the correct layer instead of reaching for one blanket fix.
+- Set up a real quarantine mechanism and CI gate around it.
+- Verify the fix with the same rigor the [triage
+  playbook](/playwright/level-4-professional-practice/flakiness-triage-playbook) calls for.
+
+## Prerequisites
+
+- [Milestone M12](/milestones/m12-diagnose-flaky-trace-viewer)
+- [Determinism and Flakiness](/automation-foundations/determinism-and-flakiness)
+- [Running Playwright in CI](/playwright/level-4-professional-practice/playwright-in-ci)
+
+## Scenario
+
+You've inherited this suite. Both tests are genuinely flaky, for two different reasons:
+
+```ts title="tests/fruits.spec.ts"
+import {test, expect} from '@playwright/test';
+
+// Anti-pattern, planted deliberately: module-level state shared across tests
+let requestLog: string[] = [];
+
+test('fruit list loads without duplicate requests', async ({page}) => {
+  await page.route('**/api/v1/fruits', async (route) => {
+    requestLog.push(route.request().url());
+    await new Promise((resolve) => setTimeout(resolve, Math.random() * 300));
+    await route.continue();
+  });
+
+  await page.goto('https://demo.playwright.dev/api-mocking/');
+  const count = await page.getByRole('listitem').count();
+  expect(count).toBeGreaterThan(0);
+
+  expect(requestLog.length).toBe(1);
+});
+
+test('a second visit also loads the fruit list', async ({page}) => {
+  await page.route('**/api/v1/fruits', async (route) => {
+    requestLog.push(route.request().url());
+    await route.continue();
+  });
+
+  await page.goto('https://demo.playwright.dev/api-mocking/');
+  const count = await page.getByRole('listitem').count();
+  expect(count).toBeGreaterThan(0);
+
+  // Bug: this assumes requestLog only ever contains this test's own
+  // request, but it's the SAME array from the module scope above.
+  expect(requestLog.length).toBe(1);
+});
+```
+
+## Tasks
+
+1. Run this suite with `npx playwright test --repeat-each=15` (or several times without
+   `repeat-each` if your runner doesn't parallelize identically-named repeats predictably)
+   and confirm both tests fail intermittently. Note the approximate failure rate of each.
+2. Diagnose **test 1**'s root cause using a trace of a failing run (this is the same category
+   of bug as [Milestone M12](/milestones/m12-diagnose-flaky-trace-viewer) — a non-retrying
+   check racing against injected network delay).
+3. Diagnose **test 2**'s root cause. It's a different problem: reason about what `requestLog`
+   actually contains by the time test 2 runs, especially when tests run in the same worker
+   process. (Hint: this is the [shared mutable
+   state](/automation-foundations/test-data-strategy) anti-pattern, not a timing issue.)
+4. Fix both, at their correct respective root causes — not with retries, not with sleeps.
+5. Re-run with `--repeat-each=15` and confirm both are now 15/15 reliable.
+6. Set up a quarantine mechanism: add a `@quarantine` tag convention, exclude quarantined
+   tests from your main CI gate (`--grep-invert @quarantine`), and write a short
+   `QUARANTINE.md` note documenting (for a hypothetical still-open case) what a quarantined
+   test entry should record: the test name, the date quarantined, an owner, and a target
+   fix-by date.
+7. Add a minimal CI workflow (reusing the pattern from [Running Playwright in
+   CI](/playwright/level-4-professional-practice/playwright-in-ci)) that runs the main
+   (non-quarantined) suite as a blocking gate.
+
+## Acceptance criteria
+
+- You have concrete before/after failure-rate evidence for both tests (not just "it seemed
+  flaky").
+- Each fix addresses the actual root cause identified in tasks 2-3 — test 1's fix is a
+  web-first assertion; test 2's fix removes the shared mutable state (e.g., scope
+  `requestLog` inside each test, or use a fixture that provides a fresh array per test).
+- Both tests pass 15/15 after the fix.
+- A working `@quarantine` tag convention exists, with a CI command that excludes it from the
+  blocking run.
+- `QUARANTINE.md` (or equivalent) documents the required fields: test name, date, owner,
+  fix-by date — matching the policy described in [Determinism and
+  Flakiness](/automation-foundations/determinism-and-flakiness).
+
+## Hints
+
+<details>
+<summary>Hint 1 — test 2's actual bug</summary>
+
+`requestLog` is declared once, at module scope, and both tests push into the *same* array.
+If test 1 runs first in the same worker, by the time test 2 runs, `requestLog` may already
+contain test 1's URL — making test 2's `expect(requestLog.length).toBe(1)` fail depending on
+execution order and worker assignment, not on anything test 2 itself did wrong.
+
+</details>
+
+<details>
+<summary>Hint 2 — the fix for shared state</summary>
+
+Move the array declaration inside each test (or, better, provide it via a
+[fixture](/playwright/level-2-structuring-a-suite/fixtures-and-hooks) scoped per-test) so
+each test gets its own, fresh, isolated log — no cross-test interference regardless of
+execution order or parallelism.
+
+</details>
+
+## Solution
+
+<details>
+<summary>Reference solution</summary>
+
+```ts title="tests/fruits.spec.ts (fixed)"
+import {test, expect} from '@playwright/test';
+
+test('fruit list loads without duplicate requests', async ({page}) => {
+  const requestLog: string[] = []; // scoped to this test only
+
+  await page.route('**/api/v1/fruits', async (route) => {
+    requestLog.push(route.request().url());
+    await new Promise((resolve) => setTimeout(resolve, Math.random() * 300));
+    await route.continue();
+  });
+
+  await page.goto('https://demo.playwright.dev/api-mocking/');
+
+  // Fixed: web-first assertion, retries instead of checking once
+  await expect(page.getByRole('listitem').first()).toBeVisible();
+
+  expect(requestLog.length).toBe(1);
+});
+
+test('a second visit also loads the fruit list', async ({page}) => {
+  const requestLog: string[] = []; // its own, independent array
+
+  await page.route('**/api/v1/fruits', async (route) => {
+    requestLog.push(route.request().url());
+    await route.continue();
+  });
+
+  await page.goto('https://demo.playwright.dev/api-mocking/');
+
+  await expect(page.getByRole('listitem').first()).toBeVisible();
+
+  expect(requestLog.length).toBe(1);
+});
+```
+
+```yaml
+# .github/workflows/e2e.yml (relevant excerpt)
+- run: npx playwright test --grep-invert @quarantine
+```
+
+```markdown
+# QUARANTINE.md
+
+| Test | Quarantined on | Owner | Fix by |
+|---|---|---|---|
+| *(example)* `tests/checkout.spec.ts > applies a promo code` | 2026-01-15 | @alex | 2026-02-15 |
+
+Quarantined tests are tagged `@quarantine` and excluded from the blocking CI gate via
+`--grep-invert @quarantine`. They still run on a separate, non-blocking schedule so we keep
+visibility into whether they'd pass — a test stays here only as long as it has an owner and
+an active fix-by date; past that date, it should either be fixed or explicitly deleted, not
+silently left quarantined indefinitely.
+```
+
+**Why these are genuinely different bugs, and why that matters:** test 1's problem is
+*temporal* (checking before the data arrives); test 2's problem is *spatial* (sharing state
+across independent tests). Both look identical from the outside — "sometimes this test just
+fails" — but they need different diagnosis (a trace for the first, reasoning about scope and
+execution order for the second) and different fixes. This is exactly why the [triage
+playbook](/playwright/level-4-professional-practice/flakiness-triage-playbook) insists on
+diagnosing before fixing: applying a retry or a sleep to either of these would have made the
+symptom quieter without fixing either actual cause.
+
+</details>
+
+## Stretch goals
+
+- Add a third, deliberately flaky test with a root cause you invent yourself, then diagnose
+  and fix it using the same process — the best evidence you've internalized the playbook is
+  being able to apply it to a case nobody wrote hints for.
+- Wire up the quarantine tests to run on a schedule (`on: schedule`) in a separate,
+  non-blocking GitHub Actions workflow, reporting results somewhere visible (even just a
+  workflow summary) without blocking any PR.
+
+## Self-assessment checklist
+
+<Checklist
+  id="m14-self-assessment"
+  items={[
+    'I have concrete before/after failure-rate evidence for both original tests',
+    'I can explain why the two bugs needed different diagnosis and different fixes',
+    'Both fixed tests passed a real repeat-each run at least 15/15',
+    'My quarantine mechanism actually excludes tagged tests from a blocking CI command',
+    'My QUARANTINE.md records owner and fix-by date, not just a list of test names',
+  ]}
+/>
+
+Congratulations on reaching the end of the milestone track — if you've built and verified
+all fourteen of these, you have hands-on evidence (not just reading comprehension) across
+test design, QA process, and professional-grade Playwright automation.

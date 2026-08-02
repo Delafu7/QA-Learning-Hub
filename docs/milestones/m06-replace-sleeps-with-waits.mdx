@@ -1,7 +1,156 @@
 ---
 title: "M06 — Replace sleeps with proper waits"
+description: Find every waitForTimeout in a suite and replace it with a deterministic wait.
 ---
 
 # M06 — Replace sleeps with proper waits
 
-_Content coming soon._
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={40} />
+
+**Track:** [Playwright Level 1](/playwright/level-1-core-mechanics)
+
+## Learning objectives
+
+- Identify what a `waitForTimeout` call is actually trying (and failing) to wait for.
+- Replace it with the specific, correct wait: a web-first assertion or a targeted
+  `waitForResponse`/`waitForURL`.
+- Explain why the replacement is both faster and more reliable, not just "cleaner code."
+
+## Prerequisites
+
+- [Auto-Waiting and Actionability](/playwright/level-1-core-mechanics/auto-waiting-and-actionability)
+- [Assertions](/playwright/level-1-core-mechanics/assertions)
+
+## Scenario
+
+You've been handed this test suite fragment against
+[demo.playwright.dev/todomvc](https://demo.playwright.dev/todomvc), written by someone who
+hit intermittent failures and "fixed" them by adding sleeps everywhere the test seemed to
+fail:
+
+```ts
+test('adding and filtering todos', async ({page}) => {
+  await page.goto('https://demo.playwright.dev/todomvc');
+  await page.waitForTimeout(1000); // wait for page to load
+
+  await page.getByPlaceholder('What needs to be done?').fill('Buy milk');
+  await page.getByPlaceholder('What needs to be done?').press('Enter');
+  await page.waitForTimeout(500); // wait for it to be added
+
+  await page.getByPlaceholder('What needs to be done?').fill('Walk the dog');
+  await page.getByPlaceholder('What needs to be done?').press('Enter');
+  await page.waitForTimeout(500);
+
+  const item = page.getByTestId('todo-item').filter({hasText: 'Buy milk'});
+  await item.getByRole('checkbox').check();
+  await page.waitForTimeout(1000); // wait for the class to update
+
+  await page.getByRole('link', {name: 'Active'}).click();
+  await page.waitForTimeout(1000); // wait for the filter to apply
+
+  const remaining = await page.locator('[data-testid="todo-item"]').count();
+  expect(remaining).toBe(1);
+});
+```
+
+## Tasks
+
+1. For each `waitForTimeout` call, identify exactly what condition it's actually trying to
+   wait for.
+2. Replace each one with the correct mechanism: either removing it entirely (because a
+   following web-first assertion already handles the wait), or a targeted wait if genuinely
+   needed.
+3. Replace the final manual `.count()` + `expect(...).toBe(...)` with a proper web-first
+   assertion.
+4. Time both versions (`time npx playwright test`) and note the difference.
+
+## Acceptance criteria
+
+- Zero `waitForTimeout` calls remain.
+- The test still passes reliably (run it at least 5 times in a row with `--repeat-each=5` to
+  confirm).
+- The rewritten version is measurably faster than the original.
+- Every removed wait is replaced by something that waits for a *specific condition*, not
+  simply deleted with nothing in its place where a real condition needed waiting for.
+
+## Hints
+
+<details>
+<summary>Hint 1 — the first waitForTimeout</summary>
+
+`page.goto()` already waits for navigation to complete by default. What comes immediately
+after it? If it's a `page.getByPlaceholder(...).fill(...)` call, that action itself will
+wait for the input to be actionable — the sleep before it is redundant.
+
+</details>
+
+<details>
+<summary>Hint 2 — the class-update and filter waits</summary>
+
+Both of these are followed (eventually) by something you could assert on directly instead of
+guessing how long to wait. What does completing an item change about it? What does clicking
+the "Active" filter change about the list of visible items? Assert on that directly.
+
+</details>
+
+## Solution
+
+<details>
+<summary>Reference solution</summary>
+
+```ts
+test('adding and filtering todos', async ({page}) => {
+  await page.goto('https://demo.playwright.dev/todomvc');
+  // No wait needed: the next action (fill) already waits for the input
+  // to be actionable.
+
+  await page.getByPlaceholder('What needs to be done?').fill('Buy milk');
+  await page.getByPlaceholder('What needs to be done?').press('Enter');
+  // No wait needed: the next fill on the same input will wait for it to
+  // be actionable again, which only happens once the previous item has
+  // actually been added and the input is cleared/ready.
+
+  await page.getByPlaceholder('What needs to be done?').fill('Walk the dog');
+  await page.getByPlaceholder('What needs to be done?').press('Enter');
+
+  const item = page.getByTestId('todo-item').filter({hasText: 'Buy milk'});
+  await item.getByRole('checkbox').check();
+  // Wait for the SPECIFIC condition ("completed" class applied) instead
+  // of an arbitrary duration:
+  await expect(item).toHaveClass(/completed/);
+
+  await page.getByRole('link', {name: 'Active'}).click();
+  // Wait for the specific condition (only 1 item visible under Active)
+  // via a web-first assertion, which retries until true:
+  await expect(page.getByTestId('todo-item')).toHaveCount(1);
+});
+```
+
+Every sleep is replaced not with "nothing," but with either an implicit wait already built
+into the next action, or an explicit web-first assertion on the actual condition the
+original author was hoping the sleep would be "long enough" for. The rewritten version is
+faster because it proceeds the instant each condition is actually true, rather than always
+waiting the full fixed duration regardless of how fast the app actually responded.
+
+</details>
+
+## Stretch goals
+
+- Deliberately introduce a slowdown (e.g. throttle the network via
+  [`page.route`](/playwright/level-3-advanced/network-interception) with an artificial
+  delay) and confirm the rewritten test still passes reliably, while imagining what would
+  happen to the original sleep-based version under the same slowdown.
+- Write a one-paragraph explanation, as if for a PR description, of why this change is safe
+  and not just faster.
+
+## Self-assessment checklist
+
+<Checklist
+  id="m06-self-assessment"
+  items={[
+    'Zero waitForTimeout calls remain in my rewritten test',
+    'The test passed 5/5 times in a repeat-each run, not just once',
+    'I can explain what specific condition replaced each removed sleep',
+    'I measured and can state the speed difference between the two versions',
+  ]}
+/>

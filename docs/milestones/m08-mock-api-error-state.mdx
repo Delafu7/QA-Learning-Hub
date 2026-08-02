@@ -1,7 +1,164 @@
 ---
 title: "M08 — Mock an API response to test an error state"
+description: Use route interception to force error and empty states and verify the app degrades correctly.
 ---
 
 # M08 — Mock an API response to test an error state
 
-_Content coming soon._
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={40} />
+
+**Track:** [Playwright Level 3](/playwright/level-3-advanced)
+
+## Learning objectives
+
+- Intercept a real network call and replace it with mocked data or an error response.
+- Use exploratory testing to discover actual application behavior before writing an
+  assertion about it.
+- Distinguish "the mock worked" (the real API was never called) from "the app handled it
+  correctly" (two different things worth verifying separately).
+
+## Prerequisites
+
+- [Network Interception and Mocking](/playwright/level-3-advanced/network-interception)
+
+## Scenario
+
+You'll use [demo.playwright.dev/api-mocking](https://demo.playwright.dev/api-mocking/) —
+Playwright's own official demo app for practicing exactly this. It fetches a fruit list from
+`api/v1/fruits` (returning JSON like `[{"name": "Strawberry", "id": 3}, ...]`) and renders
+the results. This is the same app used in Playwright's official network-mocking
+documentation.
+
+Unlike previous milestones, this one starts with **exploration, not a pre-written test to
+fix** — you don't yet know exactly how the app behaves when the fruit list is empty or the
+API fails, and finding out is part of the exercise.
+
+## Tasks
+
+1. Run `npx playwright codegen https://demo.playwright.dev/api-mocking/` and look at the
+   page. Note what a normal, successful load looks like.
+2. Write a test that mocks `**/api/v1/fruits` to return an empty array (`[]`) using
+   `route.fulfill({json: []})`. Run it **headed** and observe what the app actually shows
+   with no fruits — write down what you see.
+3. Write a second test that mocks the same route to return a `500` status with an error
+   body. Run it headed and observe what happens — does the app show an error message, stay
+   on a loading state forever, or fail silently?
+4. For each mocked scenario, write at least one assertion that verifies what you actually
+   observed — not a guess at what you assumed would happen.
+5. Add an assertion (in at least one test) that proves the mock actually intercepted the
+   request — that the real API was never called. (Hint: a counter variable incremented
+   inside your route handler, checked after the test's main assertions.)
+
+## Acceptance criteria
+
+- Both tests (empty list, 500 error) pass reliably.
+- At least one assertion in each test reflects genuine observed behavior, not an assumption
+  written before running the test.
+- At least one test proves the real network call never reached the actual API (via a
+  counter, or via `page.waitForRequest`/network-log inspection showing only the mocked
+  response).
+- Neither test uses `waitForTimeout` to "give the app time to react" — use a web-first
+  assertion on the actual resulting state instead.
+
+## Hints
+
+<details>
+<summary>Hint 1 — a reliable assertion for "no fruits shown"</summary>
+
+The fruit list renders as an HTML list (`<ul><li>...</li></ul>`), which gets an implicit
+ARIA `listitem` role per item without any extra markup needed. `await
+expect(page.getByRole('listitem')).toHaveCount(0)` is a solid, structure-based way to assert
+"nothing rendered" without guessing at specific empty-state copy that may or may not exist.
+
+</details>
+
+<details>
+<summary>Hint 2 — proving the mock intercepted the request</summary>
+
+```ts
+let apiWasCalled = false;
+await page.route('**/api/v1/fruits', async (route) => {
+  apiWasCalled = true;
+  await route.fulfill({json: []});
+});
+await page.goto('https://demo.playwright.dev/api-mocking/');
+// ... your assertions on the resulting UI state ...
+expect(apiWasCalled).toBe(true); // confirms the route handler ran
+```
+
+This confirms *your handler* ran — combined with the app showing mocked (not real) data, it
+demonstrates the real backend was never actually reached.
+
+</details>
+
+## Solution
+
+<details>
+<summary>Reference solution</summary>
+
+```ts
+import {test, expect} from '@playwright/test';
+
+test('shows no fruits when the API returns an empty list', async ({page}) => {
+  let apiWasCalled = false;
+
+  await page.route('**/api/v1/fruits', async (route) => {
+    apiWasCalled = true;
+    await route.fulfill({json: []});
+  });
+
+  await page.goto('https://demo.playwright.dev/api-mocking/');
+
+  await expect(page.getByRole('listitem')).toHaveCount(0);
+  expect(apiWasCalled).toBe(true);
+});
+
+test('does not show real fruit data when the API returns a 500', async ({page}) => {
+  await page.route('**/api/v1/fruits', async (route) => {
+    await route.fulfill({
+      status: 500,
+      contentType: 'application/json',
+      body: JSON.stringify({error: 'Internal server error'}),
+    });
+  });
+
+  await page.goto('https://demo.playwright.dev/api-mocking/');
+
+  // A real fruit that would only appear if the mock had failed and the
+  // real API were somehow reached instead:
+  await expect(page.getByText('Strawberry')).not.toBeVisible();
+});
+```
+
+<Callout type="qa-insight">
+  Notice the second test's assertion is deliberately conservative — it proves the real data
+  didn't leak through, without asserting on a specific error-state UI that this milestone's
+  instructions asked *you* to discover by actually running the app. If your own exploration
+  in task 3 found a specific error message or loading indicator, add that as an additional,
+  stronger assertion in your own version — that's a genuine improvement, and it's exactly
+  the kind of finding worth reporting to developers if the app currently shows **no**
+  visible error state at all on a failed fetch (a real, common bug this exact exercise is
+  designed to surface).
+</Callout>
+
+</details>
+
+## Stretch goals
+
+- If your exploration in task 3 revealed the app shows *no* visible feedback at all on a
+  500 (a genuinely common real-world bug), write a one-paragraph bug report for it using the
+  format from [Bug Reporting](/qa-process/bug-reporting).
+- Add a third scenario: a slow response (`route.fulfill` after an artificial delay) and
+  verify a loading state appears and later resolves correctly.
+
+## Self-assessment checklist
+
+<Checklist
+  id="m08-self-assessment"
+  items={[
+    'I ran each scenario headed and based my assertions on what I actually observed',
+    'At least one test proves the real API was never reached',
+    'Neither test uses waitForTimeout',
+    'I can explain the difference between "the mock worked" and "the app handled it correctly"',
+  ]}
+/>

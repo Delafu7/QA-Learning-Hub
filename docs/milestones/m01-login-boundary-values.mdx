@@ -1,7 +1,146 @@
 ---
 title: "M01 — Design test cases for a login form"
+description: Apply equivalence partitioning, boundary value analysis, and a decision table to a realistic login form.
 ---
 
 # M01 — Design test cases for a login form
 
-_Content coming soon._
+<LevelBadge level="beginner" /> <TimeEstimate minutes={45} />
+
+**Track:** [Testing Fundamentals](/testing-fundamentals)
+
+## Learning objectives
+
+- Apply equivalence partitioning and boundary value analysis together on a real field.
+- Build a decision table for a multi-condition business rule.
+- Produce a test case set that's traceable back to specific requirements.
+
+## Prerequisites
+
+- [Equivalence Partitioning](/testing-fundamentals/test-design-techniques/equivalence-partitioning)
+- [Boundary Value Analysis](/testing-fundamentals/test-design-techniques/boundary-value-analysis)
+- [Decision Tables](/testing-fundamentals/test-design-techniques/decision-tables)
+- [Writing Good Test Cases](/qa-process/writing-good-test-cases)
+
+## Scenario
+
+You've been handed the requirements for a login form on a small internal tool:
+
+- **Email**: required, must be a valid email format.
+- **Password**: required, 8-64 characters.
+- **Account lockout**: after **5 consecutive failed login attempts**, the account is locked
+  for 15 minutes. A successful login resets the failed-attempt counter to zero.
+- **"Remember me" checkbox**: optional. If checked, the session lasts 30 days instead of the
+  default 24 hours.
+
+No test cases exist yet. Your job is to design a focused, non-redundant set covering the
+password field's boundaries and the lockout rule's logic — not to write automation, just the
+test case design.
+
+## Tasks
+
+1. Using equivalence partitioning and boundary value analysis, design test cases for the
+   **password field** covering: below minimum length, at minimum length, a typical valid
+   length, at maximum length, above maximum length, and empty input.
+2. Using a decision table, design test cases for the **lockout rule**. Consider at least
+   these conditions: whether the password is correct, whether this is the account's 5th
+   consecutive failed attempt, and whether the account is currently locked.
+3. Write each test case using the atomic, well-named format from [Writing Good Test
+   Cases](/qa-process/writing-good-test-cases) — a clear title, preconditions, steps, and
+   expected result.
+4. Identify at least one requirements ambiguity your decision table surfaced (there's at
+   least one lurking in the rules above) and write down the specific question you'd ask
+   product/engineering to resolve it.
+
+## Acceptance criteria
+
+- Password field test cases cover all six boundary/partition points listed in task 1, each
+  as a separate, atomic test case.
+- The decision table has one row per distinct combination of the three conditions (2³ = 8
+  rows, or fewer with justified "don't care" collapsing).
+- Every decision table row states an explicit expected outcome — no blank or "TBD" cells.
+- At least one genuine ambiguity is written down as a specific, answerable question (not
+  "the requirements are unclear").
+
+## Hints
+
+<details>
+<summary>Hint 1 — password boundaries</summary>
+
+Minimum is 8, maximum is 64. Your boundary points should be 7 (below min), 8 (at min), 9
+(just above min, optional but good practice), some typical middle value like 20, 63 (just
+below max), 64 (at max), and 65 (above max). Don't forget empty string as its own partition —
+it's a different failure mode (required-field validation) than "too short."
+
+</details>
+
+<details>
+<summary>Hint 2 — the ambiguity to look for</summary>
+
+Read the lockout rule again: "a successful login resets the failed-attempt counter to zero."
+What happens on the *6th* attempt if attempts 1-5 all failed — is the account already locked
+before attempt 6 is even submitted, or does attempt 5 lock it and attempt 6 never gets
+evaluated at all? The rules as written don't say whether "locked" is checked *before* or
+*after* evaluating a submitted password on the boundary attempt.
+
+</details>
+
+## Solution
+
+<details>
+<summary>Reference solution</summary>
+
+**Password field test cases:**
+
+| ID | Input | Expected |
+|---|---|---|
+| PWD-01 | Empty string | Rejected — "password is required" |
+| PWD-02 | 7 characters | Rejected — "password must be at least 8 characters" |
+| PWD-03 | 8 characters | Accepted |
+| PWD-04 | 20 characters (typical) | Accepted |
+| PWD-05 | 64 characters | Accepted |
+| PWD-06 | 65 characters | Rejected — "password must be at most 64 characters" |
+
+**Lockout decision table:**
+
+| Correct password | 5th consecutive fail | Currently locked | Outcome |
+|:---:|:---:|:---:|---|
+| — | — | T | Rejected — account locked, regardless of password correctness |
+| T | — | F | Login succeeds, failed-attempt counter resets to 0 |
+| F | F | F | Login rejected, failed-attempt counter increments by 1 |
+| F | T | F | Login rejected, account becomes locked for 15 minutes |
+
+Note this collapses the full 2³=8 combinations to 4 meaningful rows using "don't care" (—)
+for `currently locked` overriding everything else, and for `5th consecutive fail` being
+irrelevant once the password is correct — this is the "reducing the table size" technique
+from the [decision tables page](/testing-fundamentals/test-design-techniques/decision-tables).
+
+**The ambiguity:** the rules don't specify whether a locked-out account rejects a login
+attempt *before* checking password correctness, or *after*. This matters for security (does
+a locked account leak whether a submitted password would have been correct?) and for UX
+(does the 5th failed attempt's error message say "locked" or "incorrect password, this was
+your last attempt before lockout"?). The reference table above resolves this by treating
+`currently locked` as checked first — but that's an assumption a real tester should confirm
+with the team, not decide unilaterally.
+
+</details>
+
+## Stretch goals
+
+- Add equivalence partitioning for the email field (valid format, missing `@`, missing
+  domain, empty).
+- Design test cases for the "remember me" session-length behavior.
+- Turn your ambiguity question into a written note as if you were adding it to the ticket
+  during a [three amigos](/qa-process/collaboration-agile-three-amigos) session.
+
+## Self-assessment checklist
+
+<Checklist
+  id="m01-self-assessment"
+  items={[
+    'I designed all six password boundary/partition test cases without looking at the solution first',
+    'My decision table has an explicit outcome for every row, with no blank cells',
+    'I can explain, in one sentence, why boundary value analysis and equivalence partitioning are usually used together',
+    'I identified a genuine requirements ambiguity, not just restated that requirements are always imperfect',
+  ]}
+/>

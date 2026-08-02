@@ -1,7 +1,163 @@
 ---
 title: "M11 — Set up sharding and reporting in GitHub Actions"
+description: Split a suite across shards in CI and merge the HTML reports into one artifact.
 ---
 
 # M11 — Set up sharding and reporting in GitHub Actions
 
-_Content coming soon._
+<LevelBadge level="advanced" /> <TimeEstimate minutes={60} />
+
+**Track:** [Playwright Level 4](/playwright/level-4-professional-practice)
+
+## Learning objectives
+
+- Configure a GitHub Actions matrix to shard a Playwright suite across parallel jobs.
+- Merge sharded blob reports into one unified HTML report.
+- Correctly gate the workflow so any shard's failure fails the whole run.
+
+## Prerequisites
+
+- [Running Playwright in CI](/playwright/level-4-professional-practice/playwright-in-ci)
+
+## Scenario
+
+You have a small Playwright project (reuse the tests from
+[M04](/milestones/m04-first-playwright-tests) and [M05](/milestones/m05-role-based-locators)
+if you have them, or write 4-6 quick tests against
+[demo.playwright.dev/todomvc](https://demo.playwright.dev/todomvc) if not — the specific
+tests don't matter much here, this milestone is about the CI wiring around them). You need a
+GitHub Actions workflow that runs this suite across **2 shards** in parallel and produces one
+merged, downloadable HTML report — the pattern from [Running Playwright in
+CI](/playwright/level-4-professional-practice/playwright-in-ci), applied end to end.
+
+## Tasks
+
+1. Push your project to a GitHub repository (a new, throwaway one is fine).
+2. Write `.github/workflows/e2e.yml` with a `test` job using a `matrix: {shard: [1, 2]}`
+   strategy and `fail-fast: false`.
+3. Each shard should run `npx playwright test --shard=${{ matrix.shard }}/2` and produce a
+   `blob` report, uploaded as an artifact.
+4. Add a second job, `merge-reports`, that depends on `test`, downloads both blob report
+   artifacts, merges them with `npx playwright merge-reports`, and uploads the merged HTML
+   report as a final artifact.
+5. Push a commit that includes a deliberately failing test, confirm the workflow correctly
+   reports failure, and confirm the merged report shows the failure regardless of which
+   shard it landed in.
+6. Revert the deliberate failure and confirm a clean run.
+
+## Acceptance criteria
+
+- The workflow runs both shards in parallel (visible in the Actions UI as two concurrent
+  jobs).
+- A deliberately failing test in either shard causes the overall workflow to report failure
+  — not silently pass because the other shard was green.
+- The final merged HTML report artifact contains results from both shards in one place.
+- `fail-fast: false` is set, and you can explain in one sentence why it matters here.
+
+## Hints
+
+<details>
+<summary>Hint 1 — the reporter config for sharded jobs</summary>
+
+Your `playwright.config.ts` needs `reporter: [['blob']]` (at least when `process.env.CI` is
+set) for the sharded test jobs — the `blob` reporter is specifically designed to be merged
+afterward. Using `html` directly in each shard produces reports that can't be combined this
+way.
+
+</details>
+
+<details>
+<summary>Hint 2 — artifact naming across shards</summary>
+
+Give each shard's uploaded artifact a unique name that includes the shard number (e.g.
+`blob-report-${{ matrix.shard }}`), then in the merge job use `actions/download-artifact`
+with a `pattern` matching all of them and `merge-multiple: true` to pull them into one local
+directory before running `merge-reports`.
+
+</details>
+
+## Solution
+
+<details>
+<summary>Reference solution</summary>
+
+```yaml
+# .github/workflows/e2e.yml
+name: E2E tests
+on: [push, pull_request]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 20, cache: npm}
+      - run: npm ci
+      - run: npx playwright install --with-deps
+      - run: npx playwright test --shard=${{ matrix.shard }}/2
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: blob-report-${{ matrix.shard }}
+          path: blob-report/
+          retention-days: 1
+
+  merge-reports:
+    if: always()
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 20, cache: npm}
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: blob-report-*
+          path: all-blob-reports
+          merge-multiple: true
+      - run: npx playwright merge-reports --reporter html ./all-blob-reports
+      - uses: actions/upload-artifact@v4
+        with:
+          name: html-report
+          path: playwright-report/
+          retention-days: 14
+```
+
+```ts
+// playwright.config.ts (relevant excerpt)
+export default defineConfig({
+  reporter: process.env.CI ? [['blob']] : [['html']],
+  // ...
+});
+```
+
+`fail-fast: false` matters because without it, GitHub Actions cancels the remaining shard(s)
+the instant one fails — you'd only ever see one shard's failures per push, hiding the full
+picture of what actually broke, which defeats the purpose of running the whole suite.
+
+</details>
+
+## Stretch goals
+
+- Add a job summary (using `$GITHUB_STEP_SUMMARY`) that prints a link to the merged report
+  artifact.
+- Scale from 2 shards to 4 and observe the wall-clock time difference on your specific
+  suite.
+
+## Self-assessment checklist
+
+<Checklist
+  id="m11-self-assessment"
+  items={[
+    'Both shards run in parallel and I can see this in the Actions UI',
+    'A failure in either shard fails the overall workflow',
+    'The merged report contains results from both shards',
+    'I can explain why fail-fast: false matters for this specific workflow',
+  ]}
+/>
