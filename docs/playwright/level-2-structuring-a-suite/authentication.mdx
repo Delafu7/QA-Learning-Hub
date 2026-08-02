@@ -1,8 +1,177 @@
 ---
 title: "Authentication"
 sidebar_position: 5
+description: storageState, setup projects, and per-role auth states — avoiding logging in through the UI in every test.
 ---
 
 # Authentication
 
-_Content coming soon._
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={25} />
+
+## Why this matters in real QA work
+
+If every test logs in through the UI first, you're paying the cost (time, and a chance of
+failure) of the login flow in every single test, and a bug in login blocks your *entire*
+suite, not just the tests actually about login. Authenticating once and reusing the result is
+both faster and more resilient. [Milestone M07](/milestones/m07-fixture-based-auth) is the
+hands-on version of everything on this page.
+
+## `storageState`: the mechanism
+
+Playwright can save a browser context's cookies and local storage to a file, then have a new
+context start pre-loaded with that state — this is what lets a test start already logged in,
+with no login form interaction at all:
+
+```ts
+// Save state after logging in once
+await page.context().storageState({path: 'playwright/.auth/user.json'});
+```
+
+```ts
+// A project (or a test) that reuses it
+use: {
+  storageState: 'playwright/.auth/user.json',
+}
+```
+
+## The recommended pattern: a setup project
+
+Rather than logging in inside every test file, use a dedicated **setup project** that runs
+once, logs in, and saves `storageState` — then have your real test projects depend on it:
+
+```ts
+// tests/auth.setup.ts
+import {test as setup} from '@playwright/test';
+
+const authFile = 'playwright/.auth/user.json';
+
+setup('authenticate', async ({page}) => {
+  await page.goto('/login');
+  await page.getByLabel('Email').fill('user@example.com');
+  await page.getByLabel('Password').fill('correct-password');
+  await page.getByRole('button', {name: 'Sign in'}).click();
+  await page.waitForURL('/dashboard');
+
+  await page.context().storageState({path: authFile});
+});
+```
+
+```ts
+// playwright.config.ts
+export default defineConfig({
+  projects: [
+    {name: 'setup', testMatch: /auth\.setup\.ts/},
+    {
+      name: 'chromium',
+      use: {...devices['Desktop Chrome'], storageState: 'playwright/.auth/user.json'},
+      dependencies: ['setup'],
+    },
+  ],
+});
+```
+
+Now every test in the `chromium` project starts already authenticated — the setup project
+ran once (login happens exactly one time per full suite run, not once per test), and every
+other test just inherits the saved state.
+
+## Per-role auth states
+
+Most real applications have more than one role. Save a separate state file per role and
+reference the one each test needs:
+
+```ts
+// tests/auth.setup.ts
+setup('authenticate as admin', async ({page}) => {
+  await loginAs(page, 'admin@example.com', 'admin-password');
+  await page.context().storageState({path: 'playwright/.auth/admin.json'});
+});
+
+setup('authenticate as member', async ({page}) => {
+  await loginAs(page, 'member@example.com', 'member-password');
+  await page.context().storageState({path: 'playwright/.auth/member.json'});
+});
+```
+
+```ts
+test.use({storageState: 'playwright/.auth/admin.json'});
+
+test('admin can access the billing settings page', async ({page}) => {
+  await page.goto('/settings/billing');
+  await expect(page.getByRole('heading', {name: 'Billing'})).toBeVisible();
+});
+```
+
+`test.use({storageState: ...})` at the top of a file (or inside a `describe` block) scopes
+that auth state to just those tests, so a suite testing several roles doesn't need separate
+projects for each — just separate saved state files, selected per test file or group.
+
+## Avoiding UI login as the default
+
+<GoodBad>
+<GoodExample title="Authenticate once via a setup project">
+
+```ts
+// auth happens once per full run, in the dedicated setup project
+test.use({storageState: 'playwright/.auth/user.json'});
+
+test('user can update their profile', async ({page}) => {
+  await page.goto('/profile'); // already logged in
+  await page.getByLabel('Display name').fill('Ada');
+  await page.getByRole('button', {name: 'Save'}).click();
+  await expect(page.getByText('Profile updated')).toBeVisible();
+});
+```
+
+</GoodExample>
+<BadExample title="Log in through the UI in every test">
+
+```ts
+test('user can update their profile', async ({page}) => {
+  await page.goto('/login');
+  await page.getByLabel('Email').fill('user@example.com');
+  await page.getByLabel('Password').fill('correct-password');
+  await page.getByRole('button', {name: 'Sign in'}).click();
+  await page.waitForURL('/dashboard'); // 4 extra lines, every single test
+
+  await page.goto('/profile');
+  await page.getByLabel('Display name').fill('Ada');
+  await page.getByRole('button', {name: 'Save'}).click();
+  await expect(page.getByText('Profile updated')).toBeVisible();
+});
+```
+
+</BadExample>
+</GoodBad>
+
+The bad example isn't just slower — it means a bug in the login form (unrelated to the
+profile feature this test is actually about) breaks every single test in the suite
+simultaneously, which makes triage much harder: is this one failure, or a hundred?
+
+<Callout type="qa-insight">
+  This doesn't mean you should never test the login form itself through the UI — you
+  absolutely should, in a dedicated set of tests specifically about login (including its
+  unhappy paths). The point is that every *other* test shouldn't re-verify login as an
+  unintentional side effect of its own setup.
+</Callout>
+
+## Common mistakes
+
+- **Letting `storageState` files go stale silently.** If a session/token has a short
+  expiry, a suite run that takes long enough can end up with tests failing because their
+  saved auth state expired mid-run — regenerate state per run (the setup project pattern
+  does this automatically) rather than committing a long-lived state file to the repo.
+- **Committing `storageState` JSON files to version control.** They contain session
+  cookies/tokens — treat them as secrets: generate them at test-run time and gitignore the
+  output directory.
+- **One shared auth state for every role**, then trying to test role-specific permissions
+  against it — you need genuinely separate state per role to actually verify role-based
+  access control.
+
+## Key takeaways
+
+- `storageState` captures cookies/local storage from an authenticated context so future
+  contexts can start already logged in — this is the mechanism behind fast, reliable
+  authenticated tests.
+- The setup-project-with-dependencies pattern authenticates once per suite run instead of
+  once per test, and per-role state files let one suite cover multiple roles cleanly.
+- Never commit `storageState` files to git — they contain live session credentials.

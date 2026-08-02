@@ -1,8 +1,190 @@
 ---
 title: "Hooks and Fixtures"
 sidebar_position: 3
+description: Built-in fixtures, custom fixtures, worker-scoped vs. test-scoped, fixture composition, and why fixtures usually beat beforeEach chains.
 ---
 
 # Hooks and Fixtures
 
-_Content coming soon._
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={30} />
+
+## Why this matters in real QA work
+
+As a suite grows, setup logic (log in, seed data, open a specific page) gets needed by many
+tests. How you share that logic determines whether the suite stays readable or turns into a
+tangle of `beforeEach` hooks that run in an order nobody can predict just by reading a test
+file. Fixtures are Playwright's answer, and understanding them well is one of the highest-
+leverage things in this entire track.
+
+## Built-in fixtures
+
+Every test function already receives fixtures — `page`, `context`, `browser`, `request`, and
+more — injected automatically based on which ones you name in the test's parameter object:
+
+```ts
+test('adding an item updates the count', async ({page}) => {
+  // `page` is a built-in fixture: a fresh, isolated page for this test
+});
+
+test('the API returns the seeded products', async ({request}) => {
+  // `request` is a built-in fixture: an API request context, no browser needed
+});
+```
+
+Playwright creates these automatically, scoped and torn down per test (a new, isolated
+`page`/`context` every time), which is *why* tests are isolated from each other by default
+without any manual setup.
+
+## Hooks: `beforeEach`/`afterEach`
+
+The traditional pattern, familiar from most test frameworks:
+
+```ts
+test.describe('cart', () => {
+  test.beforeEach(async ({page}) => {
+    await page.goto('/cart');
+  });
+
+  test('shows the item count', async ({page}) => {
+    await expect(page.getByTestId('cart-count')).toBeVisible();
+  });
+});
+```
+
+This works and is perfectly reasonable for simple, single-purpose setup. It starts to strain
+once you need setup that other tests *don't* need (conditionally running extra hooks), setup
+that depends on parameters, or setup whose teardown needs to happen in a guaranteed order
+relative to other teardown — none of which `beforeEach` handles cleanly.
+
+## Custom fixtures
+
+A fixture is a reusable piece of setup **and** teardown, defined once and injected by name
+into any test that asks for it:
+
+```ts
+// fixtures.ts
+import {test as base} from '@playwright/test';
+import {TodoPage} from './pages/TodoPage';
+
+type Fixtures = {
+  todoPage: TodoPage;
+};
+
+export const test = base.extend<Fixtures>({
+  todoPage: async ({page}, use) => {
+    const todoPage = new TodoPage(page);
+    await todoPage.goto();
+    // Everything before `use()` is setup; everything after is teardown,
+    // and teardown still runs even if the test fails.
+    await use(todoPage);
+    await todoPage.clearAllItems();
+  },
+});
+
+export {expect} from '@playwright/test';
+```
+
+```ts
+// tests/todo.spec.ts
+import {test, expect} from '../fixtures';
+
+test('adding an item shows it in the list', async ({todoPage}) => {
+  await todoPage.addItem('Buy milk');
+  await expect(todoPage.items).toHaveText(['Buy milk']);
+});
+```
+
+The test only asks for `todoPage` — it doesn't need to know that a `page` is involved at
+all, or that navigation and cleanup happen automatically. That's the core value: **tests
+declare what they need, not how to set it up.**
+
+## Worker-scoped vs. test-scoped fixtures
+
+By default, fixtures are **test-scoped** — created fresh for every test. For genuinely
+expensive setup that's safe to share (doesn't get mutated in a way that would leak between
+tests), a fixture can be **worker-scoped** instead — created once per worker process and
+reused across every test that worker runs:
+
+```ts
+type WorkerFixtures = {
+  apiToken: string;
+};
+
+export const test = base.extend<{}, WorkerFixtures>({
+  apiToken: [
+    async ({}, use) => {
+      const token = await fetchServiceAccountToken(); // expensive, do it once
+      await use(token);
+    },
+    {scope: 'worker'},
+  ],
+});
+```
+
+<Callout type="warning">
+  Worker scope is a real performance win for genuinely read-only, expensive setup (an
+  authenticated API client, a compiled test-data snapshot) — but sharing anything mutable at
+  worker scope reintroduces the shared-mutable-state problem from [test data
+  strategy](/automation-foundations/test-data-strategy). If two tests in the same worker
+  would mutate a worker-scoped fixture in a way that affects each other, it needs to be
+  test-scoped instead, even at the cost of some speed.
+</Callout>
+
+## Fixture composition
+
+Fixtures can depend on other fixtures, including your own custom ones — this is how complex
+setup stays readable instead of becoming one giant fixture that does everything:
+
+```ts
+export const test = base.extend<{todoPage: TodoPage; seededTodoPage: TodoPage}>({
+  todoPage: async ({page}, use) => {
+    const todoPage = new TodoPage(page);
+    await todoPage.goto();
+    await use(todoPage);
+  },
+  seededTodoPage: async ({todoPage, request}, use) => {
+    await request.post('/api/todos/seed'); // fixture depending on another fixture
+    await todoPage.reload();
+    await use(todoPage);
+  },
+});
+```
+
+Playwright resolves the dependency graph automatically — you never manually order fixture
+setup; you just declare what each fixture needs, the same way a test declares what it needs.
+
+## Why fixtures are usually superior to `beforeEach` chains
+
+- **Automatic, guaranteed teardown** — `use()` runs your cleanup even if the test fails,
+  without a manual `try/finally`.
+- **Composability** — fixtures depending on other fixtures forms a clean dependency graph;
+  nested `beforeEach` hooks across multiple `describe` blocks quickly become hard to trace.
+- **Opt-in, per-test** — a test only pays for (and only receives) the fixtures it actually
+  names; `beforeEach` inside a `describe` block runs for *every* test in that block whether
+  it needs that setup or not.
+- **Scoping control** — the worker-vs-test scope choice has no clean equivalent in a
+  `beforeEach` model.
+
+`beforeEach` isn't wrong for simple, universally-needed setup (like the cart example above)
+— but as setup needs diverge across tests in the same file, fixtures scale better.
+
+## Common mistakes
+
+- **Building a single, monolithic fixture that does everything (login, seed data, navigate,
+  configure feature flags).** Compose several small, focused fixtures instead — it's easier
+  to reuse a subset of them in a test that doesn't need the whole bundle.
+- **Making a fixture worker-scoped for a "quick win" without checking whether it's mutated
+  by tests.** This is the most common way worker-scoped fixtures introduce cross-test
+  contamination.
+- **Forgetting that code after `use()` is teardown and still needs to handle the test having
+  failed.** Teardown code should be defensive — a fixture whose teardown itself throws when
+  the resource is in an unexpected state can mask the test's real failure.
+
+## Key takeaways
+
+- Fixtures bundle setup and teardown, injected by name, resolved automatically as a
+  dependency graph — tests declare what they need, not how to build it.
+- Worker scope is a genuine performance win for expensive, safely-shareable setup, but only
+  when nothing mutates it in a way that leaks between tests.
+- Prefer several small, composable fixtures over one large one, and prefer fixtures over
+  `beforeEach` chains as soon as setup needs start to diverge across tests in the same file.

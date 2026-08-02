@@ -1,8 +1,148 @@
 ---
 title: "Test Organisation"
 sidebar_position: 4
+description: Tags, annotations, test.step, grouping, conditional skipping, and test.describe.configure.
 ---
 
 # Test Organisation
 
-_Content coming soon._
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={20} />
+
+## Why this matters in real QA work
+
+A suite with a few dozen tests can be run and read as one flat list. A suite with a few
+thousand needs a way to run a meaningful subset ("just the smoke tests," "just this
+feature's tests") and a way to make a failure's output tell you *where* in a long test it
+broke, not just *that* it broke. This is what tags, `test.step`, and grouping are for.
+
+## Tags
+
+Mark tests with tags, then run only a subset by tag in CI or locally:
+
+```ts
+test('login succeeds with valid credentials', {tag: '@smoke'}, async ({page}) => {
+  // ...
+});
+
+test('checkout applies a valid discount code', {tag: ['@regression', '@checkout']}, async ({page}) => {
+  // ...
+});
+```
+
+```bash
+npx playwright test --grep @smoke        # only smoke-tagged tests
+npx playwright test --grep-invert @slow  # everything except slow-tagged tests
+```
+
+Tags are how a team runs a fast smoke subset on every commit and the full regression suite
+on a schedule or before release, from the exact same test files — see [smoke vs. regression
+testing](/testing-fundamentals/test-types) for why that distinction matters.
+
+## `test.step`
+
+Break a test into named steps, shown individually in the HTML report and Trace Viewer:
+
+```ts
+test('checkout completes with a valid card', async ({page}) => {
+  await test.step('add item to cart', async () => {
+    await page.getByRole('button', {name: 'Add to cart'}).click();
+  });
+
+  await test.step('fill shipping details', async () => {
+    await page.getByLabel('Address').fill('123 Main St');
+  });
+
+  await test.step('submit payment', async () => {
+    await page.getByLabel('Card number').fill('4242 4242 4242 4242');
+    await page.getByRole('button', {name: 'Pay'}).click();
+  });
+
+  await expect(page.getByText('Order confirmed')).toBeVisible();
+});
+```
+
+When this test fails, the report shows exactly which step failed ("submit payment" ✗)
+instead of forcing you to read through the whole test body to figure out how far it got.
+For a longer test, this alone can save several minutes of investigation per failure.
+
+## Grouping with `describe`
+
+```ts
+test.describe('checkout', () => {
+  test.describe('with a valid card', () => {
+    test('completes the order', async ({page}) => { /* ... */ });
+  });
+
+  test.describe('with an invalid card', () => {
+    test('shows a decline message', async ({page}) => { /* ... */ });
+  });
+});
+```
+
+Nesting `describe` blocks groups related tests in the report and lets you scope
+`test.use(...)` config overrides or hooks to just that group — but don't nest purely for
+visual organization; each level should represent a genuine shared context (shared setup,
+shared config), not just a folder-like label.
+
+## `test.describe.configure`
+
+Controls execution mode and per-group options:
+
+```ts
+test.describe.configure({mode: 'serial'}); // tests in this file must run in this
+                                            // declared order, and stop after the
+                                            // first failure - use sparingly, since
+                                            // it reintroduces the ordering
+                                            // dependency independence normally avoids
+
+test.describe.configure({mode: 'parallel'}); // run this group's tests in parallel
+                                              // with each other, even within one file
+
+test.describe.configure({retries: 0}); // override the suite-wide retry count for
+                                        // just this group (e.g. tests where a retry
+                                        // masking a real bug would be worse than a
+                                        // clear single failure)
+```
+
+<Callout type="pitfall">
+  `mode: 'serial'` should be a deliberate, rare exception, not a habit. It exists for
+  genuine cases (a multi-step wizard where later steps only make sense after earlier ones
+  ran in the same test file) — reaching for it to "fix" tests that depend on shared state is
+  treating the symptom instead of the actual [test data
+  strategy](/automation-foundations/test-data-strategy) problem.
+</Callout>
+
+## Conditional skipping
+
+```ts
+test('feature only available on Chromium', async ({page, browserName}) => {
+  test.skip(browserName !== 'chromium', 'feature not implemented on this engine yet');
+  // ...
+});
+
+test.skip(process.env.FEATURE_FLAG !== 'enabled', 'behind a feature flag');
+```
+
+Always pass a reason string as the second argument — a skipped test with no explanation is
+easy to forget about and hard to audit later ("why is this skipped, and is it still
+supposed to be?").
+
+## Common mistakes
+
+- **Nesting `describe` blocks purely for visual grouping**, with no actual shared
+  setup/config — it adds structure without adding clarity, and can obscure which tests
+  actually share behavior.
+- **Skipping tests without a reason string.** A bare `test.skip(condition)` with no
+  explanation accumulates as silent, unaudited debt.
+- **Using `mode: 'serial'` to paper over tests that aren't actually independent**, instead of
+  fixing the underlying data/state dependency — see [writing good test
+  cases](/qa-process/writing-good-test-cases) on why independence matters.
+
+## Key takeaways
+
+- Tags let you run meaningful subsets (smoke vs. full regression) of the same suite from
+  the same files.
+- `test.step` makes failures in longer tests instantly diagnosable from the report, without
+  reading the whole test body.
+- `test.describe.configure({mode: 'serial'})` is for genuine, rare ordering requirements —
+  not a fix for tests that should have been made independent in the first place.

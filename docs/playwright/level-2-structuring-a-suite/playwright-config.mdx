@@ -1,8 +1,135 @@
 ---
 title: "playwright.config.ts In Depth"
 sidebar_position: 2
+description: Projects, browsers, devices, base URL, timeouts, reporters, retries, workers, and testMatch.
 ---
 
 # playwright.config.ts In Depth
 
-_Content coming soon._
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={25} />
+
+## Why this matters in real QA work
+
+The scaffolded default config works, but leaving it unexamined means missing decisions that
+directly affect suite speed, reliability, and CI cost — how many browsers you actually test
+against, how retries are configured, what gets recorded on failure. This is one config file;
+understanding it fully is a high-leverage half hour.
+
+## A realistic annotated config
+
+```ts
+import {defineConfig, devices} from '@playwright/test';
+
+export default defineConfig({
+  testDir: './tests',
+
+  // Fail the build if someone accidentally left a `test.only` in the code —
+  // catches an easy mistake that would otherwise silently skip the rest of
+  // the suite in CI.
+  forbidOnly: !!process.env.CI,
+
+  // Retry failed tests only in CI, not locally — locally you want to see a
+  // failure immediately; in CI, a small retry budget absorbs rare
+  // environmental noise (see Determinism and Flakiness for the trade-offs).
+  retries: process.env.CI ? 2 : 0,
+
+  // Cap parallelism in CI to a fixed number of workers (unpredictable runner
+  // CPU counts); let it use most local cores during development.
+  workers: process.env.CI ? 4 : undefined,
+
+  reporter: [
+    ['html', {open: 'never'}],
+    ['list'],
+    ...(process.env.CI ? [['github'] as const] : []),
+  ],
+
+  use: {
+    baseURL: 'http://localhost:3000',
+    trace: 'on-first-retry',
+    screenshot: 'only-on-failure',
+    video: 'retain-on-failure',
+  },
+
+  projects: [
+    {name: 'chromium', use: {...devices['Desktop Chrome']}},
+    {name: 'firefox', use: {...devices['Desktop Firefox']}},
+    {name: 'webkit', use: {...devices['Desktop Safari']}},
+    {name: 'mobile-chrome', use: {...devices['Pixel 5']}},
+  ],
+
+  webServer: {
+    command: 'npm run start',
+    url: 'http://localhost:3000',
+    reuseExistingServer: !process.env.CI,
+  },
+});
+```
+
+## Key options explained
+
+**`projects`** — run the same test files against multiple browser/device configurations.
+`devices['Desktop Chrome']` etc. are Playwright's built-in device descriptors (viewport,
+user agent, and more), covering real device profiles for mobile emulation too — see
+[Component Testing, Mobile Emulation, and Multiple
+Contexts](/playwright/level-3-advanced/component-mobile-multi-context). Run a subset with
+`npx playwright test --project=chromium`.
+
+**`use.baseURL`** — lets tests call `page.goto('/checkout')` instead of hardcoding the full
+URL everywhere, and makes switching environments (local, staging) a one-line config change
+instead of a find-and-replace across the suite.
+
+**Timeouts** — three distinct timeouts, easy to confuse:
+
+- `timeout` (top-level) — max time for an entire test, default 30s.
+- `use.actionTimeout` — max time for a single action (click, fill) to become actionable.
+- `expect.timeout` — max time a web-first assertion retries before failing, default 5s.
+
+**`retries`** and **`workers`** — see [Automation in CI](/automation-foundations/automation-in-ci)
+for the reasoning; the pattern of "0 retries locally, a small budget in CI" is standard, not
+Playwright-specific.
+
+**`reporter`** — an array so you can combine multiple reporters (a human-readable one plus a
+machine-readable one for CI to parse). The `github` reporter annotates failures directly on
+the PR diff when running in GitHub Actions.
+
+**`testMatch`** — overrides which files Playwright treats as test files (default: anything
+matching `*.spec.ts`/`*.test.ts`). Commonly used per-project to run a specific file as setup
+rather than a normal test:
+
+```ts
+projects: [
+  {name: 'setup', testMatch: /global\.setup\.ts/},
+  {
+    name: 'chromium',
+    use: {...devices['Desktop Chrome']},
+    dependencies: ['setup'], // runs the setup project first
+  },
+],
+```
+
+This `dependencies` pattern (a project that depends on a setup project running first) is the
+mechanism behind the authentication setup covered on the [next
+page](/playwright/level-2-structuring-a-suite/fixtures-and-hooks) and in
+[Authentication](/playwright/level-2-structuring-a-suite/authentication).
+
+## Common mistakes
+
+- **Leaving `retries` and `workers` at scaffolded defaults without considering the
+  local-vs-CI distinction.** Retrying locally hides failures you want to see immediately;
+  not retrying in CI wastes the retry budget's ability to absorb rare noise.
+- **Confusing `timeout`, `actionTimeout`, and `expect.timeout`.** A test failing with a
+  confusing timeout error is often failing at the wrong layer — check which of the three is
+  actually responsible before increasing any of them blindly.
+- **Testing only one browser project "to save CI time."** This is a real trade-off, not free
+  — cross-browser bugs (a CSS property WebKit doesn't support the same way, a Firefox-specific
+  timing quirk) only surface if you actually run against those engines.
+
+## Key takeaways
+
+- `projects` is how one test suite runs against multiple browsers/devices; `dependencies`
+  between projects is how setup (like authentication) runs once before the tests that need
+  it.
+- Three different timeouts exist at three different scopes (test, action, assertion) — know
+  which one is actually firing before adjusting any of them.
+- A local-vs-CI split on `retries` and `workers` is a common, sensible default, not a
+  Playwright-specific quirk.

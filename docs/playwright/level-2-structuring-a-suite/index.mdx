@@ -1,7 +1,47 @@
 ---
 title: Level 2 — Structuring a Real Suite
+description: playwright.config.ts in depth, hooks and fixtures, test organisation, and authentication.
 ---
 
 # Level 2 — Structuring a Real Suite
 
-_Content coming soon._
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={100} />
+
+**Learning objectives.** Configure `playwright.config.ts` deliberately instead of leaving
+defaults unexamined, use fixtures (and understand why they're usually better than
+`beforeEach` chains), organize a growing suite with tags and steps, and set up authentication
+once instead of logging in through the UI in every single test.
+
+**Prerequisites.** [Level 1 — Core Mechanics](/playwright/level-1-core-mechanics). This is
+where individual well-written tests turn into a structured, scalable *suite* — the [design
+patterns](/automation-foundations/design-patterns) page from Test Automation Foundations is
+directly relevant here.
+
+## What's in this level
+
+1. [`playwright.config.ts` in depth](/playwright/level-2-structuring-a-suite/playwright-config)
+   — projects, browsers, devices, timeouts, reporters, retries, workers.
+2. [Hooks and fixtures](/playwright/level-2-structuring-a-suite/fixtures-and-hooks) — and
+   why fixtures usually beat `beforeEach` chains.
+3. [Test organisation](/playwright/level-2-structuring-a-suite/test-organisation) — tags,
+   `test.step`, grouping, conditional skipping.
+4. [Authentication](/playwright/level-2-structuring-a-suite/authentication) —
+   `storageState`, global setup, per-role auth states.
+
+[Milestone M07](/milestones/m07-fixture-based-auth) is the capstone exercise for this level.
+
+## Common mistakes
+
+- **Copying `beforeEach` patterns from unit-testing experience without considering
+  fixtures.** They solve overlapping problems but fixtures compose better and handle
+  teardown automatically — see the dedicated comparison on the fixtures page.
+- **Logging in through the UI in every single test "because that's what a real user does."**
+  It's slow, and it means every test's reliability now also depends on the login form
+  working — see the authentication page for why this is usually the wrong trade-off.
+
+## Key takeaways
+
+- This level is where a collection of individual tests becomes a suite with shared,
+  reliable infrastructure — configuration, fixtures, and auth setup done once, correctly.
+- Time spent here pays off multiplicatively as the suite grows; retrofitting structure onto
+  an already-large, unstructured suite is much more expensive than starting with it.
