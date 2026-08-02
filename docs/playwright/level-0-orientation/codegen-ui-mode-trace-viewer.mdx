@@ -1,8 +1,111 @@
 ---
 title: "Codegen, UI Mode, and the Trace Viewer"
 sidebar_position: 4
+description: The tools that make writing and debugging Playwright tests genuinely pleasant.
 ---
 
 # Codegen, UI Mode, and the Trace Viewer
 
-_Content coming soon._
+<LevelBadge level="beginner" /> <TimeEstimate minutes={20} />
+
+## Why this matters in real QA work
+
+These three tools are a real differentiator, not decoration — they change how fast you can
+write a new test and how fast you can diagnose a failure days later without access to the
+machine it failed on. Skipping them means writing tests by guessing at locators and
+debugging failures by staring at stack traces, which is strictly slower.
+
+## Codegen: record a test by interacting with the page
+
+```bash
+npx playwright codegen https://demo.playwright.dev/todomvc
+```
+
+This opens a real browser window plus an inspector panel. Every click, fill, and navigation
+you perform gets turned into Playwright code in real time, using role-based locators by
+default where possible.
+
+<Callout type="best-practice">
+  Use codegen to generate a *first draft*, not a final test. It's excellent at discovering
+  the right locator for an element you're not sure how to target, and at getting the shape
+  of an interaction sequence down quickly — but the output is often more verbose than
+  necessary, and it doesn't know what you actually want to assert. Trim it, add meaningful
+  assertions, and rename the test before committing it.
+</Callout>
+
+## UI Mode: an interactive test runner
+
+```bash
+npx playwright test --ui
+```
+
+UI Mode opens a dedicated app for running and exploring your test suite: a list of tests you
+can filter and run individually, a timeline for each test showing every action, and — for
+each action — a snapshot of the DOM at that exact moment, plus console and network logs. You
+can "time-travel" through a test's execution, inspecting exactly what the page looked like
+before and after each step.
+
+This is the fastest way to iterate while actively writing a new test: run it, see exactly
+where it diverges from what you expected, adjust, and rerun — all without leaving the UI or
+re-reading terminal output.
+
+## The Trace Viewer: debugging after the fact
+
+A **trace** is a complete recording of a test run — every action, DOM snapshot, network
+request, and console log — saved to a file you can open and explore later, entirely
+independent of the machine or environment the test originally ran on. This matters most for
+CI failures: you can't attach a debugger to a GitHub Actions runner, but you can download the
+trace it produced and inspect the failure exactly as it happened.
+
+Configure trace collection in `playwright.config.ts` (covered in depth in [Level
+2](/playwright/level-2-structuring-a-suite/playwright-config)):
+
+```ts
+export default defineConfig({
+  use: {
+    trace: 'on-first-retry', // record a trace only when a test is retried after failing
+  },
+});
+```
+
+Open a trace file:
+
+```bash
+npx playwright show-trace trace.zip
+```
+
+The Trace Viewer shows the same timeline/snapshot/network view as UI Mode, but for a saved
+recording rather than a live run — this is the primary tool for [flakiness
+triage](/playwright/level-4-professional-practice/flakiness-triage-playbook) and the subject
+of [Milestone M12](/milestones/m12-diagnose-flaky-trace-viewer).
+
+## The VS Code extension
+
+The [Playwright Test for VS
+Code](https://marketplace.visualstudio.com/items?itemName=ms-playwright.playwright)
+extension adds a Test Explorer sidebar (run/debug individual tests with a click), inline
+"pick locator" tooling while writing a test, and one-click access to traces for failed runs
+— largely the same capabilities as the CLI tools above, integrated directly into the editor.
+It's optional, but it's the most common way experienced Playwright users work day to day.
+
+## Common mistakes
+
+- **Treating codegen output as a finished test.** It records *actions*, not *intent* — it
+  has no way to know what you actually want to verify, so it never produces meaningful
+  assertions on its own.
+- **Only using the Trace Viewer after something breaks in CI, and never locally.** Running
+  `--trace on` locally while developing a tricky test is a fast way to understand exactly
+  what Playwright sees at each step, before you ever push to CI.
+- **Setting `trace: 'on'` for every run in CI without considering the cost.** Traces add
+  overhead and storage cost; `on-first-retry` (trace only on the run that failed and got
+  retried) is a common, more economical default, covered further in [Level
+  2](/playwright/level-2-structuring-a-suite/playwright-config).
+
+## Key takeaways
+
+- Codegen generates a first draft by recording interactions — always review and add real
+  assertions before keeping the output.
+- UI Mode is the fastest way to iterate while writing tests; the Trace Viewer is the primary
+  tool for debugging failures after the fact, especially from CI.
+- Both show the same timeline/snapshot/network view — UI Mode for live runs, Trace Viewer
+  for saved recordings.

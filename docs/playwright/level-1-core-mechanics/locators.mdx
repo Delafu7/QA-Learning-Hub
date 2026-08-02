@@ -1,8 +1,146 @@
 ---
 title: "Locators"
 sidebar_position: 2
+description: Role-based and user-facing locators first, chaining and filtering, strict mode, and why CSS/XPath should be a last resort.
 ---
 
 # Locators
 
-_Content coming soon._
+<LevelBadge level="beginner" /> <TimeEstimate minutes={30} />
+
+## Why this matters in real QA work
+
+Locators are the single biggest lever on whether a suite is resilient or brittle. A test
+built on CSS selectors tied to styling classes breaks every time a designer changes a class
+name, even though the feature itself didn't change at all — that's pure maintenance cost
+with zero corresponding benefit. Locators built around what a *user* perceives (a button
+labeled "Submit," a field labeled "Email") only break when the user-facing behavior actually
+changes, which is exactly when you'd want to know.
+
+## Role-based and user-facing locators, first
+
+Playwright's `getByRole`, `getByLabel`, `getByText`, and `getByTestId` are the recommended
+starting point, in roughly this priority order:
+
+```ts
+// getByRole — matches the accessibility role and accessible name, exactly
+// how a screen reader would identify the element. The strongest default choice.
+await page.getByRole('button', {name: 'Submit'}).click();
+await page.getByRole('checkbox', {name: 'Accept terms'}).check();
+await page.getByRole('heading', {name: 'Welcome back', level: 1});
+
+// getByLabel — for form fields, matches the associated <label>
+await page.getByLabel('Email').fill('user@example.com');
+
+// getByText — matches visible text content, for elements without a semantic role
+await page.getByText('No results found');
+
+// getByTestId — an explicit escape hatch for elements with no meaningful
+// role, label, or stable text (an icon-only button, a decorative element)
+await page.getByTestId('todo-title');
+```
+
+`getByRole` is the strongest default because it ties your test to the same contract
+accessibility tools rely on — if it breaks, either the UI genuinely changed in a
+user-visible way, or the UI just got less accessible, both of which are things worth knowing
+about.
+
+## Why CSS/XPath should be a last resort
+
+```ts
+// Fragile: tied to styling implementation, breaks on a CSS refactor
+// that changes nothing about actual behavior
+await page.click('.btn.btn-primary.mt-2 > span');
+
+// Fragile: tied to DOM structure, breaks if a wrapper div gets added
+await page.click('xpath=//div[3]/section/button[1]');
+```
+
+CSS classes and DOM structure are implementation details that change for reasons that have
+nothing to do with the behavior your test cares about — a new class from a CSS framework
+upgrade, a wrapper `<div>` added for layout, neither of which represents a real regression.
+Testing implementation details instead of user-facing behavior is one of the most common
+[automation anti-patterns](/playwright/level-4-professional-practice/anti-patterns-catalogue),
+and CSS/XPath selectors are usually how it happens.
+
+There are legitimate remaining uses for CSS selectors — targeting a specific structural
+relationship Playwright's other locators can't express, or working against markup you don't
+control and can't add test IDs to. Reach for them last, deliberately, not by default.
+
+## The `data-testid` convention
+
+For elements with no good role, label, or stable text — an icon-only button, a container
+`<div>` you need to assert visibility on — add an explicit, stable hook:
+
+```html
+<button data-testid="delete-item-42" aria-label="Delete item">🗑</button>
+```
+
+```ts
+await page.getByTestId('delete-item-42').click();
+```
+
+This needs to be an agreement with developers, not something testers add unilaterally after
+the fact — the convention (attribute name, ID format) should be decided once and followed
+consistently, and `data-testid` attributes should be added *as part of* building a feature,
+not retrofitted during a testing pass. Playwright's default test ID attribute is
+`data-testid`; it's configurable in `playwright.config.ts` via `testIdAttribute` if your team
+already has a different convention (e.g. `data-test`).
+
+## Chaining and filtering
+
+Locators compose — narrow a broad locator down to exactly the element you mean:
+
+```ts
+// Chaining: find a specific row, then a button within it
+const row = page.getByRole('row', {name: 'Buy milk'});
+await row.getByRole('button', {name: 'Delete'}).click();
+
+// Filtering: find all list items, then narrow to the one containing specific text
+await page
+  .getByRole('listitem')
+  .filter({hasText: 'Buy milk'})
+  .getByRole('checkbox')
+  .check();
+```
+
+This is how you handle repeated elements (a list of todo items, a table of rows) without
+resorting to brittle nth-child CSS selectors — scope to the specific instance by what makes
+it unique (its text, a nested element), not by position.
+
+## Strict mode
+
+By default, a Playwright locator must resolve to **exactly one element** — if it matches
+zero or more than one, the action throws immediately rather than silently acting on the
+wrong element (or the first of several matches, which is how bugs hide).
+
+```ts
+// Throws if there's more than one button with this accessible name on the page
+await page.getByRole('button', {name: 'Delete'}).click();
+```
+
+If multiple elements legitimately match, narrow with chaining/filtering (as above) rather
+than disabling strictness — `locator.first()` or `.nth(n)` exist, but reaching for them
+without a real reason usually means the locator isn't specific enough yet, and the test will
+silently target the wrong element if the page's structure changes order.
+
+## Common mistakes
+
+- **Defaulting to `data-testid` for everything.** It's a valid escape hatch, not the first
+  choice — role/label-based locators keep your tests aligned with actual user-facing
+  behavior and accessibility; overusing test IDs loses that alignment.
+- **Reaching for `.first()` to silence a strict-mode error without investigating why there
+  are multiple matches.** Often the real fix is a more specific locator (filtering by
+  nearby text, or scoping to a parent), not suppressing the error.
+- **Copy-pasting long CSS/XPath selectors from browser DevTools' "copy selector" feature.**
+  These are among the most brittle selectors possible — tied to exact DOM structure with no
+  semantic meaning at all.
+
+## Key takeaways
+
+- Prefer `getByRole` first, then `getByLabel`/`getByText`, then `getByTestId` as an explicit
+  escape hatch — reach for CSS/XPath last, and deliberately.
+- Chain and filter locators to scope to a specific instance among repeated elements, instead
+  of relying on brittle positional selectors.
+- Strict mode throwing on multiple matches is a feature, not friction — it's catching
+  ambiguity you'd otherwise discover as a flaky or silently-wrong test later.

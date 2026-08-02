@@ -1,8 +1,111 @@
 ---
 title: "Installation and Project Scaffolding"
 sidebar_position: 3
+description: Scaffold a project, understand what it generates, and run your first test headed and headless.
 ---
 
 # Installation and Project Scaffolding
 
-_Content coming soon._
+<LevelBadge level="beginner" /> <TimeEstimate minutes={20} />
+
+## Why this matters in real QA work
+
+Playwright's official scaffolding tool sets up sensible defaults (config, folder structure,
+CI workflow, example test) in one command — understanding what it generates and why means
+you can adapt it deliberately instead of treating the generated files as magic you're afraid
+to touch.
+
+## Scaffolding a new project
+
+From [your scratch directory](/getting-started/local-environment-setup):
+
+```bash
+mkdir playwright-first-project && cd playwright-first-project
+npm init playwright@latest
+```
+
+The installer asks a few questions — TypeScript or JavaScript (pick TypeScript), test folder
+name (default `tests`), whether to add a GitHub Actions workflow, and whether to install
+browser binaries now. Say yes to installing browsers; it downloads Chromium, Firefox, and
+WebKit so all three are available locally.
+
+## What gets generated
+
+```
+playwright-first-project/
+├── tests/
+│   └── example.spec.ts       # a sample test, safe to delete
+├── tests-examples/
+│   └── demo-todo-app.spec.ts # a longer sample suite, safe to delete
+├── playwright.config.ts      # the project's configuration (see Level 2)
+├── package.json
+└── .github/workflows/playwright.yml  # if you opted into CI setup
+```
+
+Delete `tests-examples/` once you've skimmed it — it's a reference, not something to build
+on top of. Keep `example.spec.ts` only as long as it's useful for confirming the install
+works; delete it once you've written your own first test.
+
+## Your first test
+
+Replace the contents of `tests/example.spec.ts` (or add a new file, e.g.
+`tests/todomvc.spec.ts`) with a real test against a public demo app:
+
+```ts
+import {test, expect} from '@playwright/test';
+
+test('adding a todo item shows it in the list', async ({page}) => {
+  await page.goto('https://demo.playwright.dev/todomvc');
+  await page.getByPlaceholder('What needs to be done?').fill('Buy milk');
+  await page.getByPlaceholder('What needs to be done?').press('Enter');
+
+  await expect(page.getByTestId('todo-title')).toHaveText('Buy milk');
+});
+```
+
+## Running it: headed vs. headless
+
+```bash
+# Headless (no visible browser window) — the default, and what CI uses
+npx playwright test
+
+# Headed (watch the browser as the test runs) — useful while writing/debugging
+npx playwright test --headed
+
+# A single file
+npx playwright test tests/todomvc.spec.ts
+
+# A single browser project (see Level 2 for what "projects" means)
+npx playwright test --project=chromium
+```
+
+Headless is faster and is what CI always uses (no display available, and no reason to pay
+the rendering cost when nothing's watching). Headed is genuinely useful while you're writing
+a new test and want to see what's happening — but switch back to headless once the test is
+working; there's no ongoing reason to run day-to-day test execution headed.
+
+<Callout type="tip">
+  After running tests, Playwright writes an HTML report. Open it with `npx playwright show-report`
+  — it's often faster to read a failure here than to scroll back through terminal output,
+  especially once a suite has more than a handful of tests.
+</Callout>
+
+## Common mistakes
+
+- **Leaving the generated example tests in the suite.** They're demonstrations, not real
+  coverage of your application — keeping them around just adds noise and slightly slower CI
+  runs for no benefit.
+- **Running headed by default, out of habit.** It's slower and unnecessary once a test is
+  working; save headed mode for active debugging.
+- **Committing the `test-results/` and `playwright-report/` output folders to git.** These
+  are generated artifacts, not source — add them to `.gitignore` (the scaffolder does this
+  for you, but it's worth knowing why).
+
+## Key takeaways
+
+- `npm init playwright@latest` generates a working config, folder structure, and example
+  tests in one step — delete the examples once you've written your own.
+- Headless is the default and what CI uses; headed mode is a debugging convenience while
+  writing tests, not a day-to-day habit.
+- `npx playwright show-report` opens the last run's HTML report — often faster to read than
+  terminal output.

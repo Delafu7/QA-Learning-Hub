@@ -1,7 +1,46 @@
 ---
 title: Level 1 — Core Mechanics
+description: Locators, auto-waiting, assertions, and handling real UI elements.
 ---
 
 # Level 1 — Core Mechanics
 
-_Content coming soon._
+<LevelBadge level="beginner" /> <TimeEstimate minutes={90} />
+
+**Learning objectives.** Write locators that survive real-world UI changes, understand
+exactly what Playwright waits for (and why you almost never need to wait manually), use
+web-first assertions correctly, and handle the full range of real UI elements — inputs,
+dropdowns, files, dialogs, iframes, and more.
+
+**Prerequisites.** [Level 0 — Orientation](/playwright/level-0-orientation).
+
+## What's in this level
+
+1. [Locators](/playwright/level-1-core-mechanics/locators) — role-based locators first,
+   chaining, filtering, strict mode.
+2. [Auto-waiting and actionability](/playwright/level-1-core-mechanics/auto-waiting-and-actionability)
+   — and why `waitForTimeout` is an anti-pattern.
+3. [Assertions](/playwright/level-1-core-mechanics/assertions) — web-first assertions, soft
+   assertions, custom matchers.
+4. [Handling inputs, dropdowns, dialogs, iframes, and more](/playwright/level-1-core-mechanics/handling-elements).
+
+This is the level where [Milestones M04](/milestones/m04-first-playwright-tests),
+[M05](/milestones/m05-role-based-locators), and
+[M06](/milestones/m06-replace-sleeps-with-waits) live.
+
+## Common mistakes
+
+- **Learning locator syntax without understanding *why* role-based locators are
+  recommended.** The "why" (resilience to refactors, alignment with accessibility) is what
+  lets you make good judgment calls on elements that don't fit the common cases cleanly.
+- **Copying wait patterns from Selenium experience.** Explicit waits are largely unnecessary
+  in Playwright — bringing that habit over produces slower, more verbose tests for no
+  benefit.
+
+## Key takeaways
+
+- Locators, waiting, and assertions in Playwright are designed to work together — auto-wait
+  is baked into both locator actions and web-first assertions, which is why you rarely write
+  explicit waits.
+- Getting this level right is what most directly determines whether your suite is resilient
+  or flaky — it's worth spending real time here.

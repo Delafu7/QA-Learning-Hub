@@ -1,8 +1,146 @@
 ---
 title: "Assertions"
 sidebar_position: 4
+description: Web-first assertions with auto-retry, soft assertions, and custom matchers.
 ---
 
 # Assertions
 
-_Content coming soon._
+<LevelBadge level="beginner" /> <TimeEstimate minutes={20} />
+
+## Why this matters in real QA work
+
+The way you assert matters as much as what you assert. A poorly chosen assertion either
+fails intermittently (checking state before the app finishes updating) or fails silently in
+the wrong way (hiding which of several checks actually broke). Playwright's assertion design
+addresses both, but only if you use it as intended.
+
+## Web-first assertions
+
+`expect(locator)` (as opposed to `expect(value)`) is a **web-first assertion** — it doesn't
+check the current state once; it retries the check until it passes or a timeout elapses,
+exactly like the actionability checks covered on the [previous
+page](/playwright/level-1-core-mechanics/auto-waiting-and-actionability).
+
+```ts
+// Retries until true, or the expect timeout elapses (default 5s, configurable)
+await expect(page.getByText('Order confirmed')).toBeVisible();
+await expect(page.getByRole('button', {name: 'Submit'})).toBeEnabled();
+await expect(page.getByTestId('cart-count')).toHaveText('3');
+await expect(page).toHaveURL('/checkout/confirmation');
+await expect(page).toHaveTitle(/Checkout/);
+```
+
+Compare this to a **non-retrying** assertion on a plain value:
+
+```ts
+// Reads the text ONCE, right now, and asserts on that snapshot — no retry
+const text = await page.getByTestId('cart-count').textContent();
+expect(text).toBe('3');
+```
+
+If the cart count hasn't finished updating at the moment `textContent()` is called, this
+version fails immediately — a classic source of timing-related flakiness. Always prefer the
+web-first form (`expect(locator).toHaveText(...)`) over manually extracting a value and
+asserting on it, specifically because of the auto-retry.
+
+## Choosing the right matcher
+
+A sample of the most common web-first matchers — see [Playwright's assertion
+docs](https://playwright.dev/docs/test-assertions) for the complete list:
+
+| Matcher | Checks |
+|---|---|
+| `toBeVisible()` / `toBeHidden()` | Element visibility |
+| `toBeEnabled()` / `toBeDisabled()` | Interactive state |
+| `toHaveText(text)` | Exact (or regex) text content |
+| `toContainText(text)` | Partial text content |
+| `toHaveValue(value)` | Form input's current value |
+| `toHaveCount(n)` | Number of matching elements |
+| `toHaveAttribute(name, value)` | A specific HTML attribute |
+| `toHaveURL(url)` / `toHaveTitle(title)` | Page-level state |
+| `toHaveScreenshot(name)` | Visual comparison — see [Level 3](/playwright/level-3-advanced/visual-regression) |
+
+## Soft assertions
+
+By default, the first failed assertion in a test stops that test immediately — subsequent
+lines never run. `expect.soft()` records a failure but lets the test keep executing, useful
+when you deliberately want to see *all* the problems in one run instead of fixing them one
+failure at a time:
+
+```ts
+test('profile page shows all expected fields', async ({page}) => {
+  await page.goto('/profile');
+
+  await expect.soft(page.getByTestId('name')).toHaveText('Ada Lovelace');
+  await expect.soft(page.getByTestId('email')).toHaveText('ada@example.com');
+  await expect.soft(page.getByTestId('role')).toHaveText('Administrator');
+
+  // The test only fails at this point, after every soft assertion above has
+  // had a chance to run and report its own pass/fail independently.
+});
+```
+
+<Callout type="pitfall">
+  Soft assertions are useful for genuinely independent checks on the same page (verifying
+  several unrelated fields render correctly) — they're not a general substitute for regular
+  `expect()`. If one assertion's failure means the rest of the test is checking a broken or
+  meaningless state (e.g. asserting on a page that should have navigated away but didn't),
+  use a regular assertion so the test stops immediately instead of producing confusing
+  downstream failures.
+</Callout>
+
+## Custom matchers
+
+For assertions you write often enough that a domain-specific name would be clearer, extend
+`expect` with a custom matcher:
+
+```ts
+// fixtures.ts
+import {expect as baseExpect} from '@playwright/test';
+
+export const expect = baseExpect.extend({
+  async toBeValidEmail(received: string) {
+    const pass = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(received);
+    return {
+      pass,
+      message: () => `expected ${received} ${pass ? 'not ' : ''}to be a valid email`,
+    };
+  },
+});
+```
+
+```ts
+import {expect} from './fixtures';
+
+test('signup pre-fills a valid email suggestion', async ({page}) => {
+  const suggested = await page.getByTestId('suggested-email').textContent();
+  expect(suggested).toBeValidEmail();
+});
+```
+
+Reach for this when the same non-trivial assertion logic is repeated across many tests and a
+named matcher would make test intent clearer — not for one-off checks, where a plain
+assertion is simpler to read.
+
+## Common mistakes
+
+- **Manually extracting a value with `.textContent()`/`.innerText()` and asserting on it
+  separately**, instead of using the web-first `expect(locator).toHaveText(...)` form —
+  loses the auto-retry and reintroduces timing flakiness.
+- **Overusing soft assertions to avoid dealing with test failures one at a time.** If a test
+  routinely has several unrelated soft-assertion failures, that's often a sign it's checking
+  too many unrelated things and should be split into focused, atomic tests instead (see
+  [writing good test cases](/qa-process/writing-good-test-cases)).
+- **Writing a custom matcher for a single, one-off check.** The indirection costs more than
+  it saves unless the same logic is genuinely reused.
+
+## Key takeaways
+
+- Prefer web-first assertions (`expect(locator)...`) over manually reading a value and
+  asserting on the snapshot — the retry behavior is the whole point.
+- Soft assertions let independent checks in one test all report their results, but a first
+  failure should still stop the test when later assertions would be checking a meaningless
+  state.
+- Custom matchers are worth it for genuinely repeated, non-trivial assertion logic — not for
+  one-off checks.

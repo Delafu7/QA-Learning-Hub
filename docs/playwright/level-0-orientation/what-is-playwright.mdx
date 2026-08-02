@@ -1,8 +1,118 @@
 ---
 title: "What Is Playwright?"
 sidebar_position: 2
+description: Architecture, browser contexts and isolation, and a fair comparison to Selenium and Cypress.
 ---
 
 # What Is Playwright?
 
-_Content coming soon._
+<LevelBadge level="beginner" /> <TimeEstimate minutes={20} />
+
+## Why this matters in real QA work
+
+Choosing (or justifying) a browser automation tool is a real decision teams make, often
+under pressure from whatever's trendiest. Understanding *why* Playwright is architected the
+way it is — not just that it's currently popular — is what lets you use it well and explain
+trade-offs honestly when someone asks "why not Selenium/Cypress?"
+
+## What Playwright is
+
+Playwright is an open-source browser automation library, built and maintained by Microsoft
+(by much of the same team that originally built Puppeteer at Google), with official bindings
+for TypeScript/JavaScript, Python, Java, and .NET. It drives real browser engines —
+Chromium, Firefox, and WebKit (Safari's engine) — through each engine's own automation
+protocol, giving you one consistent API across all three instead of a different tool per
+browser.
+
+## Architecture: browser, context, page
+
+Understanding this hierarchy explains a lot of Playwright's behavior and performance
+characteristics:
+
+- **Browser** — one instance of Chromium, Firefox, or WebKit. Expensive to start (hundreds
+  of milliseconds), so Playwright test runs typically start it once per worker process and
+  reuse it.
+- **Browser context** — an isolated, incognito-like session within a browser instance: its
+  own cookies, local storage, and cache, completely separate from other contexts in the same
+  browser. Contexts are cheap and fast to create (milliseconds), which is what makes
+  per-test isolation practical without paying the cost of a fresh browser launch every time.
+- **Page** — a single tab within a context. A context can have multiple pages, useful for
+  testing scenarios involving more than one tab or window.
+
+```
+Browser (expensive, shared across tests in a worker)
+ └─ Context (cheap, isolated — Playwright Test creates a fresh one per test by default)
+     └─ Page (a tab)
+```
+
+This is *why* Playwright Test gives each test a clean slate by default without the overhead
+of relaunching a browser for every single test — isolation happens at the context level,
+which is nearly free, not at the (expensive) browser level.
+
+## Playwright vs. Selenium vs. Cypress
+
+All three are legitimate, widely-used tools. Here's an honest comparison, not a sales pitch
+for any of them.
+
+| | Selenium | Cypress | Playwright |
+|---|---|---|---|
+| Protocol | W3C WebDriver (industry standard) | Runs inside the browser, alongside your app | Browser vendor protocols (CDP for Chromium, custom for Firefox/WebKit) |
+| Languages | Java, Python, C#, JS, Ruby, and more | JavaScript/TypeScript only | JS/TS, Python, Java, .NET |
+| Browsers | Broadest real-world coverage, incl. older/legacy browsers via drivers | Chromium-family and Firefox | Chromium, Firefox, WebKit |
+| Auto-waiting | Largely manual (explicit waits) unless using newer relative locators | Strong, built-in retry-ability | Strong, built-in actionability checks |
+| Multi-tab / multi-origin | Supported, if sometimes clunky | Historically constrained by running in-browser; has added cross-origin support over time | Native — contexts and pages handle this cleanly by design |
+| Debugging tooling | Depends heavily on IDE/framework choice | Excellent time-travel debugger in its own runner | Trace Viewer, UI Mode, codegen — strong, purpose-built tooling |
+| Maturity/ecosystem | Oldest, most mature, huge community and grid infrastructure (Selenium Grid) | Mature, large community, strong DX focus | Newer but rapidly adopted; backed by Microsoft, active development |
+
+**Selenium's case:** unmatched language and browser breadth (including real legacy browser
+support many enterprises still need), the closest thing to an industry standard protocol
+(WebDriver is a W3C spec), and the largest, most mature ecosystem of grid infrastructure and
+integrations. The trade-off has historically been more manual wait-handling and, in many
+setups, a less polished out-of-the-box debugging experience — though this varies a lot by
+which language binding and framework you pair it with.
+
+**Cypress's case:** an excellent developer experience for JS/TS teams — a time-travel
+debugger that lets you inspect the DOM at any point in a test's history, fast reload-driven
+iteration, and strong built-in retry-ability. Because Cypress historically runs inside the
+browser alongside your application code, it had real architectural constraints around
+multi-tab and cross-origin testing that Playwright doesn't have by design; Cypress has
+narrowed this gap over time with features like cross-origin support, but it's worth
+verifying current behavior against Cypress's own docs if that's a hard requirement for your
+suite. Cypress is also JS/TS-only, which is a non-issue for a JS-native team and a real
+constraint otherwise.
+
+**Playwright's case:** one API across three real browser engines, genuinely strong
+auto-waiting that removes most manual wait code, native multi-tab/multi-context support, and
+tooling (Trace Viewer especially) that's purpose-built for debugging CI failures after the
+fact. The trade-offs: it's newer than both alternatives (less institutional Stack Overflow
+history than Selenium, a shorter track record than Cypress), and its language support outside
+JS/TS (Python, Java, .NET) is solid but has a smaller community than the JS ecosystem.
+
+<Callout type="qa-insight">
+  There's no universally "best" tool here — this is the [context-dependent testing
+  principle](/testing-fundamentals/seven-principles) applied to tool selection. A team with
+  deep Java infrastructure and Selenium Grid already in place has a real cost to switching
+  that a greenfield JS project doesn't. This curriculum teaches Playwright because it's a
+  strong, modern default — not because the alternatives are wrong choices.
+</Callout>
+
+## Common mistakes
+
+- **Choosing a tool based on hype instead of your team's actual constraints** (existing
+  language stack, CI infrastructure, browser support requirements).
+- **Assuming Selenium is "outdated."** It's the oldest of the three, not obsolete — it
+  remains the right choice for teams needing the broadest browser/language matrix or already
+  invested in Selenium Grid infrastructure.
+- **Confusing "Playwright supports WebKit" with "Playwright tests actual Safari."**
+  Playwright's WebKit is the open-source engine Safari is built on, run outside of macOS's
+  actual Safari browser — it's a strong proxy for Safari-specific behavior, but for
+  Safari-version-specific bugs, testing against real Safari still has value.
+
+## Key takeaways
+
+- Playwright drives real browser engines through their own protocols, giving one API across
+  Chromium, Firefox, and WebKit.
+- The browser → context → page hierarchy is why per-test isolation is fast: contexts are
+  cheap even though browsers are expensive.
+- Selenium, Cypress, and Playwright are each legitimate choices with real trade-offs —
+  match the tool to your team's actual constraints, not to which one is currently trending.

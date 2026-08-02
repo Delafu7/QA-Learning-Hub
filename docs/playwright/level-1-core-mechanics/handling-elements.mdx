@@ -1,8 +1,161 @@
 ---
 title: "Handling Inputs, Dialogs, iframes, and More"
 sidebar_position: 5
+description: Inputs, dropdowns, file uploads/downloads, dialogs, iframes, new tabs, and shadow DOM.
 ---
 
 # Handling Inputs, Dialogs, iframes, and More
 
-_Content coming soon._
+<LevelBadge level="beginner" /> <TimeEstimate minutes={30} />
+
+## Why this matters in real QA work
+
+Real applications aren't just buttons and text — they involve native browser dialogs,
+content in iframes (payment widgets, embedded content), file transfers, and multi-tab flows.
+Each has a specific, non-obvious API in Playwright; guessing usually leads to a hung test
+waiting on something that will never resolve on its own (a native dialog blocks all further
+page interaction until it's handled).
+
+## Text inputs and dropdowns
+
+```ts
+// Text input
+await page.getByLabel('Email').fill('user@example.com');
+
+// Native <select> dropdown
+await page.getByLabel('Country').selectOption('Spain');       // by visible label
+await page.getByLabel('Country').selectOption({value: 'ES'}); // by option value
+
+// Custom (non-native) dropdown widgets: treat as a button + list, like any
+// other UI — open it, then click the option as a normal element
+await page.getByRole('button', {name: 'Country'}).click();
+await page.getByRole('option', {name: 'Spain'}).click();
+```
+
+## File uploads
+
+```ts
+await page.getByLabel('Upload avatar').setInputFiles('tests/fixtures/avatar.png');
+
+// Multiple files
+await page.getByLabel('Attachments').setInputFiles([
+  'tests/fixtures/file1.pdf',
+  'tests/fixtures/file2.pdf',
+]);
+
+// Clear a selection
+await page.getByLabel('Upload avatar').setInputFiles([]);
+```
+
+`setInputFiles` works directly on the `<input type="file">` element — no need to interact
+with the OS-level file picker dialog, which Playwright (like other browser automation tools)
+can't drive directly anyway.
+
+## File downloads
+
+```ts
+const downloadPromise = page.waitForEvent('download');
+await page.getByRole('button', {name: 'Export CSV'}).click();
+const download = await downloadPromise;
+
+// Save it somewhere you can assert on its contents
+await download.saveAs(`./downloads/${download.suggestedFilename()}`);
+```
+
+Set up the `waitForEvent('download')` listener *before* triggering the action that starts
+the download — the event can fire before your code would otherwise get a chance to await it
+if you set the listener up afterward.
+
+## Native browser dialogs
+
+`alert`, `confirm`, and `prompt` block all further page interaction until handled — you must
+register a handler *before* triggering the action that opens one, or the test hangs waiting
+for the page to respond to something a real user would click.
+
+```ts
+page.on('dialog', (dialog) => dialog.accept()); // or dialog.dismiss()
+
+await page.getByRole('button', {name: 'Delete account'}).click(); // triggers confirm()
+```
+
+For a prompt that expects text input:
+
+```ts
+page.on('dialog', (dialog) => dialog.accept('my answer'));
+```
+
+<Callout type="warning">
+  If you don't register a `dialog` handler at all, Playwright automatically dismisses
+  dialogs by default — which can mask a bug where your test's flow actually depends on
+  accepting one. If a test involving a confirm/alert behaves unexpectedly, check whether a
+  handler is registered at all before debugging further.
+</Callout>
+
+## iframes
+
+Content inside an `<iframe>` lives in a separate document; use `frameLocator` to scope into
+it before locating elements — regular `page.getByRole(...)` won't see inside an iframe.
+
+```ts
+const paymentFrame = page.frameLocator('iframe[title="Payment form"]');
+await paymentFrame.getByLabel('Card number').fill('4242 4242 4242 4242');
+await paymentFrame.getByRole('button', {name: 'Pay'}).click();
+```
+
+`frameLocator` returns something that behaves like a `page` for locator purposes — it has
+its own actionability waiting, so this composes cleanly with everything covered on the
+[locators page](/playwright/level-1-core-mechanics/locators).
+
+## New tabs and windows
+
+```ts
+const [newPage] = await Promise.all([
+  context.waitForEvent('page'), // wait for the new tab/window to open
+  page.getByRole('link', {name: 'Open in new tab'}).click(), // the action that opens it
+]);
+
+await newPage.waitForLoadState();
+await expect(newPage).toHaveURL(/\/help/);
+```
+
+The `Promise.all` pattern matters here for the same reason as downloads: you need the
+listener registered before the triggering click, and `Promise.all` lets you express "start
+waiting" and "perform the action" without a race condition between them.
+
+## Shadow DOM
+
+Playwright's locators automatically pierce **open** shadow roots — `getByRole`,
+`getByText`, and friends work the same way whether the content is in regular DOM or inside
+an open shadow root, with no special syntax needed:
+
+```ts
+// Works transparently, even if <my-custom-button> uses an open shadow root
+// internally to render its actual <button>
+await page.getByRole('button', {name: 'Submit'}).click();
+```
+
+**Closed** shadow roots are, by design (a browser platform restriction, not a Playwright
+limitation), not inspectable from outside at all — if a component you need to test uses a
+closed shadow root, that's worth raising with the developers, since it also makes the
+component invisible to assistive technology in the same way.
+
+## Common mistakes
+
+- **Triggering an action before registering a `dialog`, `download`, or `page` (new tab)
+  event handler.** All three are timing-sensitive; the event can fire before a
+  handler registered afterward would catch it, leaving the test hung or missing the file.
+- **Trying to locate elements inside an iframe without `frameLocator`.** `page.getByRole(...)`
+  only searches the top-level document; content inside an iframe needs to be scoped through
+  `frameLocator` first.
+- **Assuming a locator failure inside a custom web component means the element doesn't
+  exist**, when it might mean the component uses a closed shadow root Playwright genuinely
+  cannot see into.
+
+## Key takeaways
+
+- Downloads, dialogs, and new tabs are all timing-sensitive — register the event listener
+  *before* the action that triggers the event, not after.
+- Use `frameLocator` to scope into iframe content; regular page locators can't see inside
+  one.
+- Open shadow DOM is transparent to Playwright's locators; closed shadow DOM is genuinely
+  inaccessible by browser design, not a Playwright gap.

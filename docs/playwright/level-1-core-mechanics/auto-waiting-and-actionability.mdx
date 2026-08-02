@@ -1,8 +1,139 @@
 ---
 title: "Auto-Waiting and Actionability"
 sidebar_position: 3
+description: What Playwright actually waits for before acting, and why waitForTimeout is an anti-pattern.
 ---
 
 # Auto-Waiting and Actionability
 
-_Content coming soon._
+<LevelBadge level="beginner" /> <TimeEstimate minutes={20} />
+
+## Why this matters in real QA work
+
+Timing-related flakiness is the single most common category of flaky test (see
+[Determinism and Flakiness](/automation-foundations/determinism-and-flakiness)), and it's
+also the category Playwright does the most to eliminate automatically. Understanding what
+Playwright already waits for — and what it doesn't — is what lets you stop writing manual
+waits almost entirely, instead of fighting the framework by adding sleeps it doesn't need.
+
+## What actionability checks are
+
+Before performing most actions (`click`, `fill`, `check`, and similar), Playwright
+automatically waits for the target element to be:
+
+- **Attached** to the DOM
+- **Visible** (has a non-empty bounding box, not `display: none` or `visibility: hidden`)
+- **Stable** — not still animating or transitioning (its bounding box hasn't changed across
+  two consecutive animation frames)
+- **Able to receive events** — not obscured by another element on top of it
+- **Enabled** — not disabled
+- For `fill` specifically: **editable** — not readonly
+
+Playwright polls these conditions until they're all satisfied (or a timeout is reached, by
+default `use.actionTimeout` from config, itself defaulting to 0/unlimited unless set — most
+projects set an explicit timeout). This is why:
+
+```ts
+await page.getByRole('button', {name: 'Submit'}).click();
+```
+
+...just works, even if that button is initially hidden behind a loading spinner and only
+becomes visible and enabled 400ms later once an API call resolves. No manual wait needed —
+Playwright is already retrying the actionability check, not attempting the click
+immediately and failing.
+
+## Web-first assertions wait too
+
+This matters just as much on the assertion side — `expect(locator)...` assertions
+(covered in depth on the [next page](/playwright/level-1-core-mechanics/assertions)) retry
+automatically until the condition is true or a timeout elapses:
+
+```ts
+// Retries until the text appears, or the expect timeout elapses — doesn't
+// require the element to already be there at the moment this line runs
+await expect(page.getByText('Order confirmed')).toBeVisible();
+```
+
+Between action auto-waiting and assertion auto-retrying, the overwhelming majority of timing
+issues that would require a manual wait in other tools are already handled.
+
+## Why `waitForTimeout` (and hard sleeps) are an anti-pattern
+
+```ts
+// Anti-pattern
+await page.click('#save-button');
+await page.waitForTimeout(2000); // "just wait 2 seconds and hope"
+await expect(page.getByText('Saved')).toBeVisible();
+```
+
+This is wrong in both directions simultaneously: if the save operation takes longer than
+2 seconds (a slow CI runner, a loaded database), the test fails even though the app is
+working correctly — a false negative. If it takes less than 2 seconds, the test wastes time
+waiting for nothing — and multiplied across a whole suite, arbitrary sleeps are a major,
+invisible contributor to slow CI runs.
+
+<GoodBad>
+<GoodExample title="Wait for the actual condition">
+
+```ts
+await page.getByRole('button', {name: 'Save'}).click();
+await expect(page.getByText('Saved')).toBeVisible();
+```
+
+</GoodExample>
+<BadExample title="Wait for an arbitrary amount of time">
+
+```ts
+await page.click('#save-button');
+await page.waitForTimeout(2000);
+const text = await page.textContent('.status');
+expect(text).toBe('Saved');
+```
+
+</BadExample>
+</GoodBad>
+
+The good example waits for exactly the condition that matters and no longer — fast when the
+app is fast, still correct when the app is slow, and it fails immediately and clearly if
+"Saved" never actually appears.
+
+## When you do need an explicit wait
+
+A small number of cases genuinely need something beyond action/assertion auto-waiting —
+reach for a specific, targeted wait, never a fixed sleep:
+
+```ts
+// Wait for a specific network response (see network interception in Level 3)
+await page.waitForResponse((response) => response.url().includes('/api/save') && response.ok());
+
+// Wait for navigation to complete
+await page.waitForURL('/dashboard');
+
+// Wait for a specific, named condition that isn't visibility/text (rare —
+// most cases are better served by a web-first assertion instead)
+await page.waitForFunction(() => document.title === 'Ready');
+```
+
+Each of these waits for a specific, observable condition — not an arbitrary duration — so
+they're fast when the condition is already true and still correct when it isn't yet.
+
+## Common mistakes
+
+- **Adding `waitForTimeout` "just to be safe" after an action.** If the following assertion
+  is a web-first assertion, it's already retrying — the sleep is redundant at best and
+  actively slows the suite down.
+- **Bringing over explicit-wait habits from other tools without checking whether Playwright
+  already handles it.** Most of what required a manual wait in Selenium is unnecessary here.
+- **Using `waitForTimeout` to work around a genuine bug in test setup** (e.g. a race
+  condition in test data seeding) instead of fixing the actual root cause — the sleep
+  masks the symptom without fixing the underlying determinism problem.
+
+## Key takeaways
+
+- Playwright automatically waits for actionability (attached, visible, stable, unobscured,
+  enabled/editable) before most actions, and web-first assertions retry until they pass or
+  time out.
+- `waitForTimeout` is almost never the right tool — it's simultaneously too slow (when the
+  condition is already true) and too fast (when it isn't yet, causing flaky failures).
+- When you need an explicit wait, wait for a specific condition (`waitForResponse`,
+  `waitForURL`) — never an arbitrary duration.

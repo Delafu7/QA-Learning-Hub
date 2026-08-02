@@ -1,7 +1,39 @@
 ---
 title: Level 0 — Orientation
+description: What Playwright is, how it compares to alternatives, installation, and the tools that make it pleasant to use.
 ---
 
 # Level 0 — Orientation
 
-_Content coming soon._
+<LevelBadge level="beginner" /> <TimeEstimate minutes={60} />
+
+**Learning objectives.** Explain what Playwright is and how it compares fairly to Selenium
+and Cypress, install it and scaffold a project, run your first test headed and headless, and
+use `codegen`, UI Mode, and the Trace Viewer to write and debug tests without staring at raw
+stack traces.
+
+**Prerequisites.** [Local environment setup](/getting-started/local-environment-setup)
+(Node.js 20, git).
+
+## What's in this level
+
+1. [What is Playwright?](/playwright/level-0-orientation/what-is-playwright) — architecture
+   and an honest comparison to Selenium and Cypress.
+2. [Installation and project scaffolding](/playwright/level-0-orientation/installation-and-scaffolding).
+3. [Codegen, UI Mode, and the Trace Viewer](/playwright/level-0-orientation/codegen-ui-mode-trace-viewer).
+
+[Milestone M04](/milestones/m04-first-playwright-tests) has you write your first three tests
+against a public demo site right after finishing this level.
+
+## Common mistakes
+
+- **Skipping the tooling tour.** Codegen, UI Mode, and the Trace Viewer aren't optional
+  extras — they're how experienced Playwright users actually write and debug tests day to
+  day. Skipping them means writing tests the slow, error-prone way.
+
+## Key takeaways
+
+- Playwright is a browser automation library with strong opinions (auto-waiting, role-based
+  locators, built-in parallelism) that this whole track builds on.
+- Its tooling — especially the Trace Viewer — is a genuine differentiator worth learning
+  early, not something to discover by accident later.

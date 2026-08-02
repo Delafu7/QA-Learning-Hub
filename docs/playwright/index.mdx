@@ -1,7 +1,71 @@
 ---
 title: "Playwright: From Noob to Pro"
+description: The flagship track — five levels from orientation to professional practice.
 ---
 
 # Playwright: From Noob to Pro
 
-_Content coming soon._
+<LevelBadge level="beginner" /> <TimeEstimate minutes={400} />
+
+**Learning objectives.** Go from never having opened Playwright to being able to design,
+structure, and operate a real automated test suite: write resilient, role-based tests;
+structure a suite with fixtures and proper configuration; handle network mocking, visual
+and accessibility testing; and run the suite reliably in CI, including diagnosing and fixing
+flakiness.
+
+**Prerequisites.** [Testing Fundamentals](/testing-fundamentals) and [Test Automation
+Foundations](/automation-foundations) — this track is where those concepts get applied with
+a specific, real tool. You'll get much more out of "why fixtures beat `beforeEach` chains"
+here if you've already read the [design patterns](/automation-foundations/design-patterns)
+page.
+
+## Why this track exists, and why Playwright
+
+Playwright is one of the two dominant modern browser automation tools (alongside Cypress),
+built by Microsoft, and widely adopted because of genuinely strong technical fundamentals:
+auto-waiting that eliminates most manual sleep/wait logic, first-class multi-browser support
+(Chromium, Firefox, WebKit) from one API, built-in parallelization, and tooling (Trace
+Viewer, UI Mode) that makes debugging failures dramatically less painful than most
+alternatives. See [Level 0](/playwright/level-0-orientation) for a fair, evidence-based
+comparison against Selenium and Cypress.
+
+Content examples throughout this track run against
+[demo.playwright.dev/todomvc](https://demo.playwright.dev/todomvc) — a small, stable, public
+demo app — so every code sample is something you can actually run, not a `foo`/`bar`
+abstraction.
+
+## The five levels
+
+1. **[Level 0 — Orientation](/playwright/level-0-orientation)** — what Playwright is,
+   installation, scaffolding, and the tools that make it pleasant to work with.
+2. **[Level 1 — Core mechanics](/playwright/level-1-core-mechanics)** — locators, waiting,
+   assertions, and handling real UI elements.
+3. **[Level 2 — Structuring a real suite](/playwright/level-2-structuring-a-suite)** —
+   configuration, fixtures, test organization, authentication.
+4. **[Level 3 — Advanced](/playwright/level-3-advanced)** — network mocking, API testing,
+   visual regression, accessibility, component testing, reporting.
+5. **[Level 4 — Professional practice](/playwright/level-4-professional-practice)** — CI,
+   flakiness triage, suite performance, maintainability, and a full anti-patterns catalogue.
+
+Every page in this track includes runnable code, a "Why this matters for QA" callout, and a
+"Common mistakes" section. Milestones **M04 through M13** put each level into practice — see
+the [milestones index](/milestones) for the full list, ordered by difficulty.
+
+## Common mistakes
+
+- **Starting here before Testing Fundamentals and Automation Foundations.** You can follow
+  the Playwright-specific instructions without them, but you'll build a suite optimized for
+  "does it pass" rather than "does it catch the right bugs" — see the [learning
+  paths](/getting-started/learning-paths) page for a suggested order.
+- **Treating Playwright's own opinions (auto-waiting, role-based locators) as optional
+  style preferences.** They exist because the alternatives (hard sleeps, brittle CSS
+  selectors) cause real, measurable flakiness — Level 1 explains why in depth.
+
+## Key takeaways
+
+- This track is organized by level of mastery, not by feature — each level builds on the
+  last, from first test to running a professional-grade suite in CI.
+- Every example runs against a real, stable public demo app so you can actually execute the
+  code, not just read it.
+- The concepts here are downstream of [Test Automation
+  Foundations](/automation-foundations) — Playwright is the *how*; that track is the *why*.
