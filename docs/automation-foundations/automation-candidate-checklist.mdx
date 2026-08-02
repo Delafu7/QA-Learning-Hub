@@ -1,8 +1,71 @@
 ---
-title: "The Automation Candidate Checklist"
+title: The Automation Candidate Checklist
 sidebar_position: 3
+description: A practical checklist for turning ROI thinking into a concrete yes/no decision.
 ---
 
 # The Automation Candidate Checklist
 
-_Content coming soon._
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={10} />
+
+## Why this matters in real QA work
+
+The [ROI framework](/automation-foundations/when-to-automate) is the right mental model, but
+in the middle of a busy sprint you need something faster to apply than a cost-benefit
+essay. This checklist turns that model into a quick, repeatable gut-check you can run against
+a backlog item in under a minute.
+
+## The checklist
+
+<Checklist
+  id="automation-candidate-checklist"
+  items={[
+    "Will this be tested more than a handful of times? (One-off checks rarely justify automation.)",
+    "Is the flow stable, or at least expected to stabilize soon? (Actively-changing UI is expensive to keep in sync.)",
+    "Is the expected result objective and precisely checkable? (Not \"does this look nice.\")",
+    "Would a human realistically get this right every time, or is it tedious/error-prone by hand? (Automation shines exactly where humans get sloppy.)",
+    "Is there a stable way to locate the elements/data involved? (See locators in the Playwright track — if nothing reliable exists yet, that's a blocker to fix first, not to automate around.)",
+    "Can the test set up and tear down its own data independently? (See test data strategy — if not, expect flakiness.)",
+    "Is the cost to build proportionate to how often this will run? (A complex one-time setup for a rarely-run check is a bad trade.)",
+  ]}
+/>
+
+If most of these are "yes," it's a strong automation candidate. If several are "no," either
+address the blocker first (e.g. get stable `data-testid`s added) or leave it manual for now
+and revisit later.
+
+## Applying it
+
+Take a backlog of candidate flows and run each through the checklist:
+
+| Flow | Frequent? | Stable? | Objective result? | Reliable locators? | Independent data? | Verdict |
+|---|:---:|:---:|:---:|:---:|:---:|---|
+| User registration | ✓ | ✓ | ✓ | ✓ | ✓ | Automate |
+| Password reset email content | ✓ | ✓ | Partial (copy review is subjective) | ✓ | ✓ | Automate the *flow* (email is sent, link works); leave copy review manual |
+| New dashboard, still in design review | ✗ | ✗ | ✓ | ✗ (elements not finalized) | ✓ | Wait |
+| CSV export formatting | ✓ | ✓ | ✓ | ✓ | ✓ | Automate |
+
+<Callout type="tip">
+  Notice the password-reset row: the checklist doesn't force an all-or-nothing answer. It's
+  common to automate the objectively-checkable part of a flow (does the email arrive, does
+  the link work) while leaving the subjective part (does the copy read well) to manual
+  review.
+</Callout>
+
+## Common mistakes
+
+- **Using the checklist as a formality after the decision's already been made.** It's most
+  useful *before* you've invested time, as a genuine filter — not as post-hoc justification
+  for automating something you already wanted to automate.
+- **Treating a single "no" as disqualifying.** Some items (like reliable locators) are
+  blockers to fix, not reasons to give up — talk to developers about adding `data-testid`s
+  rather than abandoning a high-value candidate.
+
+## Key takeaways
+
+- The checklist is a fast, repeatable gut-check derived from the ROI framework — use it
+  during backlog grooming, not as a retrospective justification.
+- A "no" on one item is often a fixable blocker (missing test IDs, unstable data setup), not
+  an automatic disqualification.
+- Not every flow needs an all-or-nothing answer — you can automate the objective part of a
+  flow while leaving subjective judgment to a human.

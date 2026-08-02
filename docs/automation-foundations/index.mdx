@@ -1,7 +1,60 @@
 ---
 title: Test Automation Foundations
+description: When to automate, design patterns, test data strategy, flakiness, test doubles, and CI thinking.
 ---
 
 # Test Automation Foundations
 
-_Content coming soon._
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={140} />
+
+**Learning objectives.** Decide what's worth automating using an ROI framework instead of
+instinct, recognize and apply the major automation design patterns, design a test data
+strategy that doesn't rot, diagnose and prevent flakiness, choose correctly between mocks,
+stubs, and fakes, and understand what "automation in CI" actually requires beyond "tests
+that pass locally."
+
+**Prerequisites.** [Testing Fundamentals](/testing-fundamentals) and, ideally, [QA Process &
+Craft](/qa-process) — this track assumes you already know *what* to test and focuses on how
+to automate it well.
+
+## Why this track exists
+
+Tool skill (knowing Playwright's API) and automation judgment (knowing what to automate, how
+to structure it, and how to keep it trustworthy) are different skills, and the second one is
+what separates a suite people trust from one people learn to ignore. This track is
+tool-agnostic on purpose — everything here applies whether you're using Playwright, Cypress,
+or something else — and the [Playwright track](/playwright) is where these principles get
+applied concretely.
+
+## What's in this track
+
+1. [When to automate (and when not to)](/automation-foundations/when-to-automate) — ROI
+   thinking.
+2. [The automation candidate checklist](/automation-foundations/automation-candidate-checklist).
+3. [Automation design patterns](/automation-foundations/design-patterns) — Page Object
+   Model, screenplay, fixtures, factories/builders.
+4. [Test data strategy](/automation-foundations/test-data-strategy) — seeding, isolation,
+   cleanup.
+5. [Determinism and flakiness](/automation-foundations/determinism-and-flakiness).
+6. [Test doubles and environments](/automation-foundations/test-doubles-and-environments) —
+   mocking, stubbing, faking, and contract testing.
+7. [Automation in CI](/automation-foundations/automation-in-ci) — parallelization, sharding,
+   reporting, quality gates.
+
+## Common mistakes
+
+- **Jumping into Playwright before this track.** Without an ROI framework and a sense of
+  good design patterns, it's easy to build a large, brittle, over-automated suite quickly —
+  which is worse than building a smaller, well-designed one slowly.
+- **Treating flakiness as a Playwright-specific problem.** It's a property of how tests are
+  written and what they depend on, and it shows up in every automation tool — the causes and
+  fixes in this track apply regardless of framework.
+
+## Key takeaways
+
+- Automation is an investment with real ongoing cost (maintenance); not everything that
+  *can* be automated *should* be.
+- Design patterns exist to keep a growing suite maintainable — retrofitting them onto an
+  already-large, unstructured suite is much more expensive than starting with them.
+- A suite people don't trust (because it's flaky, or slow, or nobody understands its
+  failures) provides less value than a smaller suite people do trust.

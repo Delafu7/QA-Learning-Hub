@@ -1,8 +1,138 @@
 ---
-title: "Test Data Strategy"
+title: Test Data Strategy
 sidebar_position: 5
+description: Seeding, isolation, cleanup, and avoiding shared mutable state — the usual root cause of flaky tests.
 ---
 
 # Test Data Strategy
 
-_Content coming soon._
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={20} />
+
+## Why this matters in real QA work
+
+More flaky-test root causes trace back to test data than to almost anything else: two tests
+racing to modify the same record, a test that assumes a clean database and fails the second
+time it runs, a test that passed locally but fails in CI because the seed data differs. Test
+data strategy isn't a side concern — it's usually the actual mechanism behind "flaky" test
+failures that get blamed on the tool.
+
+## Seeding
+
+**Seeding** means populating the environment with known data before tests run, instead of
+relying on whatever state happens to already be there. Two common approaches:
+
+- **Fixture data loaded once** — a known baseline dataset loaded into a fresh
+  database/environment before a test run. Fast, but shared across all tests in that run,
+  which reintroduces the isolation problem below unless combined with per-test setup.
+- **Per-test seeding via API/database calls** — each test creates exactly the data it needs
+  at the start (often via a fast API call rather than the slow UI — see [hybrid API+UI
+  testing](/milestones/m09-hybrid-api-ui-test)) and nothing more. Slower in aggregate but
+  much more isolated and easier to reason about per test.
+
+Most mature suites use both: a stable baseline (reference data like countries, currencies,
+plan tiers) seeded once, and test-specific data (the actual user/order/whatever the test is
+about) created fresh per test.
+
+## Isolation
+
+**Isolation** means one test's data and actions can't affect another test's outcome. This is
+the single most important property for avoiding flakiness in a parallelized suite (see
+[Determinism and Flakiness](/automation-foundations/determinism-and-flakiness)) — when tests
+run in parallel (as Playwright does by default), two tests touching the same record at the
+same time produces a race condition disguised as a mysterious, intermittent failure.
+
+Practical isolation strategies:
+
+- **Unique data per test** — generate unique emails, usernames, and identifiers per test run
+  (a timestamp or random suffix) instead of hardcoding `"test@example.com"` everywhere,
+  which every parallel test would then be racing to use.
+- **Scoped accounts/tenants** — if the system supports multi-tenancy, give each test (or
+  worker) its own tenant/organization so nothing crosses over.
+- **Database transactions per test** (where feasible) — wrap each test in a transaction
+  rolled back at the end, so nothing persists to affect the next test. More common at the
+  integration-test level than E2E, since it requires direct database access.
+
+<Callout type="pitfall">
+  A test that passes reliably alone but fails intermittently in the full suite run is one of
+  the strongest signals of a data isolation problem — specifically, two tests contending for
+  the same record. Before assuming "the tool is flaky," check whether the test data is
+  actually independent.
+</Callout>
+
+## Cleanup
+
+Decide, deliberately, whether tests clean up after themselves or rely on environment reset:
+
+- **Test-level cleanup** — each test deletes/resets what it created, usually in a fixture's
+  teardown phase (`use()` in a Playwright fixture, or an `afterEach`). Keeps the environment
+  tidy but adds per-test overhead and a failure mode: a crashed test that never reaches its
+  cleanup step leaves orphaned data behind.
+- **Environment-level reset** — periodically (nightly, or before each CI run) reset the
+  whole environment to a known baseline, and don't worry about individual test cleanup.
+  Simpler to reason about, but means tests within a single run still need proper isolation
+  from each other (reset doesn't help mid-run).
+
+Most teams end up doing both: environment-level reset as a safety net, plus test-level
+cleanup or unique-data isolation to prevent contention within a run.
+
+## Avoiding shared mutable state
+
+The failure pattern to design against: two tests, run in parallel, both reading and writing
+the same piece of state (a global settings record, a single "admin" user, a shared shopping
+cart). Symptoms: tests that pass individually but fail when run together, or fail
+differently depending on execution order.
+
+<GoodBad>
+<GoodExample title="Each test creates its own data">
+
+```ts
+test('applying a discount code reduces the total', async ({request, page}) => {
+  const order = await createOrderViaApi(request, {items: [testProduct]});
+  await page.goto(`/orders/${order.id}`);
+  await page.getByLabel('Discount code').fill('SAVE10');
+  await page.getByRole('button', {name: 'Apply'}).click();
+  await expect(page.getByTestId('total')).toHaveText('$90.00');
+});
+```
+
+</GoodExample>
+<BadExample title="Tests share one hardcoded order">
+
+```ts
+test('applying a discount code reduces the total', async ({page}) => {
+  // ORDER_ID_123 is also used by three other tests in this file
+  await page.goto('/orders/ORDER_ID_123');
+  await page.getByLabel('Discount code').fill('SAVE10');
+  await page.getByRole('button', {name: 'Apply'}).click();
+  await expect(page.getByTestId('total')).toHaveText('$90.00');
+});
+```
+
+</BadExample>
+</GoodBad>
+
+The bad example works fine until this test runs in parallel with another test that also
+modifies `ORDER_ID_123` — at which point the outcome depends on which test's changes land
+last, which is exactly the definition of a race condition.
+
+## Common mistakes
+
+- **Reusing one "test account" across the whole suite.** Convenient at first, then becomes
+  the single biggest source of cross-test contamination as the suite grows and runs in
+  parallel.
+- **Relying on data left over from a previous test run "because it's usually there."**
+  Works until someone runs the suite against a fresh environment, or a previous test that
+  was supposed to create that data fails or gets skipped.
+- **No cleanup strategy at all, relying purely on "we'll reset the database eventually."**
+  Leads to slow, cluttered test environments and, eventually, tests that pass locally
+  against accumulated cruft but fail against a clean environment.
+
+## Key takeaways
+
+- Seed a stable baseline once; create test-specific data fresh per test for anything the
+  test actually asserts on.
+- Isolation (unique data, scoped tenants/accounts) is what prevents parallel tests from
+  racing on shared state — this is the most common real root cause hiding behind "flaky"
+  test reports.
+- Decide deliberately between test-level cleanup and environment-level reset (most mature
+  suites use both) — "we'll clean it up eventually" isn't a strategy.

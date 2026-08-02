@@ -1,8 +1,97 @@
 ---
-title: "When to Automate (and When Not To)"
+title: When to Automate (and When Not To)
 sidebar_position: 2
+description: ROI thinking — automation is an investment with an ongoing cost, not a free upgrade over manual testing.
 ---
 
 # When to Automate (and When Not To)
 
-_Content coming soon._
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={15} />
+
+## Why this matters in real QA work
+
+Automation has a real, recurring cost: every automated test needs to be written, reviewed,
+run, and — critically — maintained every time the thing it tests changes. A test that's
+cheaper to run manually a handful of times than to write, debug, and maintain as an
+automated script is a net loss, even though "we automated it" sounds like progress. The
+skill isn't automating *more* — it's automating the *right* things.
+
+## The ROI framework
+
+Treat each automation candidate as an investment decision:
+
+```
+ROI ≈ (cost of manual execution × frequency needed) − (cost to build + cost to maintain)
+```
+
+You don't need to compute this precisely — the point is to reason about all four terms
+explicitly instead of defaulting to "automate everything" or "automate nothing."
+
+- **Cost of manual execution** — how long does a person take to do this by hand, and how
+  tedious/error-prone is it?
+- **Frequency needed** — how often does this need to be checked? Once, ever, is a very
+  different case from every single build.
+- **Cost to build** — how complex is the interaction to automate (a login form vs. a
+  drag-and-drop canvas with animations)?
+- **Cost to maintain** — how often does the thing under test change? A stable core flow is
+  cheap to maintain; a UI still being actively redesigned is expensive to keep in sync.
+
+## Signals that favor automation
+
+- **High repetition.** Regression-tested on every build/release — the manual cost compounds
+  every single time.
+- **Stability.** The flow under test doesn't change shape often, so the automated test won't
+  need constant rewrites.
+- **Precision-sensitive.** Exact numerical output, timing, or data comparisons that are
+  tedious and error-prone for a human to verify by eye.
+- **Wide coverage need.** The same logical check across many data variations (many currencies,
+  many locales, many browser/OS combinations) — a human doing this by hand is slow and prone
+  to skipping "boring" repeats.
+
+## Signals that favor manual (or exploratory) testing
+
+- **Low frequency.** A one-off migration script's output, checked once.
+- **High volatility.** A feature still being actively designed and reshaped week to week —
+  the automated test would need rewriting almost as often as it ran.
+- **Subjective judgment required.** "Does this look right," "is this animation smooth," "is
+  this copy clear" — these need a human, not an assertion.
+- **High automation complexity relative to value.** A rarely-used admin feature with a
+  complex, fragile UI interaction (e.g. a canvas-based drag-and-drop editor) might cost far
+  more to automate reliably than it saves.
+
+<Callout type="qa-insight">
+  "Can this be automated" and "should this be automated" are different questions. Playwright
+  can technically drive almost any browser interaction — that capability doesn't mean every
+  interaction is worth the ongoing maintenance cost of an automated test.
+</Callout>
+
+## A worked comparison
+
+| Scenario | Automate? | Why |
+|---|---|---|
+| Login flow, run on every PR | Yes | High frequency, stable, foundational to almost everything else |
+| Checkout with 12 currency/tax combinations | Yes | Wide, tedious, error-prone coverage a human would skip corners on |
+| A new onboarding flow still being A/B tested weekly | Not yet | High volatility — wait until the design stabilizes |
+| Visual polish of a marketing landing page | Manual/exploratory | Subjective judgment, low regression risk |
+| A complex data-migration script run once | Manual | One-time execution; automation cost exceeds the one-time manual cost |
+
+## Common mistakes
+
+- **Automating a UI flow that's still being redesigned weekly.** The maintenance cost during
+  that period often exceeds the entire value of the test — wait for the design to stabilize,
+  or automate at a lower, more stable level (API) in the meantime.
+- **Treating "we have time this sprint" as sufficient justification.** Available time isn't
+  the same as positive ROI — spend it on the highest-ROI candidates from the [automation
+  candidate checklist](/automation-foundations/automation-candidate-checklist), not
+  whatever's easiest to write.
+- **Never revisiting the decision.** A feature that wasn't worth automating a year ago might
+  be now (it stabilized, or its frequency of use grew) — and vice versa.
+
+## Key takeaways
+
+- Automation has an ongoing cost (maintenance), not just an upfront one — factor both into
+  the decision, not just the cost to build.
+- Favor automating things that are frequent, stable, and precision-sensitive; favor manual
+  or exploratory testing for volatile, low-frequency, or subjective checks.
+- "Can be automated" and "should be automated" are different questions — capability doesn't
+  imply positive ROI.

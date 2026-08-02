@@ -1,8 +1,196 @@
 ---
-title: "Automation Design Patterns"
+title: Automation Design Patterns
 sidebar_position: 4
+description: Page Object Model, screenplay pattern, component objects, fixtures, and factories/builders for test data.
 ---
 
 # Automation Design Patterns
 
-_Content coming soon._
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={25} />
+
+## Why this matters in real QA work
+
+A suite with 20 tests can survive with no structure at all. A suite with 500 can't — without
+a pattern for organizing how tests interact with the application and with test data, small
+UI changes cascade into dozens of broken tests, and duplicated setup logic drifts out of sync
+across files. These patterns exist to keep a *growing* suite maintainable, and the right
+choice depends on scale and how your tooling supports it — this page stays tool-agnostic; see
+[Fixtures and Hooks](/playwright/level-2-structuring-a-suite/fixtures-and-hooks) for how
+Playwright specifically implements the fixture-based approach.
+
+## Page Object Model (POM)
+
+Encapsulate the locators and interactions for a page (or a meaningful section of one) behind
+a class, so tests describe *what* they're doing in domain language, and the page object
+handles *how*.
+
+```ts
+// pages/LoginPage.ts
+import type {Page} from '@playwright/test';
+
+export class LoginPage {
+  constructor(private page: Page) {}
+
+  async goto() {
+    await this.page.goto('/login');
+  }
+
+  async login(email: string, password: string) {
+    await this.page.getByLabel('Email').fill(email);
+    await this.page.getByLabel('Password').fill(password);
+    await this.page.getByRole('button', {name: 'Sign in'}).click();
+  }
+}
+```
+
+```ts
+test('valid login redirects to dashboard', async ({page}) => {
+  const loginPage = new LoginPage(page);
+  await loginPage.goto();
+  await loginPage.login('user@example.com', 'correct-password');
+  await expect(page).toHaveURL('/dashboard');
+});
+```
+
+**Strength:** when the login form's markup changes, you update `LoginPage` once, and every
+test using it keeps working. **Weakness:** POM classes tend to accumulate every method
+anyone ever needed ("god objects"), and composing multiple page objects in one test (a flow
+that spans login → search → checkout) can get awkward with plain class instantiation.
+
+## The screenplay pattern
+
+A more compositional alternative: model tests around **actors** who perform **tasks** using
+**abilities**, rather than around pages. Instead of `loginPage.login(...)`, you write
+something like `await actor.attemptsTo(Login.withCredentials(email, password))`. Tasks are
+composable and reusable across different actors and contexts, which scales better than POM
+for complex, multi-role scenarios (testing what a "buyer" actor and a "seller" actor can each
+do in a marketplace, for instance) — at the cost of more upfront abstraction and a steeper
+learning curve for a team new to it.
+
+**When it's worth it:** large suites with many user roles and complex cross-role journeys.
+**When it's overkill:** most small-to-medium suites, where the additional abstraction layer
+adds ceremony without a corresponding payoff.
+
+## Component objects
+
+The same idea as POM, scoped to a reusable UI component instead of a whole page — a date
+picker, a navigation menu, a data table — that appears on many pages. Instead of duplicating
+"how to use the date picker" logic in every page object that includes one, you write it once
+as a component object and compose it into whichever page objects need it.
+
+```ts
+export class DatePicker {
+  constructor(private root: Locator) {}
+
+  async selectDate(day: number) {
+    await this.root.getByRole('button', {name: String(day)}).click();
+  }
+}
+
+// Used inside a page object:
+export class BookingPage {
+  readonly checkInPicker: DatePicker;
+  constructor(private page: Page) {
+    this.checkInPicker = new DatePicker(page.getByTestId('check-in-picker'));
+  }
+}
+```
+
+## Fixtures
+
+Rather than (or in addition to) page objects, Playwright's fixture system lets you inject
+ready-to-use, pre-configured objects directly into a test's signature — an authenticated
+page, a seeded API client, a page object instance — with automatic setup and teardown scoped
+per-test or per-worker.
+
+```ts
+export const test = base.extend<{loginPage: LoginPage}>({
+  loginPage: async ({page}, use) => {
+    const loginPage = new LoginPage(page);
+    await loginPage.goto();
+    await use(loginPage);
+  },
+});
+```
+
+```ts
+test('valid login redirects to dashboard', async ({loginPage, page}) => {
+  await loginPage.login('user@example.com', 'correct-password');
+  await expect(page).toHaveURL('/dashboard');
+});
+```
+
+## POM vs. fixtures: the honest trade-off
+
+This is a genuinely debated topic, not a solved one — both are widely used in production
+Playwright suites.
+
+**The case for POM as the primary structure:** familiar to teams coming from Selenium/other
+tools; a clear, discoverable place ("the LoginPage class") for all interactions with a given
+page; easy to explain to newcomers.
+
+**The case for fixtures as the primary structure:** eliminates repetitive `beforeEach` setup
+and manual instantiation; composes cleanly (a test can depend on multiple fixtures without
+constructor soup); Playwright's fixtures have built-in dependency resolution and automatic
+teardown, which a hand-rolled POM doesn't get for free; scoping (worker vs. test) gives real
+performance wins for expensive setup like authentication.
+
+**Our recommendation:** they're not mutually exclusive, and most mature Playwright suites use
+both — page objects (or component objects) to encapsulate *how to interact with the UI*, and
+fixtures to handle *setup, teardown, and dependency injection*, often by exposing page objects
+themselves as fixtures (exactly as shown above). Don't treat this as an either/or
+architectural decision; treat POM as "how you organize interaction code" and fixtures as "how
+you get that code, and any other setup, into your tests."
+
+## Factories and builders for test data
+
+Hand-writing test data inline in every test duplicates setup and makes intent unclear.
+**Factories** generate valid test objects with sensible defaults, overridable per test:
+
+```ts
+function buildUser(overrides: Partial<User> = {}): User {
+  return {
+    email: `user-${Date.now()}@example.com`,
+    role: 'member',
+    verified: true,
+    ...overrides,
+  };
+}
+
+// Most tests: buildUser()
+// A test about unverified accounts: buildUser({verified: false})
+```
+
+**Builders** are the same idea with a fluent, chainable API, useful when constructing a
+complex object needs several optional steps:
+
+```ts
+const user = new UserBuilder().withRole('admin').unverified().build();
+```
+
+Either approach means each test states only what's *relevant to that test* — a test about
+unverified accounts doesn't need to specify the user's role, because the factory's default
+already handles it, and the reader's attention goes straight to the thing that actually
+matters for that test.
+
+## Common mistakes
+
+- **Letting page objects grow into "god objects" with every method anyone ever needed.**
+  Split large pages into component objects (see above) once a page object gets unwieldy.
+- **Hand-writing test data inline everywhere, "for clarity."** In practice this produces the
+  opposite: fifty nearly-identical user objects across the suite, each one a slightly
+  different snapshot of what "a valid user" looked like on the day it was written, none of
+  them clearly signaling what's actually relevant to that specific test.
+- **Picking screenplay for a small suite because it's the "more advanced" pattern.** Match
+  the pattern to the suite's actual complexity — added abstraction that isn't earning its
+  keep is a cost, not a virtue.
+
+## Key takeaways
+
+- POM and component objects organize *how tests interact with the UI*; fixtures organize
+  *setup, teardown, and dependency injection* — they're complementary, not competing, and
+  most mature suites use both together.
+- Screenplay is a compositional alternative to POM, worth it for large, multi-role suites;
+  overkill for most others.
+- Factories and builders keep test data setup DRY and make each test's actually-relevant
+  data explicit instead of buried in fifty near-duplicate objects.

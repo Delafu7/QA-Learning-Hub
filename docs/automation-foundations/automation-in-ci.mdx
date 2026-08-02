@@ -1,8 +1,107 @@
 ---
-title: "Automation in CI"
+title: Automation in CI
 sidebar_position: 8
+description: Parallelization, sharding, reporting, artefacts, and quality gates — what "runs in CI" actually requires.
 ---
 
 # Automation in CI
 
-_Content coming soon._
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={20} />
+
+## Why this matters in real QA work
+
+A suite that only runs reliably on one engineer's laptop isn't providing the safety net a
+team actually needs — the whole point of automation is that it runs automatically, on every
+change, for everyone. Getting a suite to behave well in CI is a distinct set of concerns from
+getting it to pass locally, and skipping them is why suites that "work fine for me" turn out
+to be slow, flaky, or unreadable to everyone else the moment they hit a shared pipeline. This
+page stays conceptual; [Playwright in CI](/playwright/level-4-professional-practice/playwright-in-ci)
+and [Milestone M11](/milestones/m11-ci-sharding-and-reporting) cover the hands-on GitHub
+Actions setup.
+
+## Parallelization
+
+Running tests concurrently instead of one at a time is usually the single biggest lever for
+suite execution time. It requires the [test data
+strategy](/automation-foundations/test-data-strategy) fundamentals — real isolation between
+tests — because parallel tests that share mutable state will intermittently fail in ways that
+look exactly like flakiness (because they are). Parallelization is a multiplier on however
+well-isolated your tests already are: well-isolated tests get faster for free; poorly
+isolated ones get flakier for free.
+
+## Sharding
+
+Beyond running tests in parallel on one machine, **sharding** splits the suite across
+multiple machines/CI jobs, each running a subset of the tests, all in parallel with each
+other. This is how large suites keep total wall-clock time reasonable as the test count grows
+— doubling the number of shards roughly halves the wall-clock time (up to the point other
+bottlenecks, like environment startup, dominate). Sharded runs need their reports merged
+back into a single result afterward to get one clear pass/fail signal instead of N separate
+ones.
+
+## Reporting
+
+CI reporting has different needs than local development reporting:
+
+- **Machine-readable output** (JUnit XML, JSON) so the CI platform can parse pass/fail per
+  test and show it inline on a PR.
+- **Human-readable output** (an HTML report) that a person can open to actually understand
+  *why* something failed, ideally with enough detail (screenshots, traces) that they don't
+  need to reproduce the failure locally first.
+- **A single merged report** when sharding is in use — nobody should have to check 8
+  separate job logs to find out what failed.
+
+## Artefacts
+
+Anything produced during a CI run that's useful for debugging afterward — screenshots on
+failure, videos, trace files, logs — needs to be explicitly saved as a build artefact,
+because CI runners are ephemeral and everything not saved disappears when the job ends.
+Store artefacts with a retention policy that balances debuggability against storage cost
+(a common default: keep artefacts for failed runs longer than for passed ones, since that's
+where they're actually needed).
+
+<Callout type="tip">
+  If a CI failure can't be diagnosed without re-running the test locally to reproduce it,
+  the artefact strategy has a gap — the goal is diagnosing a CI failure entirely from what
+  CI already captured.
+</Callout>
+
+## Quality gates
+
+A **quality gate** is a rule that blocks a merge or deploy unless certain conditions are met
+— tests pass, coverage doesn't regress below a threshold, no new Critical-severity static
+analysis findings. Gates turn "we should really fix this eventually" into "this literally
+cannot ship until it's fixed," which is the actual mechanism by which any of the practices in
+this curriculum (static testing, flakiness quarantine, coverage) have teeth.
+
+Designing gates well means being deliberate about what blocks and what merely warns:
+
+- **Blocking** — the suite that represents your core confidence (unit + integration +
+  critical-path E2E) should gate merges. If it's red, nothing merges.
+- **Non-blocking / informational** — broader or slower checks (full visual regression sweep,
+  a long-running exploratory-adjacent suite) might report results without blocking, especially
+  while a team is still building trust in them.
+- **Quarantined tests never block** — by definition (see [Determinism and
+  Flakiness](/automation-foundations/determinism-and-flakiness)), which is exactly why
+  quarantine needs visibility elsewhere, or it becomes a silent hole in the gate.
+
+## Common mistakes
+
+- **Parallelizing a suite that wasn't isolated first.** This doesn't create new flakiness —
+  it exposes flakiness that was already latent, now happening far more often because
+  contending tests are actually running concurrently instead of accidentally in sequence.
+- **A quality gate so strict (or so noisy from flaky tests) that developers routinely bypass
+  it.** A gate people route around isn't a gate — fix the noise (usually flakiness) rather
+  than accepting bypass as normal.
+- **No artefacts saved, so every CI failure requires local reproduction.** This turns a
+  30-second CI failure into a 15-minute debugging detour, for every failure, forever.
+
+## Key takeaways
+
+- Parallelization is a multiplier on whatever isolation quality already exists — fix
+  isolation first, or parallelizing just makes flakiness happen more often.
+- Sharding scales parallelization across machines for large suites, but needs merged
+  reporting to keep the pass/fail signal legible.
+- Quality gates are what give any of these practices real enforcement — decide deliberately
+  what blocks a merge versus what's informational, and keep the gate trustworthy enough that
+  nobody routinely bypasses it.

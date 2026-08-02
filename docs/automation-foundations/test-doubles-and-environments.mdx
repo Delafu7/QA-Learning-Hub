@@ -1,8 +1,116 @@
 ---
-title: "Test Doubles and Environments"
+title: Test Doubles and Environments
 sidebar_position: 7
+description: Mocking vs. stubbing vs. faking, choosing the right environment, and a contract testing primer.
 ---
 
 # Test Doubles and Environments
 
-_Content coming soon._
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={20} />
+
+## Why this matters in real QA work
+
+"Just mock it" is common advice that hides three genuinely different techniques with
+different trade-offs. Picking the wrong one costs you either false confidence (a mock so
+loose it never fails, even when the real dependency would have) or brittle tests (a mock so
+rigid it breaks on every unrelated refactor). Knowing the difference is what lets you
+choose deliberately instead of by habit.
+
+## The test double family
+
+A **test double** is any object that stands in for a real dependency during a test — the
+umbrella term for mocks, stubs, and fakes.
+
+- **Stub** — returns hardcoded, canned responses; doesn't track how it was called. Used when
+  you just need a dependency to return *something* so the test under it can proceed —
+  `getCurrentUser()` stubbed to always return a fixed user object, with no interest in
+  whether or how many times it was called.
+- **Mock** — like a stub, but the test explicitly asserts on *how it was called* — how many
+  times, with what arguments. Used when the interaction itself is what you're verifying —
+  "was `sendConfirmationEmail` called exactly once, with this user's address?"
+- **Fake** — a working, simplified implementation of the real thing — an in-memory database
+  standing in for a real one, with real (if simplified) behavior rather than scripted
+  responses. Used when you need the dependency to actually *behave* correctly across a
+  sequence of calls (write then read), not just return one canned value.
+
+| Double | Behavior | Verifies | Example |
+|---|---|---|---|
+| Stub | Canned response | Nothing about the call itself | Fixed return value from a config service |
+| Mock | Canned response | Call count/arguments | Assert an analytics event fired exactly once |
+| Fake | Real, simplified logic | Actual behavior over multiple calls | In-memory repository instead of a real database |
+
+## Choosing between them
+
+Ask what the test actually needs to know:
+
+- Just need the dependency out of the way so you can test something else? **Stub.**
+- Need to prove a specific interaction happened? **Mock.**
+- Need realistic behavior across several calls (state that persists, changes, gets read
+  back)? **Fake.**
+
+In browser end-to-end testing specifically, the most common "test double" is a mocked
+**network response** via Playwright's route interception — see [network interception and
+mocking](/playwright/level-3-advanced/network-interception) for the hands-on version of this
+same idea, used to test error states and edge cases that are hard to trigger against a real
+backend.
+
+## Environments
+
+Where a test runs changes what it can (and should) verify:
+
+- **Local** — fast feedback for the developer/tester writing the test, but may not match
+  production configuration (feature flags, data volume, third-party integrations).
+- **CI (ephemeral or shared)** — the primary gate before merge; should be as close to
+  production configuration as practical, while staying fast and isolated.
+- **Staging** — a shared, production-like environment, often the last check before release;
+  valuable for catching integration issues real production dependencies would expose, but
+  shared state across teams can itself become a source of flakiness (see [test data
+  strategy](/automation-foundations/test-data-strategy)).
+- **Production (synthetic monitoring)** — a small number of read-only or carefully
+  sandboxed checks run continuously against the real thing, to catch issues no
+  pre-production environment could (real third-party integration outages, real-world data
+  edge cases).
+
+<Callout type="qa-insight">
+  The choice of environment is itself a test-double-like decision: real dependencies give
+  higher confidence but more variance and slower feedback; more mocked/local environments
+  give faster, more deterministic feedback but at the cost of confidence that production
+  will behave the same way. Most suites deliberately mix levels — mocked/fast for most tests,
+  a smaller set against real staging dependencies for the highest-risk flows.
+</Callout>
+
+## Contract testing, briefly
+
+When two services are owned by different teams, testing their integration via a full E2E
+environment is slow and creates a dependency between teams' release schedules. **Contract
+testing** verifies that a consumer's expectations of a provider match what the provider
+actually returns — without spinning up both services together. The consumer records what it
+expects from the provider (a "contract"); the provider verifies against that contract in its
+own CI, independent of the consumer's release cycle. This is a deeper topic covered from the
+API-testing angle in [Contract vs. Schema
+Validation](/api-testing/contract-and-schema-validation) — the takeaway here is where it fits
+in the broader landscape: a middle ground between full E2E integration testing (real, slow,
+tightly coupled) and pure unit testing with a hand-mocked API (fast, but proves nothing about
+whether the real API actually matches the mock).
+
+## Common mistakes
+
+- **Reaching for a mock when a stub would do.** Asserting call counts/arguments on a
+  dependency the test doesn't actually care about how it was called adds brittleness (the
+  test breaks on unrelated refactors) without adding any real verification value.
+- **Over-mocking to the point the test verifies nothing real.** If every dependency is
+  mocked with exactly the response needed to make the test pass, the test can pass even
+  when the real integration is completely broken.
+- **Testing entirely against mocks with no contract or integration check anywhere.** Mocks
+  drift from reality over time as the real dependency's behavior changes — without something
+  (a contract test, a periodic integration test) keeping the mock honest, this drift goes
+  undetected until it breaks in production.
+
+## Key takeaways
+
+- Stubs return canned data; mocks additionally verify how they were called; fakes provide
+  real, simplified behavior — pick based on what the test actually needs to know.
+- Environment choice trades confidence for speed and determinism; most suites deliberately
+  mix environment levels rather than picking one for everything.
+- Contract testing sits between full E2E integration testing and hand-mocked unit tests,
+  useful specifically when two independently-deployed services need to stay in sync.

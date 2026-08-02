@@ -1,8 +1,123 @@
 ---
-title: "Determinism and Flakiness"
+title: Determinism and Flakiness
 sidebar_position: 6
+description: Root causes of flaky tests, how to detect them, quarantine policy, and why retries are a double-edged tool.
 ---
 
 # Determinism and Flakiness
 
-_Content coming soon._
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={20} />
+
+## Why this matters in real QA work
+
+A flaky test — one that passes and fails without any change to the code under test — is
+worse than no test at all. A missing test is a known gap; a flaky test is a false signal
+that trains the team to ignore red CI runs, which is exactly the moment a *real* regression
+slips through unnoticed. Flakiness is the single biggest threat to a suite's trustworthiness,
+and trustworthiness is the entire point of having a suite. [Milestone
+M12](/milestones/m12-diagnose-flaky-trace-viewer) walks through diagnosing a real one.
+
+## Root causes
+
+Almost all flakiness traces back to one of these:
+
+- **Timing / races** — the test asserts before the application has finished an async
+  operation. The single most common cause in browser automation, and mostly preventable —
+  see [auto-waiting and actionability](/playwright/level-1-core-mechanics/auto-waiting-and-actionability).
+- **Shared mutable state** — two tests contending for the same data (see [test data
+  strategy](/automation-foundations/test-data-strategy)).
+- **Order dependency** — a test that only passes if a specific other test ran first and left
+  behind state it silently depends on.
+- **External dependencies** — a third-party service, an unreliable network call, a
+  rate-limited API — anything the test doesn't control introduces variance the test can't
+  account for.
+- **Environment differences** — timezone, locale, viewport size, or installed fonts differing
+  between a developer's machine and CI, causing visual or date-dependent assertions to
+  behave differently.
+- **Non-deterministic application behavior** — randomized IDs, animations without a
+  reliable "finished" signal, or genuine race conditions in the application itself (in which
+  case the flaky test has actually found a real bug).
+
+## Detecting flakiness
+
+- **Track flake rate per test**, not just overall pass rate (see
+  [metrics](/qa-process/metrics)) — a test that fails 1 run in 20 looks fine in a single
+  report but is a real, measurable problem over time.
+  - **Rerun suspected tests in isolation and in a tight loop** (e.g. run the same test 20
+    times back to back) — a test that fails intermittently in isolation confirms the issue
+    is in the test or the app, not just parallel contention.
+  - **Rerun the full suite without the suspected test** to check whether removing it changes
+    other tests' pass rate — this surfaces shared-state problems that only manifest under
+    parallel execution.
+- **Use tracing** (see [Playwright's Trace Viewer](/playwright/level-0-orientation/codegen-ui-mode-trace-viewer))
+  to capture what actually happened on a failing run, since by definition you can't just
+  reproduce a flaky failure on demand by re-running it.
+
+## Quarantine policy
+
+When a flaky test is identified and can't be fixed immediately, **quarantine** it —
+explicitly mark it as known-flaky (skip it from the required/blocking suite, but keep
+running it and tracking its results separately) rather than leaving it in the main suite
+where it erodes trust, or silently deleting it and losing whatever real coverage it provided.
+
+A workable quarantine policy has:
+
+- A **clear marking convention** (a tag, a separate CI job) so quarantined tests are visibly
+  different from healthy ones, not silently mixed in.
+- An **owner and a deadline** — quarantine is a holding state, not a permanent home. A test
+  that's been quarantined for six months with no owner is really just a deleted test that's
+  still consuming CI time.
+- **Visibility** — a dashboard or regular report of what's currently quarantined, so it
+  doesn't become invisible technical debt.
+
+<Callout type="best-practice">
+  Quarantine is for tests you intend to fix. If a test has been flaky for months, nobody's
+  investigating it, and it keeps getting re-quarantined after each attempted fix, the
+  honest options are: invest real time now, or delete it and rely on other coverage.
+  Indefinite quarantine is a slow-motion version of deleting the test, with worse
+  bookkeeping.
+</Callout>
+
+## Retry policy — and its dangers
+
+Playwright (and most modern test runners) support automatically retrying a failed test
+before reporting it as failed. This is useful for *tolerating* rare, genuine environmental
+flakiness (a transient network blip) — but it's dangerous when misused as a substitute for
+actually fixing flaky tests.
+
+**Legitimate use:** a small number of retries (1-2) in CI specifically to absorb genuinely
+rare environmental noise, combined with reporting that clearly flags "passed on retry" so
+you can still see and track how often it's happening.
+
+**Misuse:** cranking retries up because the suite is broadly flaky, treating "passed on
+retry" the same as "passed first try" with no visibility into the difference, and never
+circling back to fix the underlying cause. This doesn't fix flakiness — it hides it, at the
+cost of CI runs taking longer and the team losing the signal that would have told them a
+test needed attention.
+
+<Callout type="pitfall">
+  A rising "passed on retry" rate is functionally the same signal as a rising flake rate — it
+  just gets hidden from the top-line pass rate. If retries are configured, track and report
+  the retry rate as its own metric, not just the final pass/fail outcome.
+</Callout>
+
+## Common mistakes
+
+- **Increasing retries whenever the suite gets flakier, instead of investigating.** This is
+  the single most common way teams accumulate flaky-test debt without ever noticing, because
+  the top-line pass rate stays green throughout.
+- **Deleting a flaky test instead of fixing or properly quarantining it.** Deletion silently
+  removes whatever real coverage the test provided — sometimes the right call, but it should
+  be a deliberate decision, not a way to make an annoying red X disappear.
+- **Blaming "the tool" for flakiness that's actually a data isolation or timing issue in the
+  test itself.** Real tool-level flakiness exists, but it's rarer than test-authored
+  flakiness — rule out the common root causes above first.
+
+## Key takeaways
+
+- Most flakiness comes from timing/races, shared state, order dependency, or external
+  dependencies — diagnose against this list before assuming the tool is at fault.
+- Quarantine flaky tests explicitly, with an owner and a deadline, instead of leaving them in
+  the main suite or silently deleting them.
+- Retries can legitimately absorb rare environmental noise, but track "passed on retry" as
+  its own signal — otherwise retries just hide a rising flake rate instead of fixing it.
