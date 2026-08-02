@@ -1,8 +1,94 @@
 ---
-title: "Collaboration, Agile Ceremonies, and the Three Amigos"
+title: Collaboration, Agile Ceremonies, and the Three Amigos
 sidebar_position: 7
+description: Working with developers, product, and design; where testing fits into agile ceremonies.
 ---
 
 # Collaboration, Agile Ceremonies, and the Three Amigos
 
-_Content coming soon._
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={15} />
+
+## Why this matters in real QA work
+
+Everything in this track — requirements, test plans, bug reports, metrics — happens *through*
+relationships with developers, product, and design. A tester who's excellent at the craft but
+disconnected from the team's actual workflow will still struggle, because most quality
+decisions get made in conversations, not in test management tools.
+
+## Working with developers
+
+The healthiest dynamic treats testers and developers as jointly responsible for quality, not
+as a pipeline where developers "throw code over the wall" and testers catch defects. Concretely:
+
+- Pair on tricky test scenarios instead of testing in isolation after the fact — a developer
+  who understands the failure modes a tester is worried about will often write better code
+  the first time.
+- Share bug reports the way you'd want to receive one (see [bug
+  reporting](/qa-process/bug-reporting)) — a good report is itself a form of respect for the
+  developer's time.
+- Ask "how would you break this" during code review, not just after a build lands — this is
+  informal error guessing, done earlier than a formal test pass would happen.
+
+## Working with product and design
+
+Product owns *what* to build and *why*; testers are well-positioned to surface *what could go
+wrong* with that plan before it's built, because thinking about failure modes is core to the
+job. This works best when testers are in the room during refinement, not just handed a
+finished ticket — see [requirements and acceptance
+criteria](/qa-process/requirements-acceptance-criteria) for what that conversation should
+cover. Designers benefit from the same input on edge cases in the UI itself: what does this
+screen look like with an empty list, a very long name, or a loading state that takes eight
+seconds?
+
+## QA in agile ceremonies
+
+| Ceremony | What testers bring |
+|---|---|
+| Refinement / backlog grooming | Challenging requirements, spotting missing acceptance criteria, early risk assessment |
+| Sprint planning | Realistic estimate of testing effort, flagging work that needs a test environment or data setup |
+| Daily standup | Surfacing blockers early (a broken staging environment blocks testing for everyone) |
+| Sprint review / demo | Verifying what's demoed actually meets acceptance criteria, not just that it "looks like it works" |
+| Retrospective | Raising process issues (recurring escaped defects, flaky CI, unclear requirements) as team problems, not individual blame |
+
+<Callout type="qa-insight">
+  If a tester's only ceremony involvement is receiving a "ready for QA" ticket after
+  development is complete, most of the shift-left value described throughout this track is
+  unavailable to them by construction — there's no earlier point left to intervene.
+</Callout>
+
+## The three amigos
+
+A practice, not a fixed meeting: before (or early in) development on a piece of work, a
+developer, a tester, and a product owner get together — the three perspectives — to look at
+the requirement from their different angles before code is written.
+
+- **Product** asks: is this the right thing to build; does it solve the actual problem?
+- **Development** asks: is this technically feasible as described; what's ambiguous from an
+  implementation standpoint?
+- **Testing** asks: what are the edge cases, the unhappy paths, the ways this could fail?
+
+The output is usually a refined, more concrete set of acceptance criteria — often written
+collaboratively in the session itself. This is deliberately lightweight: for a small,
+well-understood ticket it might be a 10-minute conversation, not a scheduled meeting with a
+calendar invite.
+
+## Common mistakes
+
+- **Running three amigos sessions as a formality after the ticket is already "ready."** The
+  value comes from catching gaps *before* the ticket is considered ready, not from
+  rubber-stamping it afterward.
+- **Testers staying silent in ceremonies because "that's not my part."** Refinement and
+  planning are exactly where a tester's perspective (what could go wrong) has the most
+  leverage — silence there is a missed opportunity, not neutrality.
+- **Treating retro feedback about quality issues as a personal failing rather than a process
+  gap.** "We had 6 escaped defects this sprint" is a team-level signal to investigate a
+  process (see [metrics](/qa-process/metrics)), not a cue to find who to blame.
+
+## Key takeaways
+
+- Quality is a whole-team responsibility; testers add the most value when they're involved
+  early (refinement, three amigos), not just at the end (a "ready for QA" handoff).
+- The three amigos practice combines product, development, and testing perspectives before
+  code is written — it's a lightweight conversation, not necessarily a formal meeting.
+- Testers have a role in every agile ceremony, not just sprint execution — showing up to
+  refinement and retro is part of the job, not optional extra credit.

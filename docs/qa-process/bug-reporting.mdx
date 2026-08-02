@@ -1,8 +1,155 @@
 ---
-title: "Bug Reporting"
+title: Bug Reporting
 sidebar_position: 5
+description: Anatomy of an excellent bug report, severity vs. priority, reproduction steps, evidence, and the defect lifecycle.
 ---
 
 # Bug Reporting
 
-_Content coming soon._
+<LevelBadge level="beginner" /> <TimeEstimate minutes={20} />
+
+## Why this matters in real QA work
+
+A bug you find but can't communicate clearly might as well not exist — it won't get fixed,
+or it'll get fixed slowly because a developer has to spend time reproducing what you already
+knew. Bug reporting is a communication skill as much as a testing skill, and it's one of the
+fastest ways to build (or lose) credibility with a development team. [Milestone
+M02](/milestones/m02-excellent-bug-report) has you rewrite a genuinely bad bug report from
+scratch.
+
+## Anatomy of an excellent bug report
+
+- **Title** — specific enough to be understood without opening the ticket: what's broken,
+  where, under what condition.
+- **Environment** — browser/OS/app version, environment (staging/prod), account/role used.
+  Many bugs are environment-specific; omitting this is a common reason a developer can't
+  reproduce a real bug.
+- **Preconditions** — what state the system needs to be in before starting (logged in as a
+  specific role, a cart with items, a specific feature flag on).
+- **Steps to reproduce** — numbered, specific, minimal. Cut every step that isn't necessary
+  to trigger the bug.
+- **Expected result** — what should have happened.
+- **Actual result** — what actually happened, described precisely (not "it's broken" — what,
+  exactly, is different from expected).
+- **Evidence** — screenshot, screen recording, console log, network request/response, or a
+  Playwright trace file. Evidence turns "trust me" into "see for yourself."
+- **Severity and priority** — see below.
+- **Scope** — is this reproducible every time, or intermittent? Does it affect all users or
+  a subset?
+
+## Good vs. bad example
+
+<GoodBad>
+<GoodExample title="Reproducible, evidence-backed, actionable">
+
+```
+Title: Checkout fails with "Payment declined" for valid cards when
+  billing address contains an apostrophe (e.g. "O'Brien")
+
+Environment: Staging, Chrome 128, logged in as test-user-42
+
+Preconditions: Cart contains 1 item, valid test card 4242 4242 4242 4242
+
+Steps to reproduce:
+  1. Go to checkout
+  2. Enter billing address with last name "O'Brien"
+  3. Submit payment
+Expected: Payment succeeds, order confirmation shown
+Actual: "Payment declined" error shown; console shows a 500 from
+  POST /api/checkout (see attached network log)
+
+Evidence: [screenshot], [network log], [Playwright trace]
+
+Severity: High (blocks purchase for an entire class of legitimate
+  names) / Priority: High
+
+Scope: Reproducible 5/5 attempts. Only affects addresses containing
+  an apostrophe or other SQL-special character — tested comma and
+  quote, both fail the same way, suggesting unescaped input reaching
+  the database layer.
+```
+
+</GoodExample>
+<BadExample title="Vague, unreproducible, unactionable">
+
+```
+Title: Checkout is broken
+
+Sometimes when I try to buy something it says payment declined even
+though the card is fine. Happened a couple times. Please fix, this
+is urgent!!
+```
+
+</BadExample>
+</GoodBad>
+
+The bad example forces the developer to do all the investigative work the tester already
+did (or didn't do) — find an environment, guess at reproduction steps, figure out if it's
+consistent. The good example hands over a lead a developer can act on in minutes.
+
+## Severity vs. priority
+
+These are two independent axes, routinely conflated:
+
+- **Severity** — how bad is the impact, objectively? Does it crash the app, lose data,
+  block a core flow, or is it cosmetic? Severity is a property of the bug itself and
+  shouldn't change based on scheduling.
+- **Priority** — how soon should this be fixed, given everything else on the team's plate?
+  Priority is a business/scheduling decision and can be influenced by severity, but isn't
+  the same thing.
+
+A **low-severity, high-priority** bug is real: a typo in a legal disclaimer might be
+cosmetic in severity but needs fixing before a compliance deadline. A **high-severity,
+lower-priority** bug is also real: a crash in a rarely-used admin tool might be severe when
+it happens but affects so few people that it's scheduled behind more broadly impactful work.
+
+<Callout type="pitfall">
+  Testers usually set severity (it's an observation about the bug); priority is usually a
+  product/engineering-lead call (it's a scheduling decision informed by more context than
+  the bug alone — other work in flight, who's affected, contractual obligations). If your
+  team has testers setting both without product/eng input on priority, that's worth raising.
+</Callout>
+
+## The defect lifecycle
+
+```mermaid
+stateDiagram-v2
+    [*] --> New
+    New --> Triaged: reviewed, severity/priority set
+    Triaged --> Rejected: not a bug / won't fix
+    Triaged --> InProgress: assigned, work starts
+    InProgress --> InReview: fix submitted
+    InReview --> InProgress: changes requested
+    InReview --> Resolved: fix merged
+    Resolved --> Verified: QA confirms fix in the target environment
+    Verified --> Closed
+    Verified --> Reopened: fix didn't actually work
+    Reopened --> InProgress
+    Rejected --> [*]
+    Closed --> [*]
+```
+
+The two states most bug trackers get wrong in practice: **Resolved** (the developer believes
+it's fixed) and **Verified** (QA has confirmed it, in the environment where it matters) are
+different states, and skipping straight from Resolved to Closed means nobody outside the
+original developer ever actually confirmed the fix worked.
+
+## Common mistakes
+
+- **Filing a bug without attempting to reproduce it a second time.** An intermittent bug
+  reported as if it were deterministic wastes a developer's time when they can't reproduce
+  it on the first (and only) attempt described.
+- **Setting severity based on how annoyed you are, not the actual impact.** Severity
+  inflation ("everything is Critical") makes the label meaningless and erodes trust in
+  future reports.
+- **Closing instead of verifying.** Trusting "should be fixed now" without checking creates
+  a steady trickle of bugs that quietly come back.
+
+## Key takeaways
+
+- A great bug report includes environment, exact reproduction steps, expected vs. actual
+  result, and evidence — enough that someone who wasn't there can act on it immediately.
+- Severity (impact) and priority (scheduling) are different axes set by different people for
+  different reasons.
+- "Resolved" and "Verified" are different states — closing a bug without verification lets
+  bugs quietly resurface.

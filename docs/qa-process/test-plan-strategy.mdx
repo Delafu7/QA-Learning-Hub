@@ -1,8 +1,130 @@
 ---
-title: "Test Plans and Test Strategy"
+title: Test Plans and Test Strategy
 sidebar_position: 3
+description: The difference between a test strategy and a test plan, and a reusable template for each.
 ---
 
 # Test Plans and Test Strategy
 
-_Content coming soon._
+<LevelBadge level="beginner" /> <TimeEstimate minutes={25} />
+
+## Why this matters in real QA work
+
+Without a written plan, testing scope lives in one person's head, which means it can't be
+reviewed, questioned, or handed off. A test plan is what turns "I'll test this" into
+something a team lead, a developer, or a new team member can read and understand exactly
+what will and won't be checked, and why.
+
+## Strategy vs. plan
+
+These get used interchangeably, but they answer different questions at different scopes:
+
+- **Test strategy** — organization- or product-level. How do we approach testing in general?
+  What levels and types do we invest in? What's our tooling? What's our risk tolerance?
+  Written once, revisited occasionally, applies across many features and releases.
+- **Test plan** — feature- or release-level. Given the strategy, what specifically will be
+  tested for *this* piece of work, by whom, with what environment and data, and what's the
+  exit criteria? Written per feature or release.
+
+Think of the strategy as the constitution and the plan as a specific law written under it —
+the plan should be consistent with the strategy, not reinvent it each time.
+
+## Test plan template
+
+Use this as a starting point; trim sections that don't apply to a small feature rather than
+leaving them in as boilerplate.
+
+```markdown
+# Test Plan: [Feature/Release Name]
+
+## Scope
+What's being tested. What's explicitly out of scope, and why.
+
+## Objectives
+What this testing effort is trying to establish confidence in — tie back to acceptance
+criteria and known risk areas.
+
+## Test approach
+Which levels and types apply (unit/integration/E2E; functional/regression/exploratory/
+non-functional). Which test design techniques will be used for which areas.
+
+## Environment and test data
+Where this will be tested (staging, a feature-flagged prod slice, a local environment) and
+what test data/accounts are needed. Note any data that needs seeding or cleanup.
+
+## Entry criteria
+What has to be true before testing starts (e.g. code deployed to staging, DoR met).
+
+## Exit criteria
+What has to be true to consider testing complete (e.g. all acceptance criteria verified,
+no open Critical/High severity defects, X% of planned test cases executed).
+
+## Risks and assumptions
+Known risk areas (see risk-based testing) and what you're assuming to be true that, if
+false, would change the plan.
+
+## Roles and responsibilities
+Who does what — especially relevant if more than one person is involved.
+
+## Schedule
+Rough timeline, especially if testing needs to complete by a specific date.
+```
+
+## Worked example: a small feature
+
+For a small feature (a new "export to CSV" button), most of the template above compresses to
+a few lines:
+
+```markdown
+# Test Plan: CSV Export
+
+## Scope
+Exporting the current filtered table view to CSV. Excludes: PDF/XLSX export (separate
+tickets), export of unfiltered full dataset (not in this release).
+
+## Objectives
+Verify exported data matches what's shown on screen, including active filters; verify
+correct behavior at data-size boundaries.
+
+## Test approach
+Functional testing against acceptance criteria (equivalence partitioning on row count: 0,
+1, many, > pagination limit). Manual exploratory pass on special characters in exported
+fields (commas, quotes, unicode) since CSV escaping is a known bug class.
+
+## Environment and test data
+Staging, using the seeded demo dataset plus one manually created record with
+comma/quote/unicode values in its fields.
+
+## Exit criteria
+All acceptance criteria verified; exported CSV opens correctly in Excel, Google Sheets, and
+a plain text editor; no open Critical/High defects.
+```
+
+Notice how much smaller this is than the full template — that's correct. A test plan should
+be proportional to the risk and complexity of the work, not a fixed-size document regardless
+of scope.
+
+<Callout type="best-practice">
+  If you find yourself filling in a section with "N/A" for every feature, that section
+  probably belongs in your test *strategy* (written once) rather than being repeated in
+  every test *plan*.
+</Callout>
+
+## Common mistakes
+
+- **Writing a test plan nobody reads.** A plan that exists only to be filed away isn't
+  serving its purpose — share it where the people who need it (developers, product,
+  other testers) will actually see it before testing starts.
+- **Confusing "detailed" with "useful."** A ten-page test plan for a one-day feature adds
+  overhead without adding confidence. Match the plan's size to the risk.
+- **No exit criteria.** Without a defined "done," testing either drags on indefinitely or
+  stops arbitrarily — neither is a deliberate decision.
+
+## Key takeaways
+
+- Strategy is the durable, product-level approach; a plan applies it to one specific piece
+  of work — don't reinvent the strategy in every plan.
+- Scope the plan's depth to the risk of the work; a template is a checklist of what to
+  *consider*, not a form every section of which must be filled in.
+- Entry and exit criteria turn "when are we done testing" from a vague feeling into an
+  explicit, agreed decision.

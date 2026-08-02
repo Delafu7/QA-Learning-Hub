@@ -1,8 +1,108 @@
 ---
-title: "Writing Good Test Cases"
+title: Writing Good Test Cases
 sidebar_position: 4
+description: What makes a test case good — atomicity, independence, and naming that survives contact with a real backlog.
 ---
 
 # Writing Good Test Cases
 
-_Content coming soon._
+<LevelBadge level="beginner" /> <TimeEstimate minutes={15} />
+
+## Why this matters in real QA work
+
+A badly written test case costs time every single time it's read, not just when it's
+written. Ambiguous steps get executed inconsistently by different people; test cases bundled
+together fail as a block when only one part actually broke, hiding information instead of
+revealing it. This applies whether the "test case" is a line in a spreadsheet, a manual test
+management tool, or — as you'll see across the [Playwright track](/playwright) — an
+automated test function; the properties below apply to both.
+
+## What makes a test case good
+
+**Atomic** — verifies one thing. "Verify login succeeds with valid credentials and the
+dashboard loads and the welcome email is sent" is three test cases wearing a trenchcoat. When
+it fails, you don't know which of the three broke without re-investigating from scratch. Split
+it: one test per behavior.
+
+**Independent** — doesn't rely on another test case having run first, or on execution order.
+A test case that says "using the account created in TC-014" is fragile: if TC-014 is skipped,
+changed, or run out of order, this one breaks for a reason that has nothing to do with the
+behavior it's supposed to verify.
+
+**Deterministic** — same input, same environment, same result, every time. A test that
+sometimes passes and sometimes fails for no code-related reason erodes trust in the entire
+suite (this is "flakiness," covered in depth in [Determinism and
+Flakiness](/automation-foundations/determinism-and-flakiness)).
+
+**Clearly named** — the name alone should tell you what's being verified and, ideally, the
+expected outcome. Compare:
+
+<GoodBad>
+<GoodExample title="Specific, behavior-first naming">
+
+```
+"Login is rejected when the password is empty"
+"Login redirects to /dashboard on valid credentials"
+"Login locks the account after 3 failed attempts"
+```
+
+</GoodExample>
+<BadExample title="Vague, implementation-first naming">
+
+```
+"Test login 1"
+"Login test - edge case"
+"TC_LOGIN_003"
+```
+
+</BadExample>
+</GoodBad>
+
+The good examples tell you what failed without opening the test case. The bad examples force
+you to open every one of them to find out, which is exactly the cost you're trying to avoid
+at scale — a suite with a few dozen tests can tolerate bad names; a suite with a few thousand
+cannot.
+
+**Traceable** — links back to the requirement or acceptance criterion it verifies, so
+coverage gaps (an acceptance criterion with no test case) and orphaned tests (a test case
+verifying a requirement that no longer exists) are both easy to spot.
+
+## Anatomy of a well-written test case
+
+```
+ID: LOGIN-003
+Title: Login locks the account after 3 failed attempts
+Preconditions: A registered, unlocked account exists with a known password
+Steps:
+  1. Navigate to the login page
+  2. Enter the correct email and an incorrect password
+  3. Submit the form
+  4. Repeat steps 2-3 two more times (3 attempts total)
+Expected result: On the 3rd failed attempt, the account is locked and a
+  message states it will unlock in 15 minutes
+Traces to: AC-2 on TICKET-482
+```
+
+Every step is a concrete action; the expected result is specific enough that two different
+people executing this would agree on whether it passed.
+
+## Common mistakes
+
+- **Writing steps as goals instead of actions.** "Verify the user can log in" is a goal, not
+  a step — it doesn't say what to actually do. "Enter valid credentials and click Sign In"
+  is a step.
+- **Bundling multiple assertions into one test "for efficiency."** This trades a small
+  amount of writing time for a much larger amount of debugging time every time it fails,
+  because a single failure no longer tells you which specific expectation broke.
+- **Copy-pasting a test case and forgetting to update the name.** A very common source of
+  test suites where the name and the actual assertions have drifted apart — trust the
+  content, not the label, when this happens, and fix the name.
+
+## Key takeaways
+
+- Good test cases are atomic, independent, deterministic, clearly named, and traceable back
+  to a requirement.
+- A test case's name should tell you what broke without opening it — this matters more as
+  the suite grows.
+- These properties apply equally to manual test cases and automated tests; you'll see the
+  same principles again (independence especially) throughout the Playwright track.

@@ -1,8 +1,113 @@
 ---
-title: "Metrics That Help and Metrics That Mislead"
+title: Metrics That Help and Metrics That Mislead
 sidebar_position: 6
+description: Coverage, pass rate, escaped defects, flake rate, and MTTR — what each one actually tells you.
 ---
 
 # Metrics That Help and Metrics That Mislead
 
-_Content coming soon._
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={20} />
+
+## Why this matters in real QA work
+
+Metrics get put in front of leadership and used to make real decisions — about headcount,
+about whether a release ships, about whether "quality is improving." A metric that's easy to
+game or that measures the wrong thing doesn't just fail to help — it actively misleads
+decisions. Knowing what each common metric actually measures, and what it doesn't, is how
+you avoid reporting a number that looks good and means nothing.
+
+## Coverage
+
+**What it measures:** the percentage of code (lines, branches) executed by your test suite.
+
+**What it doesn't measure:** whether the assertions in those tests are any good. A test that
+executes a function but asserts nothing meaningful (or asserts something trivially true)
+inflates coverage without adding any actual verification.
+
+<Callout type="pitfall">
+  100% coverage is achievable by a suite that never fails and never actually checks
+  anything. Coverage tells you what code *ran*, not what was *verified*. Use it to find
+  untested code (a floor), never as proof of quality (a ceiling).
+</Callout>
+
+## Pass rate
+
+**What it measures:** the percentage of tests that passed in a given run.
+
+**What it doesn't measure:** whether the suite is testing the right things, or whether
+failing tests are being quarantined/skipped to keep the number high. A 99% pass rate on a
+suite where the 1% failing tests are the ones covering your most critical flow is much worse
+news than a 95% pass rate where all failures are in low-risk areas — the aggregate number
+alone can't tell you which situation you're in.
+
+## Escaped defects
+
+**What it measures:** bugs found in production that testing should have caught before
+release — usually tracked as a count or rate per release.
+
+**What it tells you:** this is one of the more honest metrics, because it measures an outcome
+(did a bug reach a real user) rather than an activity (did we run tests). A rising
+escaped-defect rate is a strong, hard-to-game signal that something in the testing process
+has a real gap.
+
+**Caveat:** needs a consistent definition of "should have caught" — otherwise teams
+disagree after the fact about whether a given production bug counts, which undermines trust
+in the trend.
+
+## Flake rate
+
+**What it measures:** the percentage of test runs that fail for reasons unrelated to a real
+defect (see [Determinism and Flakiness](/automation-foundations/determinism-and-flakiness)) —
+usually tracked per test or per suite over a rolling window.
+
+**Why it matters:** a suite with high flake rate gets ignored — failures stop being
+investigated because "it's probably just flaky," which is exactly when a real regression
+slips through unnoticed. Flake rate is a leading indicator of suite trustworthiness, and
+trustworthiness is what determines whether a red CI run actually blocks a merge.
+
+## MTTR (mean time to resolve)
+
+**What it measures:** average time from a defect being reported to being resolved.
+
+**What it doesn't measure:** severity-weighted urgency. Averaging together a 5-minute typo
+fix and a 3-week architectural fix produces a number that doesn't represent either well.
+MTTR is more useful segmented by severity (MTTR for Critical bugs vs. MTTR for Low-severity
+ones) than as one blended average.
+
+## Putting it together
+
+| Metric | Good for | Bad for | Hard to game? |
+|---|---|---|---|
+| Coverage | Finding untested code | Proving quality | No — trivially inflatable |
+| Pass rate | A quick build-health signal | Judging suite value on its own | No — quarantining failures inflates it |
+| Escaped defects | Measuring real testing gaps | Fast feedback (it's inherently lagging) | Somewhat — needs a shared definition |
+| Flake rate | Suite trustworthiness | — | Harder to game; requires tracking over time |
+| MTTR (segmented) | Response speed by severity | Blended without segmentation | Somewhat — deprioritizing "hard" bugs skews it |
+
+<Callout type="best-practice">
+  No single metric tells the whole story. A healthy quality dashboard pairs an *activity*
+  metric (coverage, pass rate) with at least one *outcome* metric (escaped defects, flake
+  rate) — activity metrics are easy to game in isolation; outcome metrics are much harder to
+  game without actually improving something.
+</Callout>
+
+## Common mistakes
+
+- **Setting a coverage target as a goal in itself** (e.g. "80% coverage or the PR is
+  blocked"). This reliably produces tests written to hit the number, not tests that verify
+  meaningful behavior.
+- **Reporting pass rate without context on what's excluded.** A pass rate calculated after
+  quietly skipping the failing tests is not the number anyone reading the dashboard thinks
+  they're looking at.
+- **Using MTTR (unsegmented) to compare teams or individuals.** It's heavily skewed by the
+  mix of bug complexity each happened to get, which usually has nothing to do with how fast
+  anyone is actually working.
+
+## Key takeaways
+
+- Coverage and pass rate are activity metrics — easy to measure, easy to game, and don't
+  directly measure quality.
+- Escaped defects and flake rate are outcome metrics — harder to game and more honest, but
+  slower to move and need a consistent definition to be trusted.
+- Pair at least one activity metric with one outcome metric; neither alone tells the full
+  story.

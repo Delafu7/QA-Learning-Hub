@@ -1,8 +1,110 @@
 ---
 title: "Requirements, Acceptance Criteria & DoR/DoD"
 sidebar_position: 2
+description: Reading and challenging requirements, writing acceptance criteria, and using Definition of Ready/Done as quality gates.
 ---
 
 # Requirements, Acceptance Criteria & DoR/DoD
 
-_Content coming soon._
+<LevelBadge level="beginner" /> <TimeEstimate minutes={20} />
+
+## Why this matters in real QA work
+
+This is the earliest and cheapest point to prevent a defect — see [the cost of defects and
+shift-left](/testing-fundamentals/quality-qa-qc-testing). A tester who only starts thinking
+critically about a feature once it's built has already missed the highest-leverage moment to
+influence its quality: when the requirement itself is still just words on a ticket.
+
+## Reading requirements critically
+
+Don't read a requirement to understand it — read it to find what it *doesn't* say. Every
+requirement has implicit assumptions; your job is to make them explicit before code gets
+written around the wrong assumption. Useful questions to ask of any requirement:
+
+- **What happens on the unhappy path?** The ticket says "user submits the form" — what
+  happens if the network request fails mid-submit?
+- **What are the boundaries?** "Users can upload a profile picture" — any file type? Any
+  size? What happens at the limit?
+- **Is this measurable?** "The page should load quickly" isn't a requirement you can verify
+  — "the page should render in under 2 seconds on a throttled 3G connection" is.
+- **Does this contradict another requirement?** Especially likely in large features built by
+  more than one person over more than one sprint.
+- **What's explicitly out of scope?** If it's not stated, someone will assume differently
+  than someone else.
+
+<Callout type="qa-insight">
+  "Challenging" a requirement doesn't mean being obstructive — it means asking the question
+  now, in a two-minute conversation, instead of the developer or the tester discovering the
+  ambiguity independently, two different ways, three days later.
+</Callout>
+
+## Acceptance criteria
+
+Acceptance criteria are the specific, testable conditions a piece of work must meet to be
+considered done — the bridge between a requirement (what we want) and a test case
+(how we verify it). Good acceptance criteria are:
+
+- **Specific** — no room for "well, it depends on how you read it."
+- **Testable** — someone could verify each one by executing an action and checking a result.
+- **Independent** — one criterion doesn't rely on ambiguous interpretation of another.
+
+A common, effective format is Given/When/Then:
+
+```
+Given a logged-out user on the login page
+When they submit valid credentials
+Then they are redirected to their dashboard
+And a session cookie is set with a 24-hour expiry
+
+Given a logged-out user on the login page
+When they submit an incorrect password 3 times in a row
+Then the account is locked for 15 minutes
+And an email notification is sent to the account owner
+```
+
+Notice the second example encodes a business rule (3 attempts, 15-minute lockout) that would
+otherwise be invisible until either a developer guesses at it or a tester discovers the
+"wrong" behavior after the fact. Writing acceptance criteria *before* development starts is
+what makes this a shift-left activity rather than a documentation exercise.
+
+## Definition of Ready and Definition of Done
+
+Two team-level agreements that function as quality gates:
+
+**Definition of Ready (DoR)** — the checklist a ticket must satisfy before a team pulls it
+into active work. Typically includes: acceptance criteria are written, dependencies are
+identified, the ticket is estimated, designs (if needed) are attached. A ticket that isn't
+ready gets refined further, not started — this prevents the common failure mode of starting
+work on something nobody has actually thought through yet.
+
+**Definition of Done (DoD)** — the checklist a piece of work must satisfy before it's
+considered complete. Typically includes: code is reviewed and merged, tests are written and
+passing, acceptance criteria are verified, documentation is updated. A shared DoD is what
+stops "done" from meaning something different to the developer, the tester, and the product
+owner.
+
+<Callout type="best-practice">
+  Both DoR and DoD should be short, team-agreed, and visible (pinned in the team's ticketing
+  tool or wiki) — not tribal knowledge in one person's head. If "done" is contested at demo
+  time, that's a sign the DoD either doesn't exist or isn't actually being enforced.
+</Callout>
+
+## Common mistakes
+
+- **Writing acceptance criteria after the code is written.** At that point they're a
+  checklist for what was built, not a specification for what should be built — they can no
+  longer catch a misunderstanding before it's implemented.
+- **Vague criteria that restate the ticket title.** "Given a user, when they log in, then it
+  works" is not testable — it doesn't say what "works" means.
+- **A DoD that's aspirational but never enforced.** If "tests are written and passing" is on
+  the DoD but work regularly ships without it, the DoD is decorative, not a gate.
+
+## Key takeaways
+
+- Reading requirements critically — probing for unhappy paths, boundaries, and
+  contradictions — is some of the highest-leverage testing work, and it happens before any
+  code exists.
+- Good acceptance criteria are specific, testable, and independent; Given/When/Then is a
+  reliable format for writing them.
+- DoR and DoD are quality gates the whole team agrees to and enforces — not documentation
+  that exists but doesn't actually block anything.
