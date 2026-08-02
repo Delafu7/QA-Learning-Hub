@@ -1,8 +1,107 @@
 ---
 title: "HTTP Fundamentals"
 sidebar_position: 2
+description: Methods, status codes, headers, and idempotency — the vocabulary every API test relies on.
 ---
 
 # HTTP Fundamentals
 
-_Content coming soon._
+<LevelBadge level="beginner" /> <TimeEstimate minutes={20} />
+
+## Why this matters in real QA work
+
+You can't write a meaningful assertion about an API response without knowing what the
+response is actually claiming. A test that only checks "the request didn't throw" misses
+whether the API returned the *correct* status code for the situation — and status codes are
+often where the real bug is (a validation failure that incorrectly returns 200, a not-found
+that returns 500 instead of 404).
+
+## Methods and what they mean
+
+| Method | Purpose | Typical body |
+|---|---|---|
+| `GET` | Retrieve a resource | None |
+| `POST` | Create a resource, or trigger an action | Yes |
+| `PUT` | Replace a resource entirely | Yes (the full resource) |
+| `PATCH` | Partially update a resource | Yes (just the changed fields) |
+| `DELETE` | Remove a resource | Usually none |
+
+A common, testable bug: an API that accepts `PUT` with a partial body and silently drops
+fields that weren't included, when the actual intent was `PATCH` semantics. Testing what
+happens when you `PUT` a partial object is a real, worthwhile negative test — see [Negative
+Testing](/api-testing/negative-testing).
+
+## Idempotency
+
+An operation is **idempotent** if performing it multiple times produces the same result as
+performing it once. This matters for API tests because it tells you what's safe to retry and
+what a correctly-implemented API *should* do on a repeated call:
+
+- `GET`, `PUT`, `DELETE` — should be idempotent. Deleting an already-deleted resource should
+  behave consistently (commonly a 404 on the second call, not an error that suggests
+  something went wrong), and `PUT`-ing the same full resource twice should leave it in the
+  same state both times.
+- `POST` — generally **not** idempotent by design; each call is expected to create a new
+  resource (or trigger the action again).
+- `PATCH` — depends on the specific change; setting a field to a fixed value is idempotent,
+  incrementing a counter is not.
+
+A test worth writing: call an endpoint that's supposed to be idempotent twice in a row and
+confirm the second call doesn't produce a different (or erroring) result than the first —
+this genuinely happens as a real bug when caching, side effects, or triggers are implemented
+carelessly.
+
+## Status codes, by category
+
+| Range | Category | Common examples |
+|---|---|---|
+| 2xx | Success | `200 OK`, `201 Created`, `204 No Content` |
+| 3xx | Redirection | `301 Moved Permanently`, `304 Not Modified` |
+| 4xx | Client error — the request itself was wrong | `400 Bad Request`, `401 Unauthorized`, `403 Forbidden`, `404 Not Found`, `422 Unprocessable Entity` |
+| 5xx | Server error — the server failed to handle a valid request | `500 Internal Server Error`, `503 Service Unavailable` |
+
+The 4xx vs. 5xx distinction is worth testing deliberately: a malformed request should
+produce a 4xx (the client's fault, and the client can fix it by sending a correct request); a
+5xx means the server broke on a request that was actually fine, which is a bug regardless of
+what was sent. An API returning `500` for bad user input, or `200` for a request that
+actually failed, are both real defects worth a dedicated test.
+
+**401 vs. 403**, commonly confused: `401 Unauthorized` means "you haven't proven who you
+are" (missing or invalid credentials) — `403 Forbidden` means "I know who you are, and
+you're not allowed to do this." A test hitting a protected endpoint with no token should
+expect `401`; a test hitting an endpoint the authenticated user genuinely lacks permission
+for should expect `403` — verifying an API returns the right one of these two is a real,
+specific check, not a detail to gloss over.
+
+## Headers worth checking
+
+- `Content-Type` — confirms the response body is actually what you're about to parse it as
+  (`application/json`, not an HTML error page from a proxy or load balancer that intercepted
+  the request before it reached the actual application).
+- `Cache-Control` — relevant for endpoints where you need to confirm sensitive data isn't
+  being cached somewhere it shouldn't be.
+- Custom rate-limit headers (commonly `X-RateLimit-Remaining` or similar) — worth asserting
+  on if your API exposes them, since rate limiting is a real behavior worth testing
+  deliberately (see [negative testing](/api-testing/negative-testing)).
+
+## Common mistakes
+
+- **Only checking `response.ok()` and never the specific status code.** `ok()` is true for
+  any 2xx — it can't distinguish `200` from `201`, which matters when an API contract
+  specifically promises one or the other (`201 Created` for a successful `POST`, commonly
+  with a `Location` header pointing to the new resource).
+- **Treating a 500 as "the test found a bug in my test," and retrying until it passes.** A
+  500 on a well-formed request is almost always a real application bug — investigate it, don't
+  paper over it.
+- **Not testing idempotency on operations that are supposed to have it.** This is an easy,
+  high-value negative test that's commonly skipped entirely.
+
+## Key takeaways
+
+- Status codes carry real, specific meaning — 4xx means the client's request was wrong, 5xx
+  means the server broke on something that should have worked; 401 means "prove who you
+  are," 403 means "I know who you are and the answer is no."
+- Idempotency (`GET`/`PUT`/`DELETE` should have it, `POST` generally shouldn't) is a concrete,
+  testable property, not just theory.
+- Checking `response.ok()` alone isn't enough when the contract specifically promises a
+  particular status code.

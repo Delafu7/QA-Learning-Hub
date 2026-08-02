@@ -1,8 +1,158 @@
 ---
 title: "Testing Auth Flows"
 sidebar_position: 5
+description: Testing login, protected endpoints, token expiry, and refresh — using a real, public login API.
 ---
 
 # Testing Auth Flows
 
-_Content coming soon._
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={25} />
+
+## Why this matters in real QA work
+
+Auth bugs are disproportionately severe — a broken login blocks every user, and a broken
+*authorization* check can expose data to people who shouldn't see it. Both deserve
+deliberate, explicit API-level tests, not just incidental coverage from testing login
+through the UI once. Examples here use
+[dummyjson.com](https://dummyjson.com/docs/auth) — a free, public API with a real
+login/refresh/protected-endpoint flow and no signup required.
+
+## Testing a login endpoint
+
+```ts
+test('login with valid credentials returns a token', async ({request}) => {
+  const response = await request.post('https://dummyjson.com/auth/login', {
+    data: {username: 'emilys', password: 'emilyspass'},
+  });
+
+  expect(response.status()).toBe(200);
+  const body = await response.json();
+  expect(body.accessToken).toBeDefined();
+  expect(body.refreshToken).toBeDefined();
+});
+
+test('login with an invalid password is rejected', async ({request}) => {
+  const response = await request.post('https://dummyjson.com/auth/login', {
+    data: {username: 'emilys', password: 'wrong-password'},
+  });
+
+  expect(response.status()).toBe(400);
+  const body = await response.json();
+  expect(body.message).toBe('Invalid credentials');
+});
+```
+
+Two tests, two different outcomes — the happy path (a valid login returns usable tokens) and
+an unhappy path (the API correctly rejects bad credentials with a specific status and
+message, not a vague 500 or a misleadingly successful response).
+
+## Testing a protected endpoint
+
+```ts
+test('an authenticated request can access a protected endpoint', async ({request}) => {
+  const login = await request.post('https://dummyjson.com/auth/login', {
+    data: {username: 'emilys', password: 'emilyspass'},
+  });
+  const {accessToken} = await login.json();
+
+  const response = await request.get('https://dummyjson.com/auth/me', {
+    headers: {Authorization: `Bearer ${accessToken}`},
+  });
+
+  expect(response.status()).toBe(200);
+  const user = await response.json();
+  expect(user.username).toBe('emilys');
+});
+
+test('an unauthenticated request to a protected endpoint is rejected', async ({request}) => {
+  const response = await request.get('https://dummyjson.com/auth/me');
+
+  expect(response.status()).toBe(401);
+});
+```
+
+Both tests matter, and the second one is easy to skip when you're focused on "does login
+work" rather than "is the thing login protects actually protected." An endpoint that
+silently allows unauthenticated access is a severe defect that a happy-path-only test suite
+will never catch.
+
+## Testing token refresh
+
+```ts
+test('a refresh token can be exchanged for a new access token', async ({request}) => {
+  const login = await request.post('https://dummyjson.com/auth/login', {
+    data: {username: 'emilys', password: 'emilyspass'},
+  });
+  const {refreshToken} = await login.json();
+
+  const refreshed = await request.post('https://dummyjson.com/auth/refresh', {
+    data: {refreshToken},
+  });
+
+  expect(refreshed.status()).toBe(200);
+  const body = await refreshed.json();
+  expect(body.accessToken).toBeDefined();
+});
+```
+
+If your real application's tokens expire, a test worth having (against a real backend, with
+control over token lifetimes in a test environment) is: use an expired access token against
+a protected endpoint and confirm it's rejected — expiry that doesn't actually get enforced is
+a genuine, serious security bug that's easy to miss if every test uses a freshly-issued
+token.
+
+## Building an authenticated request context once, reusing it across tests
+
+For a suite with many tests against protected endpoints, authenticate once and reuse the
+token, rather than logging in inside every single test — the same principle as [reusing
+authentication in the Playwright track](/playwright/level-2-structuring-a-suite/authentication),
+applied to pure API tests:
+
+```ts
+export const test = base.extend<{authenticatedRequest: APIRequestContext}>({
+  authenticatedRequest: async ({playwright}, use) => {
+    const loginContext = await playwright.request.newContext();
+    const login = await loginContext.post('https://dummyjson.com/auth/login', {
+      data: {username: 'emilys', password: 'emilyspass'},
+    });
+    const {accessToken} = await login.json();
+    await loginContext.dispose();
+
+    const authenticatedContext = await playwright.request.newContext({
+      baseURL: 'https://dummyjson.com',
+      extraHTTPHeaders: {Authorization: `Bearer ${accessToken}`},
+    });
+    await use(authenticatedContext);
+    await authenticatedContext.dispose();
+  },
+});
+```
+
+```ts
+test('fetching the current user works with the shared authenticated context', async ({authenticatedRequest}) => {
+  const response = await authenticatedRequest.get('/auth/me');
+  expect(response.status()).toBe(200);
+});
+```
+
+## Common mistakes
+
+- **Only testing that login succeeds, never that it correctly fails.** Both directions are
+  real, distinct behaviors that need their own tests.
+- **Never testing an endpoint's authorization boundary — only whether authentication
+  works.** A user being *logged in* and a user being *allowed to do this specific thing* are
+  different checks (401 vs. 403, from [HTTP
+  Fundamentals](/api-testing/http-fundamentals)) — both need coverage.
+- **Hardcoding a token captured once, rather than generating one per test run.** Tokens
+  expire — a hardcoded one will eventually make every test using it fail for a reason
+  unrelated to the code being tested.
+
+## Key takeaways
+
+- Test both directions of login (accepts valid credentials, rejects invalid ones) and both
+  directions of authorization (allows the right user, blocks everyone else) — each is a
+  distinct, real behavior.
+- Building a small authenticated-request fixture once and reusing it avoids repeating login
+  in every test, the same principle as `storageState` in the UI-testing world.
+- Never hardcode a captured token in a test — generate it fresh via the actual login flow
+  every run.

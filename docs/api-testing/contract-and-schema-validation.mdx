@@ -1,8 +1,116 @@
 ---
 title: "Contract vs. Schema Validation"
 sidebar_position: 3
+description: Verifying a response's shape (schema) vs. verifying two services agree on an interface (contract).
 ---
 
 # Contract vs. Schema Validation
 
-_Content coming soon._
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={20} />
+
+## Why this matters in real QA work
+
+"The API returned the right data" and "the API returned data shaped the way every consumer
+expects" are different claims, and testing only the first one misses an entire class of bug:
+a field silently renamed, a type quietly changed from string to number, a field that becomes
+`null` under a specific condition nobody accounted for. These bugs frequently don't break the
+service that changed — they break whoever's consuming it, sometimes without an error, just
+wrong behavior.
+
+## Schema validation: does this one response match a defined shape?
+
+A schema describes the expected structure of a response — field names, types, which fields
+are required — and schema validation checks a specific response against it, independent of
+any other service:
+
+```ts
+import {test, expect} from '@playwright/test';
+import {z} from 'zod';
+
+const PostSchema = z.object({
+  id: z.number(),
+  userId: z.number(),
+  title: z.string(),
+  body: z.string(),
+});
+
+test('GET /posts/1 returns the expected shape', async ({request}) => {
+  const response = await request.get('https://jsonplaceholder.typicode.com/posts/1');
+  expect(response.status()).toBe(200);
+
+  const result = PostSchema.safeParse(await response.json());
+  expect(result.success).toBe(true);
+});
+```
+
+This catches "the response has an extra field," "a field is missing," or "a field is the
+wrong type" — regardless of whether the actual *values* are correct. A response can pass
+schema validation and still be wrong (the wrong `title` for that post ID) — schema
+validation checks shape, not correctness of content, which is why you still need ordinary
+value assertions alongside it, not instead of it.
+
+<Callout type="tip">
+  [Zod](https://zod.dev) (shown above) is a popular choice in TypeScript projects because
+  the same schema doubles as a compile-time type. `ajv` (JSON Schema-based) is the more
+  traditional, language-agnostic option if your schemas are already written as JSON Schema
+  documents, e.g. shared with a backend team's own contract tests. Either is a reasonable
+  choice — what matters is validating structure explicitly rather than only checking a
+  handful of specific fields.
+</Callout>
+
+## Contract testing: do two independently-deployed services agree?
+
+Contract testing is a broader claim: not just "this response matches a schema," but "the
+provider service's actual behavior matches what a specific consumer expects from it,"
+verified independently on each side without needing both services running together. This
+matters most when two services are owned by different teams with independent release
+schedules — see the introduction in [Test Doubles and
+Environments](/automation-foundations/test-doubles-and-environments) for where this fits in
+the broader landscape of testing approaches.
+
+The general shape (tool-agnostic; [Pact](https://pact.io) is the most widely used
+implementation):
+
+1. The **consumer** writes a test describing what it expects from the provider (a "contract")
+   — e.g. "calling `GET /users/1` returns an object with an `id` and an `email`."
+2. That contract is published somewhere both sides can access (a broker, a shared repo).
+3. The **provider** runs the contract against its own real implementation in its own CI,
+   verifying it actually satisfies every consumer's recorded expectations — catching a
+   breaking change before it's deployed, without the consumer's test suite ever running
+   against a live provider.
+
+## When to use which
+
+| | Schema validation | Contract testing |
+|---|---|---|
+| Verifies | One response's shape | Agreement between a specific consumer and provider |
+| Scope | A single service, in isolation | Two independently-deployed services |
+| Setup cost | Low — a schema definition and an assertion | Higher — a broker/publishing workflow, buy-in from both teams |
+| Catches | Malformed/unexpected response shape | A breaking change to a shared interface before either side deploys it |
+
+Schema validation is worth adding to nearly every API test, in every project, more or less
+for free. Contract testing is worth the higher setup investment specifically when you have
+independently-deployed services with a real risk of drifting apart — a monolith or a single
+team's small side project rarely needs it.
+
+## Common mistakes
+
+- **Skipping schema validation because "we already check the specific fields we care
+  about."** Field-by-field assertions don't catch unexpected *additional* fields, or a field
+  changing type in a way that happens to still satisfy an equality check on a different
+  field.
+- **Reaching for full contract testing infrastructure when schema validation plus a handful
+  of well-placed integration tests would cover the actual risk.** Contract testing has real
+  ongoing maintenance cost (keeping the broker running, keeping contracts current); make sure
+  the cross-team drift risk justifies it.
+- **Treating schema validation as sufficient proof of correctness.** It proves shape, not
+  values — a response can be schema-valid and still contain the wrong data.
+
+## Key takeaways
+
+- Schema validation checks one response's structure against a defined shape — cheap, and
+  worth doing in nearly every API test.
+- Contract testing verifies two independently-deployed services actually agree on an
+  interface, each side testing independently against a shared, published contract.
+- Neither replaces ordinary value assertions — both check *shape/agreement*, not whether the
+  actual data returned is correct for the specific request made.

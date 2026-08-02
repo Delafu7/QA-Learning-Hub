@@ -1,7 +1,60 @@
 ---
 title: API Testing
+description: HTTP fundamentals, contract vs. schema validation, testing APIs with Playwright, auth flows, and negative testing.
 ---
 
 # API Testing
 
-_Content coming soon._
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={90} />
+
+**Learning objectives.** Reason correctly about HTTP status codes and methods, understand
+the difference between contract and schema validation, write API tests with Playwright's
+`request` fixture, test authentication flows including token expiry and refresh, and design
+negative tests that actually probe an API's error handling instead of only its happy path.
+
+**Prerequisites.** [Level 1 — Core Mechanics](/playwright/level-1-core-mechanics) (for
+familiarity with Playwright's `expect` and fixture model) and, ideally, [API Testing with the
+`request` Fixture](/playwright/level-3-advanced/api-testing-with-playwright), which covers
+the hybrid API+UI angle this track doesn't repeat.
+
+## Why this track exists
+
+APIs are often faster, more stable, and cheaper to test than the UI built on top of them —
+see the [test pyramid/trophy](/testing-fundamentals/test-pyramid-trophy-icecream) — and a
+huge share of real-world defects live at the API boundary: wrong status codes, inconsistent
+error shapes, missing validation, broken auth. This track treats API testing as its own
+discipline, distinct from using the `request` fixture as a UI-test setup shortcut (which is
+what the Playwright track's Level 3 page covers).
+
+Examples throughout use two small, stable, public APIs so every example is runnable:
+[jsonplaceholder.typicode.com](https://jsonplaceholder.typicode.com) for general CRUD and
+schema examples, and [dummyjson.com](https://dummyjson.com) for auth-flow examples, since it
+has a real login/refresh/protected-endpoint flow that issues actual JWTs with no signup or
+API key required.
+
+## What's in this track
+
+1. [HTTP fundamentals](/api-testing/http-fundamentals) — methods, status codes, headers,
+   idempotency.
+2. [Contract vs. schema validation](/api-testing/contract-and-schema-validation).
+3. [Testing APIs with Playwright](/api-testing/testing-apis-with-playwright).
+4. [Testing auth flows](/api-testing/auth-flows).
+5. [Negative testing](/api-testing/negative-testing).
+
+## Common mistakes
+
+- **Only testing the happy path.** APIs are consumed by other software, not a forgiving
+  human — malformed input, missing fields, and wrong types reach production APIs constantly
+  and need explicit, deliberate coverage (see [negative
+  testing](/api-testing/negative-testing)).
+- **Treating "the response came back" as passing.** A 200 with the wrong body, or a 500
+  masquerading as a 200 with an error message inside it, both need real assertions on
+  status *and* shape, not just "no exception was thrown."
+
+## Key takeaways
+
+- API tests are often faster and more stable than UI tests for the same underlying logic —
+  they belong lower in the [test pyramid](/testing-fundamentals/test-pyramid-trophy-icecream)
+  for exactly that reason.
+- This track is about testing APIs as a first-class target, not just using them to speed up
+  UI test setup.

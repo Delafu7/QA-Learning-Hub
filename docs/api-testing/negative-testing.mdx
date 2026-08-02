@@ -1,8 +1,121 @@
 ---
 title: "Negative Testing"
 sidebar_position: 6
+description: Designing tests that probe an API's error handling deliberately, not just its happy path.
 ---
 
 # Negative Testing
 
-_Content coming soon._
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={20} />
+
+## Why this matters in real QA work
+
+APIs are consumed by other software — a mobile app with a bug, a third-party integration, a
+malicious actor — none of which reliably send well-formed requests. An API that only behaves
+correctly when given exactly the input a human tester happened to try is an API with an
+untested (and often broken) error-handling surface, which is precisely where real production
+incidents come from. Negative testing means deliberately, systematically sending the wrong
+thing and verifying the API fails *correctly* — a real skill, not just "also try some bad
+data."
+
+## Categories of negative test, systematically
+
+This is [error guessing](/testing-fundamentals/test-design-techniques/error-guessing-exploratory-charters)
+and [equivalence
+partitioning](/testing-fundamentals/test-design-techniques/equivalence-partitioning) applied
+specifically to API inputs:
+
+- **Missing required fields**
+- **Wrong types** (a string where a number is expected, an object where an array is expected)
+- **Boundary violations** (see [boundary value
+  analysis](/testing-fundamentals/test-design-techniques/boundary-value-analysis)) — a string
+  field's max length exceeded by one character, a negative number where only positive is valid
+- **Malformed structure** (invalid JSON entirely, an unexpected nesting shape)
+- **Invalid references** (an ID that doesn't exist, a foreign key pointing at nothing)
+- **Authorization violations** (a valid, authenticated user trying to access or modify a
+  resource they don't own — see [Testing Auth Flows](/api-testing/auth-flows))
+- **Injection attempts** — SQL, script tags, command injection patterns in text fields, to
+  confirm input is properly sanitized/escaped rather than executed or reflected unsafely
+
+## Worked examples against a real API
+
+```ts
+test('creating a post with a missing required field is rejected', async ({request}) => {
+  const response = await request.post('https://jsonplaceholder.typicode.com/posts', {
+    data: {body: 'Missing a title'}, // title omitted
+  });
+  // Note: jsonplaceholder is a fake API that accepts anything and always
+  // returns 201 — against a real backend with actual validation, this
+  // should return 400 with a message identifying the missing field.
+  expect(response.status()).toBe(201);
+});
+
+test('fetching a non-existent resource returns 404, not 200 with empty data', async ({request}) => {
+  const response = await request.get('https://jsonplaceholder.typicode.com/posts/999999');
+  expect(response.status()).toBe(404);
+});
+
+test('an invalid ID format is rejected, not silently coerced', async ({request}) => {
+  const response = await request.get('https://jsonplaceholder.typicode.com/posts/not-a-number');
+  // A real, well-validated API should reject this with 400; verify what
+  // actually happens rather than assuming — this is itself a useful test
+  // to run against any real backend you're responsible for.
+  expect([400, 404]).toContain(response.status());
+});
+```
+
+<Callout type="qa-insight">
+  jsonplaceholder.typicode.com is intentionally permissive (it's a fake API meant for
+  practicing request/response shapes, not for practicing validation logic) — the first test
+  above documents that limitation rather than pretending otherwise. Against any real backend
+  you're responsible for testing, replace that assertion with the actual expected
+  `400`-with-a-specific-message behavior, and treat "the API accepted invalid input" as the
+  defect it is.
+</Callout>
+
+## Asserting on the error response shape, not just the status code
+
+A good API returns a consistent, useful error shape — testing that shape is part of negative
+testing, not an afterthought:
+
+```ts
+test('a validation error includes a machine-readable field identifier', async ({request}) => {
+  const response = await request.post('/api/orders', {
+    data: {quantity: -1}, // invalid: negative quantity
+  });
+
+  expect(response.status()).toBe(400);
+  const body = await response.json();
+  expect(body).toMatchObject({
+    error: expect.any(String),
+    field: 'quantity', // lets a consumer highlight the specific offending field
+  });
+});
+```
+
+An API that returns `400` with only a generic `"Bad Request"` message forces every consumer
+to guess what was actually wrong — testing that error responses are specific and consistent
+is a real, valuable check, not a nice-to-have.
+
+## Common mistakes
+
+- **Treating negative testing as a small, optional addendum to happy-path testing.** For any
+  API with real users or real security exposure, the unhappy paths deserve testing effort
+  proportional to their actual risk — often comparable to, not a fraction of, the happy path.
+- **Only testing negative cases the developer already thought to handle.** The value of
+  systematic negative testing (the category list above) is finding gaps *nobody* anticipated
+  — sending literally every combination of missing/wrong-typed/boundary-violating input the
+  categories suggest, not just the ones that occurred to you first.
+- **Asserting only on status code and ignoring the error response body.** A consistent,
+  specific error shape is part of the API's actual contract with its consumers.
+
+## Key takeaways
+
+- Negative testing means systematically probing missing fields, wrong types, boundary
+  violations, invalid references, authorization gaps, and injection attempts — not just
+  "trying some bad data."
+- A well-designed API returns a specific, consistent error shape on failure — test that
+  shape, not just the status code.
+- Public demo APIs like jsonplaceholder are often deliberately permissive for teaching
+  purposes — be explicit in your tests about that limitation, and hold real backends you own
+  to the actual standard.

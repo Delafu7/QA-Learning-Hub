@@ -1,8 +1,153 @@
 ---
 title: "Testing APIs with Playwright"
 sidebar_position: 4
+description: Structuring a pure API test suite — no browser required — with the request fixture and standalone request contexts.
 ---
 
 # Testing APIs with Playwright
 
-_Content coming soon._
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={25} />
+
+## Why this matters in real QA work
+
+[Level 3 of the Playwright track](/playwright/level-3-advanced/api-testing-with-playwright)
+covers using the `request` fixture *inside* browser tests, mainly for fast setup. This page
+is about the other use case: a **pure API test suite**, with no browser involved at all —
+faster to run, cheaper in CI (no browser binaries needed for this project), and a natural fit
+for testing a backend independent of any UI built on top of it.
+
+## A dedicated API test project
+
+Since pure API tests don't need a browser, give them their own Playwright project without a
+`browserName`, so CI doesn't spend time launching Chromium/Firefox/WebKit for tests that
+never touch one:
+
+```ts
+// playwright.config.ts
+export default defineConfig({
+  projects: [
+    {
+      name: 'api',
+      testDir: './tests/api',
+      use: {baseURL: 'https://jsonplaceholder.typicode.com'},
+    },
+    {name: 'chromium', testDir: './tests/e2e', use: {...devices['Desktop Chrome']}},
+  ],
+});
+```
+
+```ts
+// tests/api/posts.spec.ts
+import {test, expect} from '@playwright/test';
+
+test('GET /posts returns a list of posts', async ({request}) => {
+  const response = await request.get('/posts');
+  expect(response.status()).toBe(200);
+
+  const posts = await response.json();
+  expect(Array.isArray(posts)).toBe(true);
+  expect(posts.length).toBeGreaterThan(0);
+});
+```
+
+Because this project's `baseURL` points straight at the API, `request.get('/posts')` needs
+no browser context at all — genuinely fast, and it can run in CI without ever installing a
+browser for this specific project.
+
+## Chaining requests within a test
+
+Many real API tests need to create something, then verify it, then clean it up — three
+requests in sequence within one test:
+
+```ts
+test('creating a post returns the expected shape', async ({request}) => {
+  const createResponse = await request.post('/posts', {
+    data: {title: 'A new post', body: 'Some content', userId: 1},
+  });
+  expect(createResponse.status()).toBe(201);
+
+  const created = await createResponse.json();
+  expect(created).toMatchObject({title: 'A new post', body: 'Some content', userId: 1});
+  expect(created.id).toBeDefined();
+});
+```
+
+<Callout type="tip">
+  jsonplaceholder.typicode.com is a fake REST API — write operations return a realistic
+  response (a `201` with an assigned `id`) but don't actually persist anything server-side.
+  That's fine for practicing request/response shape assertions, but it means you can't
+  chain a create → fetch-by-id → verify sequence against it and expect the created data to
+  actually be there on the follow-up `GET`. Against a real backend with real persistence,
+  that full chain (create, then fetch, then assert, then delete) is exactly the pattern
+  you'd use.
+</Callout>
+
+## A standalone request context (outside the test fixture)
+
+For setup/teardown scripts, or API calls needed before any test framework fixture is
+available (a `globalSetup` file, for instance), create a request context directly:
+
+```ts
+// global-setup.ts
+import {request} from '@playwright/test';
+
+export default async function globalSetup() {
+  const context = await request.newContext({baseURL: 'https://jsonplaceholder.typicode.com'});
+  const response = await context.get('/users/1');
+  console.log('Confirmed test API is reachable:', response.status());
+  await context.dispose();
+}
+```
+
+`context.dispose()` matters here — unlike the `request` fixture (which Playwright Test
+disposes of automatically), a manually-created context needs explicit cleanup.
+
+## Reusable request helpers
+
+For a growing API test suite, extract common request patterns into small, focused helper
+functions — the API-testing equivalent of [page
+objects](/automation-foundations/design-patterns):
+
+```ts
+// helpers/postsApi.ts
+import type {APIRequestContext} from '@playwright/test';
+
+export async function createPost(request: APIRequestContext, overrides = {}) {
+  const response = await request.post('/posts', {
+    data: {title: 'Default title', body: 'Default body', userId: 1, ...overrides},
+  });
+  return response.json();
+}
+```
+
+```ts
+test('a post created with a custom title has that title', async ({request}) => {
+  const post = await createPost(request, {title: 'Custom title'});
+  expect(post.title).toBe('Custom title');
+});
+```
+
+This is the same factory pattern from [Test Automation
+Foundations](/automation-foundations/design-patterns) applied to API test data — each test
+states only what's different from the default, keeping intent clear.
+
+## Common mistakes
+
+- **Running pure API tests inside a browser project "because that's where the other tests
+  are."** It works, but wastes a browser launch on tests that never need one — a dedicated,
+  browser-less project is faster and clearer about what's actually being tested.
+- **Forgetting `context.dispose()` on manually-created request contexts.** Contexts created
+  outside the `request` fixture aren't cleaned up automatically.
+- **Writing every request inline with no helpers, across a large API suite.** The same
+  DRY-vs-readability judgment from [Maintainability and PR
+  Review](/playwright/level-4-professional-practice/maintainability-and-pr-review) applies —
+  extract genuinely repeated request patterns, keep test-specific bodies inline.
+
+## Key takeaways
+
+- Pure API tests don't need a browser — a dedicated Playwright project without a
+  `browserName` runs them faster and keeps CI browser-installation costs down.
+- `request.newContext()` creates a standalone request context for use outside test fixtures
+  (setup scripts, `globalSetup`) — remember to `dispose()` it manually.
+- Extract request helpers the same way you'd extract page objects — for genuinely repeated
+  patterns, not every single request.
