@@ -1,0 +1,96 @@
+---
+title: Local environment setup
+sidebar_position: 5
+description: Node.js, git, and editor setup needed before the hands-on tracks and milestones.
+---
+
+# Local environment setup
+
+<LevelBadge level="beginner" /> <TimeEstimate minutes={15} />
+
+Every milestone from M04 onward assumes a working Node.js and git setup. Get this done once,
+now, instead of mid-milestone.
+
+## Node.js 20 LTS
+
+Playwright and the milestone exercises target Node.js 20 (the current LTS at the time of
+writing). Using a version manager instead of a system-wide install lets you switch Node
+versions per project without conflicts.
+
+<Tabs groupId="os">
+<TabItem value="macos-linux" label="macOS / Linux (nvm)">
+
+```bash
+curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.1/install.sh | bash
+# restart your terminal, then:
+nvm install 20
+nvm use 20
+node --version   # should print v20.x.x
+```
+
+</TabItem>
+<TabItem value="windows" label="Windows (nvm-windows)">
+
+Install [nvm-windows](https://github.com/coreybutler/nvm-windows), then:
+
+```powershell
+nvm install 20
+nvm use 20
+node --version
+```
+
+</TabItem>
+</Tabs>
+
+<Callout type="pitfall">
+  If `node --version` prints something you didn't expect, check for a system-installed
+  Node.js competing with your version manager (`which -a node` on macOS/Linux). Version
+  managers only win if they're earlier in your `PATH`.
+</Callout>
+
+## git
+
+You'll need git to clone starter repos for milestones and, if you're contributing back to
+this site, to open pull requests.
+
+```bash
+git --version   # 2.30+ is fine
+git config --global user.name "Your Name"
+git config --global user.email "you@example.com"
+```
+
+## An editor
+
+Any editor works, but [Visual Studio Code](https://code.visualstudio.com/) has the best
+Playwright support: inline test running, the [Playwright Test for VS Code
+extension](https://marketplace.visualstudio.com/items?itemName=ms-playwright.playwright)
+adds a Test Explorer, one-click trace viewing, and locator picking. We cover installing that
+extension in [Playwright Level 0](/playwright/level-0-orientation), not here — no need to
+install it before you're using it.
+
+## A scratch directory
+
+Milestones ask you to scaffold small, throwaway projects. Keep them somewhere predictable:
+
+```bash
+mkdir -p ~/qa-hub-milestones
+cd ~/qa-hub-milestones
+```
+
+Each milestone's task list will tell you when to run `npm init playwright@latest` inside a
+fresh subfolder here.
+
+## Common mistakes
+
+- **Installing Node globally via your OS package manager, then fighting version mismatches
+  later.** Use a version manager from the start; it costs five minutes now and saves hours
+  later when a milestone needs a specific Node version.
+- **Skipping `git config`.** Playwright's `init` command and some milestone steps assume git
+  is usable; an unconfigured identity causes confusing commit failures later.
+
+## Key takeaways
+
+- Node.js 20 LTS via a version manager (`nvm` or `nvm-windows`), plus git, is all you need
+  to start.
+- VS Code is recommended but not required; its main advantage (the Playwright extension) is
+  covered when you actually need it, in Playwright Level 0.

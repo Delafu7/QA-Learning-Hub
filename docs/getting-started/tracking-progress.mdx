@@ -1,0 +1,48 @@
+---
+title: Tracking your progress
+sidebar_position: 4
+description: How milestone completion and checklists are saved, and what that does and doesn't cover.
+---
+
+# Tracking your progress
+
+<LevelBadge level="beginner" /> <TimeEstimate minutes={5} />
+
+## How it works
+
+The [milestones index](/milestones) shows a progress bar and a "Complete" checkbox on every
+milestone card. Checking it saves your progress in your browser's `localStorage` — there's
+no account, no server, and nothing leaves your device.
+
+<Callout type="tip">
+  Because it's local storage, progress is per browser and per device. If you switch from
+  your laptop to a work desktop, you'll start that milestone list fresh there. That's a
+  deliberate trade-off: no sign-up, no tracking, no dependency on this site staying online
+  to keep your data.
+</Callout>
+
+Concept pages also use checklists (for example, a "before you open this PR" review
+checklist) — those persist the same way, keyed to that specific checklist.
+
+## What it doesn't do
+
+- It doesn't verify your work. Checking a milestone complete is on the honor system; the
+  actual verification is the milestone's **acceptance criteria**, which you check yourself
+  against what you built.
+- It doesn't sync across devices or browsers.
+- It doesn't survive clearing your browser's site data.
+
+## Common mistakes
+
+- **Checking a milestone complete after reading the solution instead of attempting it.**
+  The checkbox is a personal record, not a badge — the only person it's for is you, so
+  there's no upside to gaming it.
+- **Clearing browser data and being surprised progress is gone.** If you want a durable
+  record, keep your own notes or a fork of the milestone repos you build during the
+  exercises.
+
+## Key takeaways
+
+- Progress is stored locally via `localStorage`, with no account and no server round-trip.
+- Treat the checkboxes as a personal tracker, not a certification — the acceptance criteria
+  on each milestone are the actual bar.

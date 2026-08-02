@@ -1,5 +1,7 @@
 import React from 'react';
 import MDXComponents from '@theme-original/MDXComponents';
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
 import Callout from '@site/src/components/Callout';
 import Quiz from '@site/src/components/Quiz';
 import Checklist from '@site/src/components/Checklist';
@@ -12,6 +14,8 @@ import ProgressTracker from '@site/src/components/ProgressTracker';
 
 export default {
   ...MDXComponents,
+  Tabs,
+  TabItem,
   Callout,
   Quiz,
   Checklist,
