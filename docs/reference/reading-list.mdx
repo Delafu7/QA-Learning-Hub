@@ -1,8 +1,77 @@
 ---
 title: "Curated Reading List"
 sidebar_position: 4
+description: Books, official docs, and articles worth your time beyond this site.
 ---
 
 # Curated Reading List
 
-_Content coming soon._
+<LevelBadge level="beginner" /> <TimeEstimate minutes={10} />
+
+This site aims to be a solid, practical foundation — not the last word. These are resources
+that go deeper on specific topics, from sources with a genuine track record in the field.
+
+## Books
+
+- **_Agile Testing: A Practical Guide for Testers and Agile Teams_** and **_More Agile
+  Testing_**, by Lisa Crispin and Janet Gregory. The standard references on how testing fits
+  into agile teams — directly relevant to the [QA Process &
+  Craft](/qa-process) track's collaboration content.
+- **_Explore It!_**, by Elisabeth Hendrickson. The best single book on exploratory testing —
+  charters, note-taking, and turning tester intuition into a repeatable practice, covered at
+  a high level in [Error Guessing and Exploratory
+  Charters](/testing-fundamentals/test-design-techniques/error-guessing-exploratory-charters).
+- **_Lessons Learned in Software Testing_**, by Cem Kaner, James Bach, and Bret Pettichord. A
+  dense, opinionated collection of testing lessons — older but still widely referenced in
+  the context-driven testing community.
+- **_A Practitioner's Guide to Software Test Design_**, by Lee Copeland. A thorough,
+  practical treatment of the test design techniques covered in [Testing
+  Fundamentals](/testing-fundamentals/test-design-techniques) — worth it if you want more
+  worked examples than one page each can hold.
+- **_xUnit Test Patterns_**, by Gerard Meszaros. The original, deep treatment of test
+  doubles (mocks, stubs, fakes) referenced throughout [Test Doubles and
+  Environments](/automation-foundations/test-doubles-and-environments) — dense, but the
+  canonical source.
+- **_Continuous Delivery_**, by Jez Humble and David Farley. Not testing-specific, but the
+  foundational text on the CI/CD practices [Automation in
+  CI](/automation-foundations/automation-in-ci) builds on.
+
+## Official documentation
+
+- **[playwright.dev](https://playwright.dev)** — the primary source of truth for Playwright.
+  This site teaches concepts and judgment; when you need the exact current API for something
+  not covered here, this is where to go.
+- **[axe-core](https://github.com/dequelabs/axe-core)** — the accessibility rules engine
+  behind `@axe-core/playwright`, useful if you want to understand exactly what a specific
+  rule checks.
+- **[ISTQB Foundation Level syllabus](https://www.istqb.org/)** — the source this site's
+  glossary and fundamentals track are loosely aligned with, if you want the formal,
+  certification-oriented version.
+
+## Articles and talks
+
+- **["TestPyramid"](https://martinfowler.com/bliki/TestPyramid.html)**, Martin Fowler — the
+  original articulation of the pyramid shape covered in [Pyramid, Trophy, and Ice-Cream
+  Cone](/testing-fundamentals/test-pyramid-trophy-icecream).
+- **["Mocks Aren't Stubs"](https://martinfowler.com/articles/mocksArentStubs.html)**, Martin
+  Fowler — a deeper dive into the distinctions covered in [Test Doubles and
+  Environments](/automation-foundations/test-doubles-and-environments).
+- **["Write tests. Not too many. Mostly integration."](https://kentcdodds.com/blog/write-tests)**,
+  Kent C. Dodds — the article behind the testing trophy shape, also covered in [Pyramid,
+  Trophy, and Ice-Cream Cone](/testing-fundamentals/test-pyramid-trophy-icecream).
+- **[Ministry of Testing](https://www.ministryoftesting.com/)** — a large, active community
+  with articles, talks (many free), and discussion specifically for software testers.
+- **[The Google Testing Blog](https://testing.googleblog.com/)** — engineering-team
+  perspectives on testing at scale, useful once you're operating a suite past the size any
+  one person can hold in their head (see [Suite
+  Performance](/playwright/level-4-professional-practice/suite-performance) and
+  [Maintainability and PR Review](/playwright/level-4-professional-practice/maintainability-and-pr-review)).
+
+## Common mistakes
+
+- **Reading broadly before applying anything.** Pick one resource relevant to whatever
+  you're actually working on right now, rather than trying to consume this whole list before
+  writing another test.
+- **Treating older, foundational texts as outdated.** Books like Meszaros' predate a lot of
+  modern tooling but the underlying concepts (what a mock actually is, why isolation
+  matters) haven't changed — the tools implementing them have.

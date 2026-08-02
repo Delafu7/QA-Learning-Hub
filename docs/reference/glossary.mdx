@@ -1,8 +1,253 @@
 ---
 title: "Glossary"
 sidebar_position: 2
+description: ISTQB-aligned QA and testing terminology, defined plainly.
 ---
 
 # Glossary
 
-_Content coming soon._
+<LevelBadge level="beginner" /> <TimeEstimate minutes={15} />
+
+Definitions here are aligned with widely-used ISTQB terminology but paraphrased in plain
+language, not quoted verbatim. Where a term is industry-standard in English even outside
+English-speaking teams (like *flaky*, *fixture*, or *locator*), it's kept in English with a
+short explanation, matching how it's actually used in international teams.
+
+## A
+
+**Acceptance criteria** — the specific, testable conditions a piece of work must meet to be
+considered done. See [Requirements, Acceptance Criteria &
+DoR/DoD](/qa-process/requirements-acceptance-criteria).
+
+**Acceptance testing** — verifying the system meets agreed business/user requirements,
+often the final test level before release. See [Test Levels](/testing-fundamentals/test-levels).
+
+**Actionability** — the set of conditions (attached, visible, stable, unobscured, enabled)
+Playwright waits for before performing an action on an element. See [Auto-Waiting and
+Actionability](/playwright/level-1-core-mechanics/auto-waiting-and-actionability).
+
+## B
+
+**Black-box testing** — designing tests from requirements/specifications only, with no
+knowledge of internal implementation. See [Black Box, White Box, Grey
+Box](/testing-fundamentals/black-white-grey-box).
+
+**Boundary value analysis** — testing at, just inside, and just outside the edges of a valid
+range, since defects cluster at boundaries. See [Boundary Value
+Analysis](/testing-fundamentals/test-design-techniques/boundary-value-analysis).
+
+## C
+
+**Component testing** — testing a single UI component in isolation, with a real renderer but
+mocked dependencies — one rung above unit testing, below full system testing. See [Test
+Levels](/testing-fundamentals/test-levels).
+
+**Contract testing** — verifying a consumer's expectations of a provider service match what
+the provider actually returns, without both services running together. See [Contract vs.
+Schema Validation](/api-testing/contract-and-schema-validation).
+
+**Coverage** — the proportion of code (or requirements) exercised by a test suite. A useful
+floor, not a proof of quality. See [Metrics That Help and Metrics That
+Mislead](/qa-process/metrics).
+
+## D
+
+**Decision table** — a technique that enumerates every combination of a set of conditions
+and their expected outcomes, used for testing multi-condition business rules. See [Decision
+Tables](/testing-fundamentals/test-design-techniques/decision-tables).
+
+**Defect** (bug) — a flaw in a component or system that can cause it to fail to perform its
+required function.
+
+**Defect lifecycle** — the states a reported defect moves through, from New to Closed,
+including Triaged, In Progress, Resolved, and Verified. See [Bug
+Reporting](/qa-process/bug-reporting).
+
+**Definition of Done (DoD)** — a team-agreed checklist a piece of work must satisfy to be
+considered complete. See [Requirements, Acceptance Criteria &
+DoR/DoD](/qa-process/requirements-acceptance-criteria).
+
+**Definition of Ready (DoR)** — a team-agreed checklist a ticket must satisfy before work
+starts on it. See [Requirements, Acceptance Criteria &
+DoR/DoD](/qa-process/requirements-acceptance-criteria).
+
+## E
+
+**End-to-end (E2E) testing** — driving a real (or near-real) full stack through a complete
+user journey, usually via the UI. See [Test Levels](/testing-fundamentals/test-levels).
+
+**Equivalence partitioning** — grouping inputs into classes expected to behave identically,
+testing one representative per class. See [Equivalence
+Partitioning](/testing-fundamentals/test-design-techniques/equivalence-partitioning).
+
+**Error guessing** — using tester experience and intuition to deliberately try inputs likely
+to break the system. See [Error Guessing and Exploratory
+Charters](/testing-fundamentals/test-design-techniques/error-guessing-exploratory-charters).
+
+**Exploratory testing** — simultaneous test design, execution, and learning, guided by a
+charter rather than a pre-written script. See [Error Guessing and Exploratory
+Charters](/testing-fundamentals/test-design-techniques/error-guessing-exploratory-charters).
+
+## F
+
+**Fixture** — a reusable piece of setup and teardown, injected by name into a test. In
+Playwright specifically, fixtures form a dependency graph resolved automatically. See [Hooks
+and Fixtures](/playwright/level-2-structuring-a-suite/fixtures-and-hooks).
+
+**Flaky** (test) — a test that passes and fails intermittently with no change to the code
+under test. See [Determinism and Flakiness](/automation-foundations/determinism-and-flakiness).
+
+## G
+
+**Grey-box testing** — using partial knowledge of internals (a schema, an API contract) to
+design smarter black-box-style tests. See [Black Box, White Box, Grey
+Box](/testing-fundamentals/black-white-grey-box).
+
+## H
+
+**HAR** (HTTP Archive) — a file format recording a full set of network interactions, usable
+to replay realistic network traffic in tests. See [Network Interception and
+Mocking](/playwright/level-3-advanced/network-interception).
+
+## I
+
+**Idempotency** — a property where performing an operation multiple times produces the same
+result as performing it once. See [HTTP Fundamentals](/api-testing/http-fundamentals).
+
+**Integration testing** — testing that two or more real units cooperate correctly. See [Test
+Levels](/testing-fundamentals/test-levels).
+
+## L
+
+**Locator** — a Playwright object describing how to find one or more elements on the page,
+evaluated lazily each time it's used. See [Locators](/playwright/level-1-core-mechanics/locators).
+
+## M
+
+**Mock** — a test double that returns canned data and lets the test assert on how it was
+called (count, arguments). See [Test Doubles and
+Environments](/automation-foundations/test-doubles-and-environments).
+
+## N
+
+**Negative testing** — deliberately sending invalid, malformed, or unexpected input to verify
+a system fails correctly. See [Negative Testing](/api-testing/negative-testing).
+
+**Non-functional testing** — testing *how well* a system performs (performance, security,
+accessibility, usability, compatibility), as opposed to *whether* it performs its function.
+See [Test Types](/testing-fundamentals/test-types).
+
+## P
+
+**Page Object Model (POM)** — a design pattern that encapsulates a page's locators and
+interactions behind a class. See [Automation Design Patterns](/automation-foundations/design-patterns).
+
+**Pairwise testing** — a combinatorial technique that tests every *pair* of parameter values
+together, in a much smaller set than full combinatorial testing. See [Pairwise /
+Combinatorial Testing](/testing-fundamentals/test-design-techniques/pairwise-combinatorial).
+
+**Priority** — a scheduling decision about how soon a defect should be fixed, relative to
+other work. Distinct from severity. See [Bug Reporting](/qa-process/bug-reporting).
+
+## Q
+
+**Quality assurance (QA)** — process-level activities aimed at preventing defects (reviews,
+standards, Definition of Done). See [What Quality
+Means](/testing-fundamentals/quality-qa-qc-testing).
+
+**Quality control (QC)** — product-level verification activities that find defects already
+present in a built artifact. See [What Quality
+Means](/testing-fundamentals/quality-qa-qc-testing).
+
+**Quarantine** — explicitly marking a known-flaky test as excluded from the blocking test
+suite, with an owner and a deadline, rather than leaving it in place or silently deleting it.
+See [Determinism and Flakiness](/automation-foundations/determinism-and-flakiness).
+
+## R
+
+**Regression testing** — re-running tests after a change to confirm nothing that used to work
+broke. See [Test Types](/testing-fundamentals/test-types).
+
+**Risk-based testing** — prioritizing testing effort by likelihood × impact rather than
+uniformly or by habit. See [Risk-Based Testing](/testing-fundamentals/risk-based-testing).
+
+## S
+
+**Sanity testing** — a narrow, focused check that a specific fix works, without re-testing
+the whole surrounding area. See [Test Types](/testing-fundamentals/test-types).
+
+**Schema validation** — verifying a single response's structure (field names, types,
+required fields) against a defined shape. See [Contract vs. Schema
+Validation](/api-testing/contract-and-schema-validation).
+
+**Screenplay pattern** — a compositional alternative to POM, modeling tests around actors
+performing tasks using abilities. See [Automation Design
+Patterns](/automation-foundations/design-patterns).
+
+**Severity** — an objective measure of a defect's impact, independent of scheduling. See
+[Bug Reporting](/qa-process/bug-reporting).
+
+**Shift-left** — moving quality activities (reviews, static analysis, testing) earlier in
+the development timeline, since defects are cheaper to fix the earlier they're caught. See
+[What Quality Means](/testing-fundamentals/quality-qa-qc-testing).
+
+**Smoke testing** — a small, fast set of checks that a build isn't fundamentally broken,
+before investing more testing time in it. See [Test Types](/testing-fundamentals/test-types).
+
+**State transition testing** — testing valid and invalid transitions between an explicit set
+of states. See [State Transition
+Testing](/testing-fundamentals/test-design-techniques/state-transition).
+
+**Static testing** — finding defects by examining an artifact without executing it (reviews,
+linting, static analysis). See [Static Testing](/testing-fundamentals/static-testing).
+
+**StorageState** — a Playwright mechanism for saving and reusing a browser context's cookies
+and local storage, most commonly to skip logging in through the UI in every test. See
+[Authentication](/playwright/level-2-structuring-a-suite/authentication).
+
+**Stub** — a test double that returns canned data without the test asserting on how it was
+called. See [Test Doubles and Environments](/automation-foundations/test-doubles-and-environments).
+
+**System testing** — testing the whole application as a black box, typically via APIs rather
+than necessarily through the UI. See [Test Levels](/testing-fundamentals/test-levels).
+
+## T
+
+**Test case** — a specific, executable scenario with defined steps and an expected result,
+used to verify a piece of behavior. See [Writing Good Test Cases](/qa-process/writing-good-test-cases).
+
+**Test double** — any object standing in for a real dependency during a test (stub, mock, or
+fake). See [Test Doubles and Environments](/automation-foundations/test-doubles-and-environments).
+
+**Test plan** — a feature- or release-level document describing what will be tested, how,
+and by whom. See [Test Plans and Test Strategy](/qa-process/test-plan-strategy).
+
+**Test pyramid** — a suite shape favoring many fast unit tests, fewer integration tests, and
+few E2E tests. See [Pyramid, Trophy, and Ice-Cream
+Cone](/testing-fundamentals/test-pyramid-trophy-icecream).
+
+**Test strategy** — an organization- or product-level document describing the general
+approach to testing. See [Test Plans and Test Strategy](/qa-process/test-plan-strategy).
+
+**Testing trophy** — a suite shape variant favoring a wide integration layer and a thin
+static-analysis foundation, common for web application testing. See [Pyramid, Trophy, and
+Ice-Cream Cone](/testing-fundamentals/test-pyramid-trophy-icecream).
+
+**Three amigos** — a practice bringing together product, development, and testing
+perspectives before development starts on a piece of work. See [Collaboration, Agile
+Ceremonies, and the Three Amigos](/qa-process/collaboration-agile-three-amigos).
+
+**Trace** — a complete, saved recording of a Playwright test run (actions, DOM snapshots,
+network, console), viewable later independent of the environment it was captured in. See
+[Codegen, UI Mode, and the Trace Viewer](/playwright/level-0-orientation/codegen-ui-mode-trace-viewer).
+
+## U
+
+**Unit testing** — testing a single unit of code (function/class/module) in isolation, with
+dependencies replaced by test doubles. See [Test Levels](/testing-fundamentals/test-levels).
+
+## W
+
+**White-box testing** — using knowledge of internal code structure (branches, paths) to
+design tests. See [Black Box, White Box, Grey
+Box](/testing-fundamentals/black-white-grey-box).

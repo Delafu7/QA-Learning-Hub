@@ -1,8 +1,110 @@
 ---
 title: "QA Anti-Patterns Catalogue"
 sidebar_position: 5
+description: Process and strategy anti-patterns — distinct from the automation-code-level catalogue in the Playwright track.
 ---
 
 # QA Anti-Patterns Catalogue
 
-_Content coming soon._
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={20} />
+
+This catalogue covers **process and strategy** anti-patterns — how testing is organized and
+practiced on a team. For anti-patterns in automated test *code* specifically (sleeps, brittle
+selectors, over-abstraction), see the [Playwright anti-patterns
+catalogue](/playwright/level-4-professional-practice/anti-patterns-catalogue).
+
+## QA as a gatekeeper, not a collaborator
+
+Testing happens only at the very end, as a separate phase after development is "done," with
+QA as the last checkpoint before release. This maximizes the cost of every defect found (see
+[the cost of defects and shift-left](/testing-fundamentals/quality-qa-qc-testing)) and puts
+QA in an adversarial position relative to the rest of the team. **Fix:** involve testers in
+refinement and design, per the [three
+amigos](/qa-process/collaboration-agile-three-amigos) practice — quality becomes a
+whole-team responsibility, not a phase.
+
+## Testing in production only
+
+"We'll catch it if something breaks" as a de facto testing strategy, with no pre-release
+verification beyond a developer's own spot-check. This trades a controlled, repeatable
+process for whatever real users happen to notice and report — often the most severe bugs,
+discovered by the people you most wanted to protect from them. **Fix:** a [risk-based
+testing](/testing-fundamentals/risk-based-testing) approach that at least covers
+high-impact areas before release, even if resources don't allow exhaustive coverage.
+
+## No test strategy, only ad-hoc test plans
+
+Every feature gets tested according to whatever the assigned tester feels like that week,
+with no shared, durable approach to levels, types, or tooling across the team. This produces
+wildly inconsistent coverage and makes onboarding new testers much harder than it needs to
+be. **Fix:** a written [test strategy](/qa-process/test-plan-strategy), even a short one,
+that individual test plans can consistently build on.
+
+## The ice-cream cone
+
+Testing effort concentrated almost entirely in manual and E2E testing, with little to no
+unit or integration testing. Covered in depth, including its usual root cause (testing
+siloed to QA instead of shared with developers), in [Pyramid, Trophy, and Ice-Cream
+Cone](/testing-fundamentals/test-pyramid-trophy-icecream).
+
+## Stale regression suites (the pesticide paradox)
+
+A regression suite that hasn't been meaningfully revised in a long time, run repeatedly
+against a codebase that's changed substantially. It keeps passing, and everyone reads that
+as "still solid," when in reality it's only checking for a fixed, aging class of bug. See
+[the pesticide paradox](/testing-fundamentals/seven-principles). **Fix:** treat the suite as
+a living artifact — review and extend it as the product changes, not just run it.
+
+## Vague, low-effort bug reports
+
+"It's broken, please fix" reports that force the developer to do the tester's investigative
+work before they can even start fixing anything. Covered in depth, with a worked example, in
+[Bug Reporting](/qa-process/bug-reporting) and practiced hands-on in [Milestone
+M02](/milestones/m02-excellent-bug-report).
+
+## Coverage as a vanity metric
+
+Chasing a coverage percentage target as if it were the goal itself, rather than a signal
+pointing at genuinely untested code. Produces tests written to hit a number, not tests that
+verify meaningful behavior. See [Metrics That Help and Metrics That
+Mislead](/qa-process/metrics).
+
+## "We'll write tests later"
+
+Shipping a feature with the stated intention to add test coverage afterward, which in
+practice competes with the next feature for attention and reliably loses. **Fix:** make
+testing part of the [Definition of Done](/qa-process/requirements-acceptance-criteria) for
+the original ticket, not a separate, deprioritizable follow-up.
+
+## One person (or role) owns all quality
+
+A single QA lead (or a single QA team) is treated as personally responsible for the
+product's overall quality, with developers, product, and design treating their own
+contribution to defects as someone else's problem to catch. This is both an unfair burden and
+structurally guaranteed to produce gaps — no single role has visibility into everything.
+**Fix:** the [collaboration and three amigos](/qa-process/collaboration-agile-three-amigos)
+model, where quality is explicitly a shared responsibility across roles.
+
+## Ignoring flaky tests instead of fixing them
+
+A red CI run that "is probably just flaky" gets re-run until it's green, rather than
+investigated. Over time this trains the team to stop trusting CI signal at all — exactly
+when a real regression is most likely to slip through unnoticed. See [Determinism and
+Flakiness](/automation-foundations/determinism-and-flakiness) for the fix (diagnose,
+quarantine deliberately, or fix — never just ignore).
+
+## Common mistakes
+
+- **Assuming these patterns only apply to "immature" teams.** Well-established teams
+  accumulate these anti-patterns gradually, often as a side effect of growth or time
+  pressure — recognizing them is an ongoing practice, not a one-time maturity check.
+- **Fixing the symptom instead of the underlying incentive.** Most of these patterns persist
+  because of what a team actually rewards (shipping fast, closing tickets) rather than a
+  lack of awareness — a fix that doesn't address the incentive tends to regress.
+
+## Key takeaways
+
+- These are process-level anti-patterns; for automation-code-level ones, see the
+  [Playwright anti-patterns catalogue](/playwright/level-4-professional-practice/anti-patterns-catalogue).
+- Nearly all of them trace back to one root cause: testing treated as a separate, late-stage
+  phase owned by one role, instead of a shared, continuous practice.

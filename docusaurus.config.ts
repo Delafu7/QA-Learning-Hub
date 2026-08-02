@@ -95,8 +95,8 @@ const config: Config = {
           position: 'left',
         },
         {
-          to: '/reference',
-          label: 'Reference',
+          to: '/reference/glossary',
+          label: 'Glossary',
           position: 'left',
         },
         {
@@ -123,7 +123,11 @@ const config: Config = {
         },
         {
           title: 'Reference',
-          items: [{label: 'Glossary, cheat sheets & more', to: '/reference'}],
+          items: [
+            {label: 'Glossary', to: '/reference/glossary'},
+            {label: 'Cheat sheets', to: '/reference/cheat-sheets'},
+            {label: 'Anti-patterns catalogue', to: '/reference/anti-patterns-catalogue'},
+          ],
         },
         {
           title: 'Project',
