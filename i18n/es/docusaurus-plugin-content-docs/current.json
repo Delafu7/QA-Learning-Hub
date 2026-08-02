@@ -1,0 +1,62 @@
+{
+  "version.label": {
+    "message": "Next",
+    "description": "The label for version current"
+  },
+  "sidebar.learningSidebar.category.Getting Started": {
+    "message": "Primeros pasos",
+    "description": "The label for category 'Getting Started' in sidebar 'learningSidebar'"
+  },
+  "sidebar.learningSidebar.category.Testing Fundamentals": {
+    "message": "Fundamentos del testing",
+    "description": "The label for category 'Testing Fundamentals' in sidebar 'learningSidebar'"
+  },
+  "sidebar.learningSidebar.category.Test Design Techniques": {
+    "message": "Técnicas de diseño de pruebas",
+    "description": "The label for category 'Test Design Techniques' in sidebar 'learningSidebar'"
+  },
+  "sidebar.learningSidebar.category.QA Process & Craft": {
+    "message": "Proceso y oficio de QA",
+    "description": "The label for category 'QA Process & Craft' in sidebar 'learningSidebar'"
+  },
+  "sidebar.learningSidebar.category.Test Automation Foundations": {
+    "message": "Fundamentos de automatización de pruebas",
+    "description": "The label for category 'Test Automation Foundations' in sidebar 'learningSidebar'"
+  },
+  "sidebar.learningSidebar.category.Playwright: From Noob to Pro": {
+    "message": "Playwright: de principiante a profesional",
+    "description": "The label for category 'Playwright: From Noob to Pro' in sidebar 'learningSidebar'"
+  },
+  "sidebar.learningSidebar.category.Level 0 — Orientation": {
+    "message": "Nivel 0 — Orientación",
+    "description": "The label for category 'Level 0 — Orientation' in sidebar 'learningSidebar'"
+  },
+  "sidebar.learningSidebar.category.Level 1 — Core Mechanics": {
+    "message": "Nivel 1 — Mecánica esencial",
+    "description": "The label for category 'Level 1 — Core Mechanics' in sidebar 'learningSidebar'"
+  },
+  "sidebar.learningSidebar.category.Level 2 — Structuring a Real Suite": {
+    "message": "Nivel 2 — Estructurar una suite real",
+    "description": "The label for category 'Level 2 — Structuring a Real Suite' in sidebar 'learningSidebar'"
+  },
+  "sidebar.learningSidebar.category.Level 3 — Advanced": {
+    "message": "Nivel 3 — Avanzado",
+    "description": "The label for category 'Level 3 — Advanced' in sidebar 'learningSidebar'"
+  },
+  "sidebar.learningSidebar.category.Level 4 — Professional Practice": {
+    "message": "Nivel 4 — Práctica profesional",
+    "description": "The label for category 'Level 4 — Professional Practice' in sidebar 'learningSidebar'"
+  },
+  "sidebar.learningSidebar.category.API Testing": {
+    "message": "Testing de APIs",
+    "description": "The label for category 'API Testing' in sidebar 'learningSidebar'"
+  },
+  "sidebar.learningSidebar.category.Milestones & Challenges": {
+    "message": "Hitos y desafíos",
+    "description": "The label for category 'Milestones & Challenges' in sidebar 'learningSidebar'"
+  },
+  "sidebar.learningSidebar.category.Reference": {
+    "message": "Referencia",
+    "description": "The label for category 'Reference' in sidebar 'learningSidebar'"
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "title": {
+    "message": "QA Learning Hub",
+    "description": "The title in the navbar"
+  },
+  "logo.alt": {
+    "message": "Logo de QA Learning Hub",
+    "description": "The alt text of navbar logo"
+  },
+  "item.label.Learn": {
+    "message": "Aprender",
+    "description": "Navbar item with label Learn"
+  },
+  "item.label.Milestones": {
+    "message": "Hitos",
+    "description": "Navbar item with label Milestones"
+  },
+  "item.label.Glossary": {
+    "message": "Glosario",
+    "description": "Navbar item with label Glossary"
+  },
+  "item.label.GitHub": {
+    "message": "GitHub",
+    "description": "Navbar item with label GitHub"
+  }
+}

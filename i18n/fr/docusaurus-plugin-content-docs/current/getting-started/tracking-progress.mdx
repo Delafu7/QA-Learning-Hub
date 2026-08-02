@@ -1,0 +1,51 @@
+---
+title: Suivre votre progression
+description: Comment l'achèvement des jalons et les listes de vérification sont enregistrés, et ce que cela couvre ou non.
+---
+
+# Suivre votre progression
+
+<LevelBadge level="beginner" /> <TimeEstimate minutes={5} />
+
+## Comment ça marche
+
+L'[index des jalons](/milestones) affiche une barre de progression et une case
+« Terminé » sur chaque carte de jalon. La cocher enregistre votre progression dans le
+`localStorage` de votre navigateur — pas de compte, pas de serveur, et rien ne quitte votre
+appareil.
+
+<Callout type="tip">
+  Comme il s'agit de stockage local, la progression est propre à chaque navigateur et
+  appareil. Si vous passez de votre ordinateur portable à un poste de travail, vous
+  repartirez de zéro sur cette liste de jalons là-bas. C'est un compromis délibéré : pas
+  d'inscription, pas de suivi, pas de dépendance à la disponibilité de ce site pour
+  conserver vos données.
+</Callout>
+
+Les pages de concepts utilisent aussi des listes de vérification (par exemple, une liste de
+revue « avant d'ouvrir cette PR ») — elles persistent de la même manière, associées à cette
+liste spécifique.
+
+## Ce que ça ne fait pas
+
+- Ça ne vérifie pas votre travail. Cocher un jalon comme terminé repose sur l'honnêteté ; la
+  véritable vérification, ce sont les **critères d'acceptation** du jalon, que vous comparez
+  vous-même à ce que vous avez construit.
+- Ça ne se synchronise pas entre appareils ou navigateurs.
+- Ça ne survit pas à l'effacement des données du site dans votre navigateur.
+
+## Erreurs courantes
+
+- **Cocher un jalon comme terminé après avoir lu la solution au lieu de l'avoir tenté.** La
+  case est un registre personnel, pas un badge — il n'y a aucun intérêt à la truquer, car la
+  seule personne à qui elle s'adresse, c'est vous.
+- **Effacer les données du navigateur et être surpris que la progression ait disparu.** Si
+  vous voulez un registre durable, tenez vos propres notes ou un fork des dépôts de jalons
+  que vous construisez pendant les exercices.
+
+## Points clés
+
+- La progression est stockée localement via `localStorage`, sans compte et sans aller-retour
+  serveur.
+- Traitez les cases comme un suivi personnel, pas comme une certification — les critères
+  d'acceptation de chaque jalon sont la vraie référence.

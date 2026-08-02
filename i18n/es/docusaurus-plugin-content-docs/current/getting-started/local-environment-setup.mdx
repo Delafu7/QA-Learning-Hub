@@ -1,0 +1,100 @@
+---
+title: Configuración del entorno local
+description: Node.js, git y configuración de editor necesarios antes de las rutas prácticas y los hitos.
+---
+
+# Configuración del entorno local
+
+<LevelBadge level="beginner" /> <TimeEstimate minutes={15} />
+
+Todos los hitos desde el M04 en adelante asumen una configuración funcional de Node.js y
+git. Hazlo una vez, ahora, en vez de a mitad de un hito.
+
+## Node.js 20 LTS
+
+Playwright y los ejercicios de los hitos usan Node.js 20 (la LTS vigente al momento de
+escribir esto). Usar un gestor de versiones en vez de una instalación global del sistema te
+permite cambiar de versión de Node por proyecto sin conflictos.
+
+<Tabs groupId="os">
+<TabItem value="macos-linux" label="macOS / Linux (nvm)">
+
+```bash
+curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.1/install.sh | bash
+# reinicia tu terminal, luego:
+nvm install 20
+nvm use 20
+node --version   # debería mostrar v20.x.x
+```
+
+</TabItem>
+<TabItem value="windows" label="Windows (nvm-windows)">
+
+Instala [nvm-windows](https://github.com/coreybutler/nvm-windows), luego:
+
+```powershell
+nvm install 20
+nvm use 20
+node --version
+```
+
+</TabItem>
+</Tabs>
+
+<Callout type="pitfall">
+  Si `node --version` muestra algo distinto de lo esperado, revisa si hay un Node.js
+  instalado a nivel de sistema compitiendo con tu gestor de versiones (`which -a node` en
+  macOS/Linux). Los gestores de versiones solo ganan si aparecen antes en tu `PATH`.
+</Callout>
+
+## git
+
+Necesitarás git para clonar repositorios base de los hitos y, si vas a contribuir a este
+sitio, para abrir pull requests.
+
+```bash
+git --version   # 2.30+ está bien
+git config --global user.name "Tu Nombre"
+git config --global user.email "tu@ejemplo.com"
+```
+
+## Un editor
+
+Cualquier editor funciona, pero [Visual Studio Code](https://code.visualstudio.com/) tiene
+el mejor soporte para Playwright: ejecución de pruebas en línea, la [extensión Playwright
+Test para VS
+Code](https://marketplace.visualstudio.com/items?itemName=ms-playwright.playwright) añade un
+explorador de pruebas, visualización de trazas con un clic, y selección de localizadores.
+Cubrimos la instalación de esa extensión en el [Nivel 0 de
+Playwright](/playwright/level-0-orientation), no aquí — no hace falta instalarla antes de
+que la vayas a usar.
+
+## Un directorio de pruebas
+
+Los hitos te piden crear proyectos pequeños y desechables. Guárdalos en un lugar
+predecible:
+
+```bash
+mkdir -p ~/qa-hub-milestones
+cd ~/qa-hub-milestones
+```
+
+La lista de tareas de cada hito te dirá cuándo ejecutar `npm init playwright@latest` dentro
+de una subcarpeta nueva aquí.
+
+## Errores comunes
+
+- **Instalar Node globalmente con el gestor de paquetes de tu sistema operativo, y luego
+  lidiar con conflictos de versiones más adelante.** Usa un gestor de versiones desde el
+  principio; cuesta cinco minutos ahora y ahorra horas después cuando un hito necesite una
+  versión específica de Node.
+- **Saltarte `git config`.** El comando `init` de Playwright y algunos pasos de los hitos
+  asumen que git es utilizable; una identidad sin configurar causa fallos de commit
+  confusos más adelante.
+
+## Puntos clave
+
+- Node.js 20 LTS mediante un gestor de versiones (`nvm` o `nvm-windows`), más git, es todo
+  lo que necesitas para empezar.
+- VS Code es recomendado pero no obligatorio; su principal ventaja (la extensión de
+  Playwright) se cubre cuando realmente la necesitas, en el Nivel 0 de Playwright.

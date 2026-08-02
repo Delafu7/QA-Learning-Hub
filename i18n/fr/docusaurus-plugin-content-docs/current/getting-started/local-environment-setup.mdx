@@ -1,0 +1,101 @@
+---
+title: Configuration de l'environnement local
+description: Node.js, git et configuration de l'éditeur nécessaires avant les parcours pratiques et les jalons.
+---
+
+# Configuration de l'environnement local
+
+<LevelBadge level="beginner" /> <TimeEstimate minutes={15} />
+
+Chaque jalon à partir de M04 suppose une installation fonctionnelle de Node.js et git.
+Faites-le une fois, maintenant, plutôt qu'en plein milieu d'un jalon.
+
+## Node.js 20 LTS
+
+Playwright et les exercices des jalons ciblent Node.js 20 (la LTS actuelle au moment de la
+rédaction). Utiliser un gestionnaire de versions plutôt qu'une installation système globale
+vous permet de changer de version de Node par projet sans conflit.
+
+<Tabs groupId="os">
+<TabItem value="macos-linux" label="macOS / Linux (nvm)">
+
+```bash
+curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.1/install.sh | bash
+# redémarrez votre terminal, puis :
+nvm install 20
+nvm use 20
+node --version   # devrait afficher v20.x.x
+```
+
+</TabItem>
+<TabItem value="windows" label="Windows (nvm-windows)">
+
+Installez [nvm-windows](https://github.com/coreybutler/nvm-windows), puis :
+
+```powershell
+nvm install 20
+nvm use 20
+node --version
+```
+
+</TabItem>
+</Tabs>
+
+<Callout type="pitfall">
+  Si `node --version` affiche autre chose que ce à quoi vous vous attendiez, vérifiez qu'un
+  Node.js installé au niveau système n'entre pas en conflit avec votre gestionnaire de
+  versions (`which -a node` sur macOS/Linux). Les gestionnaires de versions ne l'emportent
+  que s'ils apparaissent plus tôt dans votre `PATH`.
+</Callout>
+
+## git
+
+Vous aurez besoin de git pour cloner les dépôts de départ des jalons et, si vous contribuez
+à ce site, pour ouvrir des pull requests.
+
+```bash
+git --version   # 2.30+ convient
+git config --global user.name "Votre Nom"
+git config --global user.email "vous@exemple.com"
+```
+
+## Un éditeur
+
+N'importe quel éditeur fonctionne, mais [Visual Studio Code](https://code.visualstudio.com/)
+offre le meilleur support pour Playwright : exécution des tests en ligne, l'[extension
+Playwright Test pour VS
+Code](https://marketplace.visualstudio.com/items?itemName=ms-playwright.playwright) ajoute
+un explorateur de tests, la visualisation des traces en un clic, et la sélection de
+localisateurs. L'installation de cette extension est couverte dans le [Niveau 0 de
+Playwright](/playwright/level-0-orientation), pas ici — inutile de l'installer avant d'en
+avoir réellement besoin.
+
+## Un répertoire de travail
+
+Les jalons vous demandent de créer de petits projets jetables. Gardez-les dans un endroit
+prévisible :
+
+```bash
+mkdir -p ~/qa-hub-milestones
+cd ~/qa-hub-milestones
+```
+
+La liste de tâches de chaque jalon vous indiquera quand exécuter `npm init playwright@latest`
+dans un nouveau sous-dossier ici.
+
+## Erreurs courantes
+
+- **Installer Node globalement via le gestionnaire de paquets de votre OS, puis lutter
+  contre des incompatibilités de version plus tard.** Utilisez un gestionnaire de versions
+  dès le départ ; cela coûte cinq minutes maintenant et en économise des heures plus tard
+  quand un jalon nécessite une version spécifique de Node.
+- **Sauter `git config`.** La commande `init` de Playwright et certaines étapes des jalons
+  supposent que git est utilisable ; une identité non configurée provoque des échecs de
+  commit déroutants plus tard.
+
+## Points clés
+
+- Node.js 20 LTS via un gestionnaire de versions (`nvm` ou `nvm-windows`), plus git, suffit
+  pour commencer.
+- VS Code est recommandé mais pas obligatoire ; son principal avantage (l'extension
+  Playwright) est couvert quand vous en avez réellement besoin, au Niveau 0 de Playwright.

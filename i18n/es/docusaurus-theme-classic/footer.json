@@ -1,0 +1,50 @@
+{
+  "link.title.Learn": {
+    "message": "Aprender",
+    "description": "The title of the footer links column with title=Learn in the footer"
+  },
+  "link.title.Reference": {
+    "message": "Referencia",
+    "description": "The title of the footer links column with title=Reference in the footer"
+  },
+  "link.title.Project": {
+    "message": "Proyecto",
+    "description": "The title of the footer links column with title=Project in the footer"
+  },
+  "link.item.label.Getting started": {
+    "message": "Primeros pasos",
+    "description": "The label of footer link with label=Getting started linking to /getting-started"
+  },
+  "link.item.label.Playwright track": {
+    "message": "Ruta de Playwright",
+    "description": "The label of footer link with label=Playwright track linking to /playwright"
+  },
+  "link.item.label.Milestones": {
+    "message": "Hitos",
+    "description": "The label of footer link with label=Milestones linking to /milestones"
+  },
+  "link.item.label.Glossary": {
+    "message": "Glosario",
+    "description": "The label of footer link with label=Glossary linking to /reference/glossary"
+  },
+  "link.item.label.Cheat sheets": {
+    "message": "Hojas de referencia",
+    "description": "The label of footer link with label=Cheat sheets linking to /reference/cheat-sheets"
+  },
+  "link.item.label.Anti-patterns catalogue": {
+    "message": "Catálogo de anti-patrones",
+    "description": "The label of footer link with label=Anti-patterns catalogue linking to /reference/anti-patterns-catalogue"
+  },
+  "link.item.label.GitHub": {
+    "message": "GitHub",
+    "description": "The label of footer link with label=GitHub linking to https://github.com/Delafu7/QA-Learning-Hub"
+  },
+  "link.item.label.Roadmap": {
+    "message": "Hoja de ruta",
+    "description": "The label of footer link with label=Roadmap linking to https://github.com/Delafu7/QA-Learning-Hub/blob/main/ROADMAP.md"
+  },
+  "copyright": {
+    "message": "Copyright © 2026 QA Learning Hub. Creado con Docusaurus.",
+    "description": "The footer copyright"
+  }
+}

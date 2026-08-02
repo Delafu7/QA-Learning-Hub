@@ -1,0 +1,49 @@
+---
+title: Registro de tu progreso
+description: Cómo se guardan la finalización de hitos y las checklists, y qué cubre y qué no cubre eso.
+---
+
+# Registro de tu progreso
+
+<LevelBadge level="beginner" /> <TimeEstimate minutes={5} />
+
+## Cómo funciona
+
+El [índice de hitos](/milestones) muestra una barra de progreso y una casilla "Completado"
+en cada tarjeta de hito. Marcarla guarda tu progreso en el `localStorage` de tu navegador —
+no hay cuenta, no hay servidor, y nada sale de tu dispositivo.
+
+<Callout type="tip">
+  Al ser almacenamiento local, el progreso es por navegador y por dispositivo. Si pasas de tu
+  portátil a un ordenador de trabajo, empezarás esa lista de hitos desde cero allí. Es una
+  compensación deliberada: sin registro, sin seguimiento, sin depender de que este sitio siga
+  en línea para conservar tus datos.
+</Callout>
+
+Las páginas de conceptos también usan checklists (por ejemplo, una checklist de revisión
+"antes de abrir esta PR") — se guardan de la misma forma, asociadas a esa checklist
+concreta.
+
+## Lo que no hace
+
+- No verifica tu trabajo. Marcar un hito como completado es de buena fe; la verificación
+  real son los **criterios de aceptación** del hito, que tú mismo comparas con lo que
+  construiste.
+- No sincroniza entre dispositivos ni navegadores.
+- No sobrevive a borrar los datos del sitio en tu navegador.
+
+## Errores comunes
+
+- **Marcar un hito como completado después de leer la solución en vez de intentarlo.** La
+  casilla es un registro personal, no una insignia — no hay ventaja en manipularla, ya que
+  la única persona a la que sirve eres tú.
+- **Borrar los datos del navegador y sorprenderte de que el progreso desapareció.** Si
+  quieres un registro duradero, lleva tus propias notas o un fork de los repositorios de los
+  hitos que construyas durante los ejercicios.
+
+## Puntos clave
+
+- El progreso se guarda localmente vía `localStorage`, sin cuenta y sin ida y vuelta al
+  servidor.
+- Trata las casillas como un rastreador personal, no como una certificación — los criterios
+  de aceptación de cada hito son el estándar real.
