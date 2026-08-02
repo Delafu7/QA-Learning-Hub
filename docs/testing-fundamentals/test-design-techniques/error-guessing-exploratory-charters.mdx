@@ -1,0 +1,99 @@
+---
+title: Error guessing and exploratory charters
+sidebar_position: 7
+description: Structured ways to use tester intuition and experience, instead of leaving it unstructured.
+---
+
+# Error guessing and exploratory charters
+
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={15} />
+
+## Why this matters in real QA work
+
+Every formal technique on the previous pages works from an explicit model — a spec, a set of
+rules, a state diagram. But experienced testers routinely find bugs that no formal model
+would have predicted, using pattern recognition built from having seen similar bugs before.
+Error guessing and exploratory testing are how you turn that experience into a repeatable
+practice instead of leaving it as unstructured "poking around" that's hard to plan, hard to
+time-box, and hard to hand off to someone else.
+
+## Error guessing
+
+Error guessing means deliberately trying inputs and actions you *expect* to break the system,
+based on common bug patterns and prior experience — not because a spec says to, but because
+you've seen this class of bug before.
+
+Common categories to guess against, for almost any feature:
+
+- **Empty/null/missing input** — empty strings, null values, missing required fields
+- **Extremes** — very long strings, very large numbers, very many items in a list
+- **Special characters** — Unicode, emoji, SQL/HTML metacharacters, whitespace-only input
+- **Timing** — double-clicking a submit button, navigating away mid-request, expired
+  sessions
+- **Concurrency** — two users editing the same record, a race between two requests
+- **Resource limits** — disk full, network timeout, rate limits
+- **Reversing the expected order** — submitting step 3 of a wizard before step 1
+
+Error guessing works better as a checklist you actively maintain than as a purely mental
+exercise — after every production incident, ask "what category of input or timing issue
+caused this, and would our error-guessing checklist have caught it?" and add it if not.
+
+## Exploratory charters
+
+Exploratory testing is simultaneous test design, execution, and learning — you don't write
+test cases in advance; you use what you learn from each action to decide the next one. Done
+well, this isn't "clicking around randomly" — it's guided by a **charter**: a specific
+mission and a time-box.
+
+A charter typically has this shape:
+
+> **Explore** [area/feature] **with** [tools/techniques/data/personas] **to discover**
+> [specific information or risk you're targeting]. **Time-box:** [duration].
+
+**Example charter:**
+
+> Explore the checkout flow's discount code field, using expired codes, codes for other
+> regions, and codes with mixed case, to discover whether validation is enforced consistently
+> between the client and the server. Time-box: 30 minutes.
+
+During the session, keep brief notes: what you tried, what you found, follow-up questions,
+and any bugs filed. This turns an inherently unscripted activity into something with a
+paper trail — you can report what was covered, and someone else could pick up where you left
+off.
+
+<Callout type="qa-insight">
+  A good charter is specific enough to focus the session but open enough to let you follow
+  interesting threads. "Test the checkout page" is too vague to focus anything; "verify
+  every button works" is testing implementation, not discovering information. Aim for a
+  charter that names a risk you're trying to learn about.
+</Callout>
+
+## How this fits with the formal techniques
+
+Error guessing and exploratory testing aren't a replacement for equivalence
+partitioning, boundary values, decision tables, or state transition testing — they cover the
+gap those techniques structurally can't: anything the spec didn't anticipate. A mature
+approach uses the formal techniques to build systematic baseline coverage, then spends
+remaining time on charter-based exploration targeting the areas the team is least confident
+about.
+
+## Common mistakes
+
+- **Treating exploratory testing as an excuse to skip test design entirely.** Without a
+  charter and a time-box, "exploratory testing" degrades into unfocused clicking that's hard
+  to report on and easy to under- or over-invest in.
+- **Never writing down what was found.** Exploratory sessions that don't produce notes or
+  bug reports are effectively invisible — nobody else can verify what was covered, and the
+  knowledge is lost if the person who ran the session leaves the team.
+- **Only error-guessing based on your own past bugs.** Pool this across the team — a
+  shared, living checklist of "things that have bitten us before" is far more valuable than
+  any one person's memory.
+
+## Key takeaways
+
+- Error guessing turns tester intuition into a checklist of common bug patterns, refreshed
+  after every incident.
+- Exploratory testing uses a charter (mission + time-box) to make unscripted testing
+  focused, reportable, and repeatable — not just "poking around."
+- These techniques cover the gap formal, model-based techniques structurally can't: anything
+  nobody thought to specify.

@@ -1,0 +1,85 @@
+---
+title: Black box, white box, grey box
+sidebar_position: 7
+description: How much internal knowledge a test uses, and how that shapes what it can find.
+---
+
+# Black box, white box, grey box
+
+<LevelBadge level="beginner" /> <TimeEstimate minutes={10} />
+
+## Why this matters in real QA work
+
+This axis is orthogonal to both [level](/testing-fundamentals/test-levels) and
+[type](/testing-fundamentals/test-types) — it's about *how much you know about the internals*
+when you design the test, and that changes what kinds of bugs you're positioned to find. A
+team that only ever tests black-box will systematically miss a category of bug that white-box
+techniques exist specifically to catch.
+
+## The concept
+
+**Black-box testing** designs test cases from specifications and requirements only, with no
+knowledge of the internal implementation. You test what the system is supposed to do, from
+the outside. Most of what's in [test design techniques](/testing-fundamentals/test-design-techniques)
+— equivalence partitioning, boundary values, decision tables — is black-box by nature. Most
+E2E and acceptance testing is black-box.
+
+**White-box testing** (also called structural or glass-box testing) uses knowledge of the
+internal code structure to design tests — for example, making sure every branch of an
+`if/else` is exercised, or every line is covered. This is mostly what unit tests do: you can
+see the code, so you can deliberately target the paths through it.
+
+**Grey-box testing** sits in between: you have partial knowledge of internals — maybe you
+know the database schema or the API contract, but not the implementation — and you use that
+to design smarter black-box-style tests. Knowing that a field maps to a specific database
+column with a `VARCHAR(50)` constraint, for instance, tells you exactly where a boundary
+value test belongs, even though you're still testing through the public interface.
+
+| Approach | Knowledge used | Finds |
+|---|---|---|
+| Black-box | Requirements/spec only | Behavior that doesn't match the spec, missing requirements coverage |
+| White-box | Source code, branches, paths | Unreachable code, untested branches, logic errors invisible from outside |
+| Grey-box | Partial internals (schema, API contract, architecture) | Smarter-targeted black-box tests, integration boundary issues |
+
+<Callout type="qa-insight">
+  Code coverage is a white-box concept — it literally means "which lines/branches did tests
+  execute." A black-box test suite can have high code coverage by accident, but you can only
+  deliberately *target* coverage gaps if you're looking at the code, which makes closing
+  coverage gaps inherently a white-box activity.
+</Callout>
+
+## Example
+
+Testing a "transfer funds" feature:
+
+- **Black-box**: from the spec, transfers should fail if the amount exceeds the balance —
+  test that by submitting an amount just above the balance and checking for the expected
+  error, without knowing how the check is implemented.
+- **White-box**: looking at the code, you find the balance check has two separate branches —
+  one for the sender's account currency matching the transfer currency, one for a currency
+  conversion path. A black-box test using only same-currency transfers would never exercise
+  the conversion branch at all.
+- **Grey-box**: you know (from the API docs, not the code) that amounts are stored as
+  integer cents. That tells you to test with values that are exact vs. off-by-one in cents,
+  even though you're still only calling the public API.
+
+## Common mistakes
+
+- **Relying on QA to do 100% of testing as black-box, with no white-box coverage from
+  developers.** Some bugs (dead code, untested error branches, logic that's technically
+  unreachable from any documented input) are only findable by looking at the code — that's
+  why unit tests, which are inherently white-box, matter even when black-box E2E coverage
+  looks thorough.
+- **Confusing "white-box" with "unit test."** They overlap heavily but aren't synonyms — you
+  can write a black-box test at the unit level (calling a function using only its documented
+  contract) and a white-box test at a higher level (an integration test deliberately written
+  to hit a specific code path you saw in the source).
+
+## Key takeaways
+
+- Black-box uses only the spec; white-box uses the code; grey-box uses partial internal
+  knowledge to sharpen black-box tests.
+- Code coverage is inherently a white-box measurement — you need to see the code to know
+  what's untested.
+- The three approaches find different bug classes; a mature test strategy uses all three, not
+  just the one that matches your role.

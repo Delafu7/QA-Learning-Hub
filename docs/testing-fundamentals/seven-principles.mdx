@@ -1,0 +1,96 @@
+---
+title: The seven testing principles
+sidebar_position: 3
+description: Widely-cited principles (ISTQB-aligned) that explain the limits and shape of testing.
+---
+
+# The seven testing principles
+
+<LevelBadge level="beginner" /> <TimeEstimate minutes={15} />
+
+## Why this matters in real QA work
+
+These principles aren't trivia to memorize for a certification — each one is a direct
+argument against a specific bad decision teams make all the time ("we tested it, so it's
+bug-free"; "let's test everything"; "the same regression suite has caught nothing new in
+months, so it must mean the product is solid"). Knowing them by name gives you language to
+push back on those decisions in a planning meeting.
+
+## The seven principles
+
+### 1. Testing shows the presence of defects, not their absence
+
+A passing test suite tells you the tests you wrote didn't find a problem. It says nothing
+about the tests you didn't write. "All tests pass" is not the same claim as "the software is
+correct" — it's "the software behaves as expected for the specific inputs and paths we
+checked."
+
+### 2. Exhaustive testing is impossible
+
+Except for trivial cases, the input space is too large to cover completely. A form with five
+fields, each with a handful of valid/invalid/boundary values, already has more combinations
+than you could test in a career. This is *why* [test design techniques](/testing-fundamentals/test-design-techniques)
+and [risk-based testing](/testing-fundamentals/risk-based-testing) exist — they're how you
+choose a small, high-value subset instead of trying (and failing) to cover everything.
+
+### 3. Early testing saves time and money
+
+Covered in depth on the [quality/shift-left page](/testing-fundamentals/quality-qa-qc-testing)
+— defects found earlier cost less to fix. This principle is the reason requirements reviews
+and static analysis count as testing activities worth investing in, not just "real" testing
+against running software.
+
+### 4. Defects cluster
+
+In most codebases, a small number of modules account for a disproportionate share of
+defects — usually the ones that are old, complex, recently and heavily changed, or owned by
+a team under time pressure. This is empirically well-supported (it's a form of the Pareto
+principle) and it's actionable: when you're deciding where to spend limited testing time,
+check git history and past incident reports for hotspots before assuming uniform risk across
+the codebase.
+
+### 5. Tests wear out (the pesticide paradox)
+
+Running the exact same tests repeatedly stops finding new bugs, the same way repeatedly
+using the same pesticide stops killing pests that evolve resistance — except here it's not
+that the software adapts, it's that a fixed regression suite only ever finds the same class
+of bug it was written to catch. New code paths and new interactions need new tests, and
+existing tests need to be revised, not just re-run forever.
+
+### 6. Testing is context-dependent
+
+There's no universally correct amount or type of testing. A payments system, a game
+prototype, and a scientific analysis script warrant completely different testing
+approaches — different risk tolerance, different regulatory pressure, different cost of
+being wrong. "Best practice" always has to be read against the context it came from.
+
+### 7. Absence-of-errors is a fallacy
+
+A product with zero known defects can still fail completely if it solves the wrong problem,
+or if it technically meets the spec but the spec was wrong. Finding and fixing every bug you
+know about doesn't guarantee success if nobody validated that the thing being built is
+useful. This is the testing-specific version of "we built it right" vs. "we built the right
+thing."
+
+<Callout type="qa-insight">
+  Principles 1 and 7 are two sides of the same warning: testing can't give you certainty
+  about correctness, and correctness can't give you certainty about value. Both require
+  judgment testing alone can't supply.
+</Callout>
+
+## Common mistakes
+
+- **Quoting principle 2 to justify testing very little.** "Exhaustive testing is impossible"
+  is an argument for *choosing well*, not for choosing little. Risk-based testing exists
+  precisely to fill that gap.
+- **Ignoring the pesticide paradox on regression suites.** A regression suite that hasn't
+  been revised in a year, on a codebase that's changed substantially, is providing much less
+  protection than its green checkmark suggests.
+
+## Key takeaways
+
+- Testing shows presence of defects, never their absence — treat "all green" as "we didn't
+  find a problem with what we checked," not "there is no problem."
+- Exhaustive testing is impossible, so testing is fundamentally a prioritization problem.
+- Defects cluster, tests wear out, and correctness alone doesn't guarantee the product is
+  worth building — context and judgment do the rest of the work.

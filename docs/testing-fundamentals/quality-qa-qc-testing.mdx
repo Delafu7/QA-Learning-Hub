@@ -1,0 +1,100 @@
+---
+title: What quality means
+sidebar_position: 2
+description: Quality vs. QA vs. QC vs. testing, and why the cost of a defect depends on when you find it.
+---
+
+# What quality means
+
+<LevelBadge level="beginner" /> <TimeEstimate minutes={15} />
+
+## Why this matters in real QA work
+
+Teams argue past each other constantly because "quality" means different things to
+different people — a product manager means "does it solve the user's problem," an SRE means
+"does it stay up," a tester means "does it behave as specified." If you can't articulate
+which one you're actually responsible for, you'll either over-scope your role (trying to
+own product quality single-handedly) or under-scope it (only checking against a spec nobody
+validated). Knowing the QA/QC/testing distinction also determines *where in the process* you
+have the most leverage — and it's earlier than most new testers assume.
+
+## The concept
+
+**Quality** is fitness for purpose: does the software do what the people who need it need
+it to do, reliably enough, for a cost they're willing to pay. It's relative to a stakeholder
+and a context — a prototype and a payments system have wildly different acceptable defect
+rates for the same bug.
+
+**Quality assurance (QA)** is a set of *process-level* activities aimed at preventing
+defects: reviewing requirements, agreeing on a Definition of Done, running retrospectives,
+setting coding standards. QA is proactive and largely happens before code exists.
+
+**Quality control (QC)** is *product-level* verification: running tests against the actual
+built thing to find defects that are already there. QC is reactive by nature — it can only
+evaluate what already exists.
+
+**Testing** is a specific QC activity: executing software (or reviewing an artifact) to find
+information about whether it meets requirements. Testing is how most QC gets done, but QC
+also includes things like inspections and audits that aren't "testing" in the classic sense.
+
+```mermaid
+flowchart TB
+    Q["Quality<br/>(the goal: fitness for purpose)"]
+    QA["Quality Assurance<br/>(process, preventive)<br/>reviews, standards, DoD"]
+    QC["Quality Control<br/>(product, detective)<br/>verifying the built thing"]
+    T["Testing<br/>one QC technique: execute and observe"]
+    Q --> QA
+    Q --> QC
+    QC --> T
+```
+
+In most teams, "the QA person" actually spends most of their time on QC (testing), with a
+smaller slice of real QA (raising requirements gaps, pushing for a Definition of Ready).
+That's fine — but knowing the difference tells you when you should be in a requirements
+review instead of writing test cases, because that's where a whole class of defects gets
+prevented for free.
+
+### The cost of defects and shift-left
+
+The same defect costs more to fix the later it's found — not because the fix itself gets
+harder, but because more work has been built on top of the wrong assumption, and more people
+are affected by the time it surfaces.
+
+| Found during | Typical cost driver |
+|---|---|
+| Requirements review | A conversation; nothing built yet |
+| Development | A code change before review/merge |
+| Code review / CI | A revision before it reaches other environments |
+| QA / staging | Retesting, possible re-triage, delayed release |
+| Production | Incident response, hotfix, customer impact, possible data cleanup |
+
+**Shift-left** means moving quality activities earlier in this timeline — reviewing
+requirements and designs, writing tests alongside code instead of after, running static
+analysis on every commit — instead of concentrating all verification at the end. It's not
+about testing less later; it's about not letting defects survive long enough to get
+expensive.
+
+<Callout type="qa-insight">
+  Shift-left is sometimes read as "developers write more tests so QA does less." That's a
+  misreading. It means QA's highest-leverage work often happens in refinement and review,
+  before a single line of code is written — which is a different skill from executing test
+  cases, and arguably a more valuable one.
+</Callout>
+
+## Common mistakes
+
+- **Treating "quality" and "testing" as synonyms.** This leads to the belief that more
+  testing automatically means more quality, when a huge share of defects are prevented
+  earlier (or never introduced) through QA activities that have nothing to do with running
+  tests.
+- **Only shifting left on effort, not on authority.** Shift-left fails if testers are invited
+  to requirements reviews but their input doesn't change anything. It only works if raising a
+  gap in refinement can actually block or reshape the ticket.
+
+## Key takeaways
+
+- Quality is the goal; QA is preventive process work; QC is detective, product-level
+  verification; testing is QC's main technique.
+- The same defect gets more expensive the later it's caught, because more has been built on
+  the wrong assumption.
+- Shift-left means moving verification and review earlier, not doing less of it.

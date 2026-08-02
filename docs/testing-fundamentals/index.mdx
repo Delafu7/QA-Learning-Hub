@@ -1,7 +1,58 @@
 ---
 title: Testing Fundamentals
+description: Quality, the seven principles, test levels and types, design techniques, and risk-based testing.
 ---
 
 # Testing Fundamentals
 
-_Content coming soon._
+<LevelBadge level="beginner" /> <TimeEstimate minutes={180} />
+
+**Learning objectives.** Define quality in terms a stakeholder would accept, explain what
+testing can and can't prove, place any given test into its level and type, choose a test
+design technique that fits the problem in front of you, and prioritize testing effort by
+risk instead of by habit.
+
+**Prerequisites.** None, beyond [Getting Started](/getting-started).
+
+## Why this track exists
+
+Most testing mistakes aren't tooling mistakes — they're mistakes in what to test, how much,
+and why. A tester who's fluent in Playwright but fuzzy on equivalence partitioning will
+still write a suite that misses obvious boundary bugs. This track builds the mental models;
+[QA Process & Craft](/qa-process) and [Playwright](/playwright) build on top of them.
+
+## What's in this track
+
+1. [What quality means](/testing-fundamentals/quality-qa-qc-testing) — quality vs. QA vs.
+   QC, and the cost of defects.
+2. [The seven testing principles](/testing-fundamentals/seven-principles).
+3. [Test levels](/testing-fundamentals/test-levels) — unit through acceptance.
+4. [Test types](/testing-fundamentals/test-types) — functional, regression, and the
+   non-functional family.
+5. [Pyramid, trophy, and ice-cream cone](/testing-fundamentals/test-pyramid-trophy-icecream)
+   — how to shape a test suite.
+6. [Black, white, and grey box](/testing-fundamentals/black-white-grey-box).
+7. [Test design techniques](/testing-fundamentals/test-design-techniques) — equivalence
+   partitioning, boundary values, decision tables, state transitions, pairwise testing,
+   error guessing, and exploratory charters.
+8. [Risk-based testing](/testing-fundamentals/risk-based-testing).
+9. [Static testing](/testing-fundamentals/static-testing) — reviews, linting, static
+   analysis.
+
+## Common mistakes
+
+- **Learning the vocabulary as trivia.** "What's the difference between a smoke test and a
+  sanity test" is only useful if it changes what you actually do when a build lands. Read
+  each page with "so what do I do differently" in mind.
+- **Assuming test levels are only a developer's concern.** Understanding what unit and
+  integration tests already cover is how you avoid writing redundant E2E tests for things
+  that are already caught two levels down, cheaper and faster.
+
+## Key takeaways
+
+- Quality is a stakeholder-relative property, not a checklist; testing reduces risk, it
+  doesn't prove absence of bugs.
+- Test levels and types are two independent axes — a test has both a level (where it runs)
+  and one or more types (what it's checking for).
+- Design techniques exist because "think of some test cases" doesn't scale or generalize;
+  they're systematic ways to find the tests that matter.

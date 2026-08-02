@@ -1,0 +1,94 @@
+---
+title: Decision tables
+sidebar_position: 4
+description: Model combinations of business rules systematically so you don't miss a combination.
+---
+
+# Decision tables
+
+<LevelBadge level="beginner" /> <TimeEstimate minutes={20} />
+
+## Why this matters in real QA work
+
+Business rules rarely depend on a single condition — a discount depends on membership tier
+*and* order value *and* whether a promo code was used. When multiple conditions combine to
+determine an outcome, testing them one at a time misses the combinations, which is exactly
+where the bugs are (a discount that stacks incorrectly, a rule that was implemented as AND
+when the spec meant OR). Decision tables force you to enumerate every combination
+systematically, so "we forgot to test what happens when both conditions are true" stops
+being possible by construction.
+
+## The concept
+
+List every condition as a row, every combination of true/false values for those conditions
+as a column, and the resulting action/outcome at the bottom of each column. With *n* boolean
+conditions, there are 2ⁿ combinations — the table forces you to decide (or at least
+consciously acknowledge) the outcome for every single one, including combinations that seem
+unlikely or that the requirements didn't explicitly mention.
+
+## Worked example: a shipping discount
+
+Rules, as given by product:
+
+- Free shipping if the order is over $50 **and** the customer has a loyalty account.
+- Free shipping regardless of order value if the customer used a valid free-shipping promo
+  code.
+- Otherwise, standard shipping cost applies.
+
+Three boolean conditions: order over $50, has loyalty account, has valid promo code. That's
+2³ = 8 combinations.
+
+| Order > $50 | Loyalty account | Promo code | Outcome |
+|:---:|:---:|:---:|---|
+| F | F | F | Standard shipping |
+| F | F | T | Free shipping (promo) |
+| F | T | F | Standard shipping |
+| F | T | T | Free shipping (promo) |
+| T | F | F | Standard shipping |
+| T | F | T | Free shipping (promo) |
+| T | T | F | Free shipping (order + loyalty) |
+| T | T | T | Free shipping (promo, and also would qualify via order + loyalty) |
+
+Building this table surfaces a question the prose rules never answered explicitly: what
+happens when a loyalty member with a promo code places a small order? The table forced that
+combination to be considered — and in this case, row 2 (has promo code but doesn't meet the
+$50/loyalty condition) reveals that the promo code alone is sufficient, which might not have
+been obvious from reading the rules as separate bullet points.
+
+<Callout type="qa-insight">
+  The real value of a decision table often isn't the resulting test cases — it's the process
+  of building it. Sitting down to enumerate every combination routinely surfaces
+  ambiguities in the requirements themselves, before a single test is even run. This is a
+  great activity to do collaboratively with a developer and product owner, not just as a
+  solo QA task.
+</Callout>
+
+## Reducing the table size
+
+For conditions with more than two possible values, or many conditions, 2ⁿ or more grows
+fast. Two ways to keep it manageable:
+
+- **Collapse "don't care" columns.** If an outcome doesn't depend on one of the conditions
+  in a given row, merge those combinations into one row with a "—" for that condition.
+- **Combine with pairwise testing** (see [pairwise /
+  combinatorial](/testing-fundamentals/test-design-techniques/pairwise-combinatorial)) when
+  the full combinatorial table is too large to be practical and you're willing to accept
+  weaker guarantees in exchange for a manageable test count.
+
+## Common mistakes
+
+- **Only testing the combinations mentioned explicitly in the ticket.** The whole point of
+  the technique is to surface the combinations *nobody thought to mention* — skipping that
+  defeats the purpose.
+- **Building the table after the tests, to document them, instead of before, to design
+  them.** Used retroactively it's just documentation; used up front it's a design tool that
+  catches requirements gaps before code is written.
+
+## Key takeaways
+
+- Decision tables enumerate every combination of conditions, forcing conscious decisions
+  about outcomes you might otherwise never think to test.
+- Building the table with a developer/product owner often surfaces requirements ambiguity
+  before any code exists — that's frequently more valuable than the tests themselves.
+- Collapse "don't care" rows or pair with combinatorial testing when the full table gets too
+  large to be practical.

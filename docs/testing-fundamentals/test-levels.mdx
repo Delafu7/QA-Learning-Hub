@@ -1,0 +1,116 @@
+---
+title: Test levels
+sidebar_position: 4
+description: Unit, integration, component, contract, system, E2E, and acceptance testing — what each one actually checks.
+---
+
+# Test levels
+
+<LevelBadge level="beginner" /> <TimeEstimate minutes={15} />
+
+## Why this matters in real QA work
+
+"We need more tests" is meaningless without saying at what level. Adding an E2E test for a
+bug that a unit test would have caught in milliseconds is a common, expensive mistake — it's
+slower to write, slower to run, and flakier, for no extra confidence. Knowing what each level
+is *for* is how you pick the cheapest level that actually catches the class of bug you're
+worried about.
+
+## The concept
+
+A test level describes **what scope of the system a test exercises**, from a single function
+to the whole product running for real.
+
+| Level | Scope | Typical owner | Speed |
+|---|---|---|---|
+| Unit | A single function/class/module, in isolation | Developers | Milliseconds |
+| Integration | Two or more units working together (e.g. service + database) | Developers | Fast (seconds) |
+| Component | A UI component in isolation, with a real renderer but mocked dependencies | Developers / QA | Fast |
+| Contract | The interface between two services matches what both sides expect | Developers | Fast |
+| System | The whole application, usually with real or realistic dependencies | QA | Slower |
+| End-to-end (E2E) | A full user journey through the real (or near-real) stack, often via the UI | QA | Slow |
+| Acceptance | Does the system meet the agreed business/user requirements | QA / Product | Varies |
+
+### Unit tests
+
+Test one unit of code with everything external replaced by a test double. Fast, precise
+failure location, cheap to write and maintain. Can't catch integration problems — a
+perfectly unit-tested payment calculator and a perfectly unit-tested order service can still
+fail together if their contract is mismatched.
+
+### Integration tests
+
+Test that two or more real units cooperate correctly — a repository against a real (or
+realistic) database, a client against a real HTTP server. Slower than unit tests, but they
+catch the class of bug unit tests structurally cannot: wrong assumptions about how pieces
+fit together.
+
+### Component tests
+
+Common in frontend work: render a single UI component with a real DOM/browser but mock its
+data dependencies. Faster and more stable than a full E2E test for checking a component's own
+behavior (does this dropdown open, does this form show a validation error), without needing
+a running backend. Playwright supports this — see [component testing in Level
+3](/playwright/level-3-advanced).
+
+### Contract tests
+
+Verify that a consumer's expectations of a provider's API match what the provider actually
+returns, without spinning up both services together. Useful when services are owned by
+different teams and you want to catch a breaking API change before it reaches a shared
+environment, rather than discovering it in a flaky, expensive E2E suite.
+
+### System tests
+
+Test the whole application as a black box, typically with real (or realistic) dependencies,
+but not necessarily through the UI — could be via APIs. Broader than integration tests,
+narrower than a full E2E journey through the UI.
+
+### End-to-end tests
+
+Drive the real UI through a full user journey — log in, add to cart, check out — against an
+environment as close to production as practical. Highest confidence that the *user-visible*
+behavior works, but also the slowest, most expensive to maintain, and most prone to
+flakiness, because they depend on the most moving parts.
+
+### Acceptance tests
+
+Verify the system meets the agreed acceptance criteria for a specific piece of work — this
+is as much about *validating the right thing was built* as verifying it was built correctly.
+Often expressed in business language (Given/When/Then) so non-engineers can read and agree
+to them.
+
+## Why shape matters: the pyramid
+
+Because lower levels are cheaper and faster, and higher levels catch bugs lower levels
+structurally can't, most testing strategies aim for **many** unit tests, **fewer**
+integration tests, and a **small number** of E2E tests covering the critical paths. This
+shape — and its well-known failure mode — gets its own page:
+[pyramid vs. trophy vs. ice-cream cone](/testing-fundamentals/test-pyramid-trophy-icecream).
+
+<Callout type="best-practice">
+  Before adding a test at the E2E level, ask: "would a test at unit or integration level
+  have caught this?" If yes, write it there instead — you'll get the same confidence in a
+  fraction of the time, running in CI in seconds instead of minutes.
+</Callout>
+
+## Common mistakes
+
+- **Only having E2E tests.** Sometimes called the "ice-cream cone" — see the dedicated page.
+  It happens when QA owns all testing and developers own none; the fix is organizational, not
+  just technical.
+- **Confusing "integration test" with "any test that isn't a unit test."** Contract,
+  component, and system tests are all distinct from integration tests and from each other —
+  conflating them makes it hard to reason about what's actually covered.
+- **Skipping contract tests between services and relying on E2E to catch integration
+  drift.** It works, but slowly and expensively — you find out a contract broke only when a
+  full user journey fails, often much later than when the breaking change was made.
+
+## Key takeaways
+
+- Test level = scope (how much of the system is exercised), independent from test type (what
+  you're checking for) — see [test types](/testing-fundamentals/test-types).
+- Prefer the lowest level that can actually catch the bug you care about; it's cheaper,
+  faster, and more stable.
+- E2E and acceptance tests are essential for user-journey confidence but are the most
+  expensive level — reserve them for what only they can verify.

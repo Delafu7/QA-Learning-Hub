@@ -1,0 +1,96 @@
+---
+title: Pairwise / combinatorial testing
+sidebar_position: 6
+description: When you have too many parameters to test every combination, but most bugs come from interactions between just two.
+---
+
+# Pairwise / combinatorial testing
+
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={15} />
+
+## Why this matters in real QA work
+
+A settings page with 6 independent toggles has 2⁶ = 64 combinations. Add a dropdown with 4
+options and a browser matrix of 3 and you're at 768. Full combinatorial testing is
+[exhaustive testing](/testing-fundamentals/seven-principles), which is impossible in
+practice for anything but the smallest parameter sets. Pairwise testing is the pragmatic
+middle ground: empirically, most interaction bugs come from just **two** parameters
+interacting badly, not three or more at once — so testing every *pair* of values together
+catches the large majority of interaction bugs for a small fraction of the test count.
+
+## The concept
+
+Instead of testing every combination of every parameter, generate a smaller set of test
+cases such that **every possible pair of parameter values appears together in at least one
+test case.** This is a well-studied combinatorial optimization problem, and dedicated tools
+(e.g. `pict` from Microsoft, or online pairwise generators) compute the minimal set for you —
+you don't need to construct it by hand for anything non-trivial.
+
+## Worked example: a report export feature
+
+Parameters: Format (PDF, CSV, XLSX), Date range (Last 7 days, Last 30 days, Custom), Include
+charts (Yes, No).
+
+Full combinatorial: 3 × 3 × 2 = 18 test cases.
+
+A pairwise set covering every pair of values needs only 9:
+
+| # | Format | Date range | Include charts |
+|---|---|---|---|
+| 1 | PDF | Last 7 days | Yes |
+| 2 | PDF | Last 30 days | No |
+| 3 | PDF | Custom | Yes |
+| 4 | CSV | Last 7 days | No |
+| 5 | CSV | Last 30 days | Yes |
+| 6 | CSV | Custom | No |
+| 7 | XLSX | Last 7 days | Yes |
+| 8 | XLSX | Last 30 days | No |
+| 9 | XLSX | Custom | Yes |
+
+Check: does (CSV, Custom) appear together? Row 6. Does (XLSX, Yes) appear? Row 7 and 9. Every
+pair of values, across every two parameters, shows up in at least one row — half the test
+count of full combinatorial, while still catching the overwhelming majority of realistic
+interaction bugs (like "charts can't be included in CSV export" or "custom date range breaks
+XLSX formatting").
+
+<Callout type="warning">
+  Pairwise testing is a coverage/cost trade-off, not a free lunch. It will miss a bug that
+  only manifests from a specific *three-way* interaction (e.g. only PDF + Custom range +
+  charts enabled together triggers a rendering timeout). If you have specific reason to
+  suspect a three-way interaction — because of how the code is structured, or because you've
+  seen this bug class before — test that combination explicitly in addition to the pairwise
+  set.
+</Callout>
+
+## When to reach for this technique
+
+- Configuration/settings screens with many independent options
+- Feature flag combinations
+- Cross-browser/OS/device compatibility matrices
+- API endpoints with several independent optional query parameters
+
+If you have two or three parameters, just enumerate the full combination table — it's small
+enough that the overhead of pairwise generation isn't worth it. This technique earns its
+keep once the full combinatorial count is too large to realistically execute or maintain.
+
+## Common mistakes
+
+- **Using pairwise as a replacement for boundary/equivalence analysis on each individual
+  parameter**, instead of a complement to it. Pairwise tells you which *combinations* to
+  test; you still need equivalence partitioning and boundary values to decide which
+  *values* of each parameter are worth including in the matrix in the first place.
+- **Generating a pairwise set by hand for a large parameter space.** Beyond 3-4 parameters
+  this is tedious and error-prone — use a generator tool.
+- **Assuming pairwise coverage means "no interaction bugs exist."** It systematically
+  reduces risk from two-way interactions; it doesn't eliminate risk from three-way-or-higher
+  ones.
+
+## Key takeaways
+
+- Pairwise testing covers every pair of parameter values in a much smaller test set than
+  full combinatorial testing, based on the empirical pattern that most interaction bugs are
+  two-way.
+- Use a generator tool for anything beyond a handful of parameters; hand-building a pairwise
+  set doesn't scale.
+- It's a complement to equivalence partitioning and boundary values, not a replacement for
+  them — and it doesn't catch every three-way interaction bug.

@@ -1,0 +1,96 @@
+---
+title: State transition testing
+sidebar_position: 5
+description: For anything with distinct states and rules about how you can move between them.
+---
+
+# State transition testing
+
+<LevelBadge level="beginner" /> <TimeEstimate minutes={15} />
+
+## Why this matters in real QA work
+
+Order statuses, subscription states, wizard steps, account statuses — anything that moves
+through a defined set of states with rules about which transitions are legal is a common
+source of bugs that other techniques don't target well. The specific bug class this catches:
+an **invalid transition being allowed** (cancelling an order that's already shipped) or a
+**valid transition being blocked** (unable to reactivate a paused subscription). Neither of
+those shows up from testing a single state in isolation.
+
+## The concept
+
+Model the system as a set of **states** and the **transitions** allowed between them, then
+design tests for:
+
+- Every valid transition (does the system correctly move from state A to state B when it
+  should)
+- Invalid transitions (does the system correctly *refuse* to move from state A to state C
+  when that jump isn't allowed)
+- Multi-step transition sequences that might reveal state that wasn't properly reset or
+  carried over
+
+## Worked example: an order status lifecycle
+
+```mermaid
+stateDiagram-v2
+    [*] --> Placed
+    Placed --> Paid
+    Placed --> Cancelled
+    Paid --> Shipped
+    Paid --> Cancelled
+    Shipped --> Delivered
+    Shipped --> Returned
+    Delivered --> Returned
+    Cancelled --> [*]
+    Delivered --> [*]
+```
+
+From this diagram, valid transitions include Placed→Paid, Paid→Shipped, Shipped→Delivered.
+Invalid transitions — ones with **no arrow** between them — include Placed→Shipped (can't
+ship before payment), Delivered→Cancelled (can't cancel after delivery; a return is the
+correct path), and Cancelled→Paid (a cancelled order is terminal).
+
+A state-transition-based test suite includes:
+
+| Test | Transition | Expected |
+|---|---|---|
+| Valid | Placed → Paid | Succeeds, status updates |
+| Valid | Paid → Shipped | Succeeds |
+| Invalid | Placed → Shipped | Rejected — payment required first |
+| Invalid | Delivered → Cancelled | Rejected — use Return instead |
+| Invalid | Cancelled → Paid | Rejected — cancelled is terminal |
+| Sequence | Placed → Paid → Cancelled | Refund logic triggers correctly (state was Paid, not just Placed) |
+
+That last row matters: cancelling from "Paid" should trigger a refund, while cancelling from
+"Placed" (before payment) shouldn't. A test that only checks "can you cancel" without
+checking *which prior state* you cancelled from would miss a bug where refund logic doesn't
+fire correctly.
+
+<Callout type="tip">
+  If nobody has drawn this diagram before, drawing it is the test design work — and, like
+  decision tables, doing it usually reveals states or transitions the original requirements
+  never explicitly addressed (what happens to a Shipped order that's never Delivered or
+  Returned?).
+</Callout>
+
+## Common mistakes
+
+- **Only testing valid transitions.** The invalid ones — proving the system correctly
+  refuses an illegal jump — are just as important and are the ones ad-hoc testing is most
+  likely to skip.
+- **Testing transitions in isolation instead of as sequences.** Some bugs only appear when
+  state carries over incorrectly across multiple transitions (like the refund example
+  above) — a single-transition test can't catch that.
+- **Not drawing the diagram at all and relying on tribal knowledge of "which statuses are
+  valid."** If it's not written down, different people will disagree about which
+  transitions should be legal, and that disagreement will show up as inconsistent bug
+  triage later.
+
+## Key takeaways
+
+- Model states and transitions explicitly (a diagram, not just a mental model) before
+  designing tests.
+- Test valid transitions, invalid transitions, and multi-step sequences — each catches a
+  different bug class.
+- Building the state diagram itself often surfaces undefined states and transitions the
+  original spec never addressed.

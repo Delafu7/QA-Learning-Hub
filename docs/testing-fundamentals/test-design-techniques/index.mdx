@@ -1,7 +1,66 @@
 ---
 title: Test Design Techniques
+description: Systematic ways to choose which test cases actually matter, instead of guessing.
 ---
 
 # Test Design Techniques
 
-_Content coming soon._
+<LevelBadge level="beginner" /> <TimeEstimate minutes={10} />
+
+## Why this matters in real QA work
+
+Principle 2 from the [seven principles](/testing-fundamentals/seven-principles) says
+exhaustive testing is impossible. These techniques are the answer to "so how do I pick a
+small set of test cases that's actually likely to find bugs, instead of an arbitrary
+subset?" Each one targets a specific class of bug that ad-hoc test case writing reliably
+misses.
+
+## The techniques in this section
+
+- **[Equivalence partitioning](/testing-fundamentals/test-design-techniques/equivalence-partitioning)**
+  — group inputs into classes that should behave the same way, test one representative per
+  class.
+- **[Boundary value analysis](/testing-fundamentals/test-design-techniques/boundary-value-analysis)**
+  — bugs cluster at the edges of valid ranges; test exactly there.
+- **[Decision tables](/testing-fundamentals/test-design-techniques/decision-tables)** — model
+  combinations of business rules systematically so you don't miss a combination.
+- **[State transition testing](/testing-fundamentals/test-design-techniques/state-transition)**
+  — for anything with distinct states and rules about how you move between them.
+- **[Pairwise / combinatorial testing](/testing-fundamentals/test-design-techniques/pairwise-combinatorial)**
+  — when you have too many parameters to test every combination, but most bugs come from
+  interactions between just two of them.
+- **[Error guessing and exploratory charters](/testing-fundamentals/test-design-techniques/error-guessing-exploratory-charters)**
+  — structured ways to use tester intuition and experience, instead of leaving it
+  unstructured.
+
+## How to choose
+
+| If the problem looks like... | Reach for... |
+|---|---|
+| A field or parameter with valid/invalid ranges | Equivalence partitioning + boundary values (almost always used together) |
+| Multiple business rules combining to decide an outcome | Decision tables |
+| Something that moves through distinct states (order status, wizard steps, account status) | State transition testing |
+| Many configuration options where testing every combination is infeasible | Pairwise / combinatorial testing |
+| A new feature with no clear formal model, or "I have a hunch this is fragile" | Error guessing / exploratory charters |
+
+These aren't mutually exclusive — a login form realistically gets equivalence partitioning
+and boundary values on its fields, plus error guessing for things like SQL injection
+attempts that no formal technique would surface on its own. [Milestone
+M01](/milestones/m01-login-boundary-values) has you apply two of these together on a real
+form.
+
+## Common mistakes
+
+- **Picking one technique and using it for everything.** Each technique targets a specific
+  bug class; a decision table won't help you find a boundary bug, and boundary value
+  analysis won't help you model a five-rule discount policy.
+- **Treating these as separate from exploratory testing.** The formal techniques tell you
+  *where* to look; exploratory testing is how you follow up on what you find while looking.
+  They're complementary, not competing approaches.
+
+## Key takeaways
+
+- Test design techniques exist because exhaustive testing is impossible — they're how you
+  choose a small set of high-value test cases deliberately.
+- Match the technique to the shape of the problem; most real features need more than one.
+- Formal techniques and exploratory testing work together, not as alternatives.

@@ -1,0 +1,76 @@
+---
+title: Risk-based testing and prioritisation
+sidebar_position: 9
+description: Spend limited testing time where it reduces the most risk, not evenly or by habit.
+---
+
+# Risk-based testing and prioritisation
+
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={15} />
+
+## Why this matters in real QA work
+
+You never have enough time to test everything to the same depth — principle 2 again. Without
+an explicit prioritization method, testing effort defaults to whatever's most familiar,
+most recently changed, or loudest in the room, which is not the same as whatever's most
+risky. Risk-based testing makes prioritization an explicit, defensible decision instead of
+an implicit, accidental one — and it gives you a real answer when someone asks "why did you
+spend three days on the payment flow and twenty minutes on the settings page."
+
+## The concept
+
+**Risk = likelihood × impact.** For any feature or area:
+
+- **Likelihood** — how probable is a defect here? Consider complexity, how recently and how
+  much it changed, how experienced the team is with this kind of code, and its defect
+  history (remember: [defects cluster](/testing-fundamentals/seven-principles)).
+- **Impact** — how bad is it if a defect gets through? Consider how many users are affected,
+  whether it touches money or legal/compliance obligations, whether it's reversible, and
+  whether it damages trust (a broken "share" button is bad; a broken checkout is very bad).
+
+Score each area on both axes (even a rough High/Medium/Low is useful), multiply or combine
+them into an overall risk level, and let that drive how much testing time and how many test
+techniques you invest — deep, multi-technique coverage for high-risk areas; a lighter smoke
+pass for low-risk ones.
+
+## Worked example: prioritizing for a release
+
+| Area | Likelihood | Impact | Risk | Testing investment |
+|---|---|---|---|---|
+| Checkout payment flow | Medium (moderate recent changes) | High (money, legal) | **High** | Full regression, all design techniques, manual exploratory pass |
+| New "export to PDF" feature | High (brand new code) | Medium (useful but not critical) | **High** | Focused design-technique coverage, exploratory charter |
+| Profile picture upload | Low (unchanged in months) | Low (cosmetic) | **Low** | Smoke test only |
+| Admin-only reporting dashboard | Medium | Low (internal users only) | **Medium** | Light regression pass |
+
+Notice the export feature and the checkout flow land in the same risk tier for different
+reasons — one because it's new and untested in production, one because the consequences of a
+bug are severe even though the code itself is stable. Risk-based testing treats them the same
+way in terms of investment, even though a naive "test what changed most" heuristic would have
+under-invested in checkout, and a naive "test what matters most to the business" heuristic
+would have under-invested in the brand-new export feature.
+
+<Callout type="best-practice">
+  Do this exercise collaboratively — with developers (who know the technical risk) and
+  product (who knows the business impact) — rather than as a solo QA judgment call. Risk
+  assessments made in isolation tend to be systematically biased toward whichever axis the
+  person doing them is closest to.
+</Callout>
+
+## Common mistakes
+
+- **Conflating "recently changed" with "high risk."** It's a strong signal for likelihood,
+  but ignoring impact means you can end up thoroughly testing a low-stakes area that
+  happened to get touched, while a stable, high-stakes area goes unchecked because "it
+  hasn't changed."
+- **Treating risk assessment as a one-time exercise.** Risk shifts as the codebase and the
+  business change — an area that was low-risk when it launched might become high-risk once
+  it's processing real customer money six months later.
+- **Using risk-based prioritization to justify skipping testing entirely on "low risk"
+  areas.** Low risk means lighter investment (a smoke test), not zero investment.
+
+## Key takeaways
+
+- Risk = likelihood × impact; use both axes, not just one.
+- Let risk drive depth and technique selection, not just "test everything a little" or "test
+  whatever changed most."
+- Do risk assessment collaboratively and revisit it — risk isn't static.

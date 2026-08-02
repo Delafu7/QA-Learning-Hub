@@ -1,0 +1,77 @@
+---
+title: Static testing
+sidebar_position: 10
+description: Reviews, linting, and static analysis — finding defects without executing the software.
+---
+
+# Static testing
+
+<LevelBadge level="beginner" /> <TimeEstimate minutes={10} />
+
+## Why this matters in real QA work
+
+Everything covered so far in this track is **dynamic testing** — it requires executing the
+software. Static testing finds defects by examining an artifact (code, requirements, a
+design doc) **without running it at all**, which means it can happen before there's anything
+to run — the purest form of [shift-left](/testing-fundamentals/quality-qa-qc-testing). A
+defect caught in a requirements review costs a conversation; the same defect caught by a
+dynamic test three sprints later costs a lot more.
+
+## The concept
+
+### Reviews
+
+Structured examination of an artifact by people other than its author, looking for defects.
+Reviews range from informal (a colleague reads your ticket before you start work) to formal
+(a scheduled walkthrough with defined roles and a checklist). What makes a review effective
+isn't formality — it's whether reviewers are actually looking for problems, not just
+skimming for approval. Requirements and design reviews are where testers have some of their
+highest leverage: catching an ambiguous or contradictory requirement before code exists
+prevents every downstream defect that requirement would have caused.
+
+### Linting
+
+Automated, rule-based analysis of code style and common error patterns — unused variables,
+inconsistent formatting, unreachable code, obviously wrong comparisons (`=` where `==` was
+meant). Linters run in seconds, catch a real (if narrow) class of bugs, and — critically —
+never get tired or skip a file. This project's own CI runs a linter over every page for
+exactly this reason: consistency enforcement that doesn't rely on a human remembering to
+check.
+
+### Static analysis
+
+Broader than linting: analyzing code structure to find deeper issues without executing it —
+type errors, null-safety violations, security vulnerabilities (SQL injection patterns,
+hardcoded secrets), overly complex functions, dependency vulnerabilities. TypeScript's
+compiler is a static analysis tool in this sense — `npm run typecheck` on this very project
+catches a category of bug (wrong types passed to a component, a typo'd prop name) before the
+page ever renders.
+
+<Callout type="best-practice">
+  The testing trophy (see [pyramid vs. trophy vs. ice-cream
+  cone](/testing-fundamentals/test-pyramid-trophy-icecream)) puts static analysis as its
+  foundation for a reason: it's the cheapest defect-finding activity that exists, because it
+  requires no test data, no environment, and runs on every single commit.
+</Callout>
+
+## Common mistakes
+
+- **Only doing static testing via tooling, and skipping human review.** Linters and type
+  checkers catch mechanical issues; they can't tell you a requirement is ambiguous or that a
+  design doesn't account for a real user scenario. Both matter.
+- **Treating code review as only about style.** The highest-value part of a code review is
+  usually "does this logic actually do what the ticket says," not "is this indented
+  correctly" — a linter already handles the latter, so reviewers should focus their limited
+  attention on what tooling can't check.
+- **Running static analysis but not gating on it.** A linter that reports warnings nobody
+  reads provides none of the benefit; wiring it into CI as a required check (as this
+  project's `ci.yml` does) is what makes it actually prevent regressions.
+
+## Key takeaways
+
+- Static testing finds defects without running the software — reviews, linting, and static
+  analysis are the three main forms.
+- It's the cheapest point in the timeline to catch a defect, because it can happen before
+  code (or even before a feature) exists.
+- Tooling (linters, type checkers) and human review (requirements/design/code review) catch
+  different, complementary classes of issue — you need both.

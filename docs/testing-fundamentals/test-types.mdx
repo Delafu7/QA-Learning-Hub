@@ -1,0 +1,85 @@
+---
+title: Test types
+sidebar_position: 5
+description: Functional, regression, smoke, sanity, exploratory, and the non-functional family.
+---
+
+# Test types
+
+<LevelBadge level="beginner" /> <TimeEstimate minutes={15} />
+
+## Why this matters in real QA work
+
+"Type" answers *what you're checking for*, independent of *where* the test runs (that's
+[test level](/testing-fundamentals/test-levels)). Mixing these up causes real confusion — "we
+need more regression tests" and "we need more E2E tests" are different requests, and treating
+them as the same one leads to the wrong fix. Knowing the vocabulary also lets you scope work
+precisely: "smoke test this build" is a five-minute ask; "regression test this release" might
+be hours.
+
+## Functional types
+
+**Functional testing** checks that the software does what it's supposed to do, per its
+specified behavior — the everyday meaning of "testing a feature."
+
+- **Regression testing** — re-running tests after a change to confirm nothing that used to
+  work broke. This is what most of an automated suite is for.
+- **Smoke testing** — a small, fast set of checks that the build isn't fundamentally broken
+  (the app starts, you can log in, the homepage loads) before investing more testing time in
+  it. Named after the electronics-industry practice of powering on a new board and checking
+  for smoke before doing anything more detailed.
+- **Sanity testing** — a narrow, focused check that a specific fix or small change works as
+  intended, without re-testing the whole area around it. Smaller in scope than a full
+  regression pass, usually done right after a fix lands.
+- **Exploratory testing** — simultaneous learning, test design, and execution, guided by a
+  charter (a goal and time-box) rather than a pre-written script. Deliberately unscripted so
+  the tester can follow up on what they discover in the moment — this is where most testers
+  find the bugs a fixed test suite would never have thought to check for.
+
+<Callout type="tip">
+  Smoke and sanity are easy to mix up. Smoke = "is this build even usable" (broad, shallow,
+  before deeper testing). Sanity = "does this specific fix work" (narrow, deep, after a
+  change). Regression = "did we break anything else" (broad, deep, the big one).
+</Callout>
+
+## Non-functional types
+
+**Non-functional testing** checks *how well* the software does what it does, not *whether*
+it does it.
+
+| Type | Question it answers |
+|---|---|
+| Performance | Is it fast enough, under expected and peak load? |
+| Security | Can it be exploited — injected, bypassed, leaked from? |
+| Accessibility | Can people using assistive technology or with disabilities use it? |
+| Usability | Can real users actually accomplish their goal without friction? |
+| Compatibility | Does it work across the browsers, devices, and OS versions you support? |
+
+Non-functional issues are often invisible in a normal functional test pass — a feature can
+be 100% functionally correct and still be unusable at scale (performance), unusable by a
+screen reader user (accessibility), or trivially exploitable (security). They need
+dedicated attention and often dedicated tooling: load testing tools for performance, `axe`
+or similar for automated accessibility checks (covered hands-on in [Playwright Level
+3](/playwright/level-3-advanced)), and specialized scanners or manual penetration testing for
+security.
+
+## Common mistakes
+
+- **Treating "we ran the regression suite" as covering non-functional risk.** A green
+  functional regression suite says nothing about whether the page is usable with a screen
+  reader or falls over at 10x normal traffic.
+- **Skipping smoke testing "to save time."** Running a full regression pass against a
+  fundamentally broken build wastes far more time than the five minutes a smoke test would
+  have cost.
+- **Treating exploratory testing as unstructured, low-value poking around.** Good
+  exploratory testing has a charter, a time-box, and produces notes and follow-up bugs — it's
+  a discipline, not the absence of one.
+
+## Key takeaways
+
+- Type (what you're checking) and level (where it runs) are independent — always be clear
+  which one you mean.
+- Smoke, sanity, and regression differ in scope and timing, not just in name.
+- Non-functional testing (performance, security, accessibility, usability, compatibility)
+  needs deliberate, separate attention — it doesn't happen for free as a side effect of
+  functional testing.

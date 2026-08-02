@@ -1,0 +1,118 @@
+---
+title: Pyramid, trophy, and ice-cream cone
+sidebar_position: 6
+description: How to shape a test suite across levels, and the anti-pattern shape to avoid.
+---
+
+# Pyramid, trophy, and ice-cream cone
+
+<LevelBadge level="beginner" /> <TimeEstimate minutes={15} />
+
+## Why this matters in real QA work
+
+The single biggest predictor of whether a team's test suite is fast, stable, and trusted (or
+slow, flaky, and ignored) is its *shape* — how testing effort is distributed across
+[levels](/testing-fundamentals/test-levels). Get the shape wrong and no amount of individual
+test quality saves you: a suite that's 90% E2E tests will be slow and flaky no matter how
+well each individual test is written.
+
+## The test pyramid
+
+The classic shape, popularized by Mike Cohn: many fast, cheap unit tests at the base; fewer
+integration tests in the middle; a small number of E2E tests at the top covering only
+critical user journeys.
+
+```mermaid
+flowchart TB
+    subgraph Pyramid["Test Pyramid"]
+        direction TB
+        E2E["E2E — few<br/>slow, high confidence in real user flows"]
+        INT["Integration — some<br/>medium speed, checks components work together"]
+        UNIT["Unit — many<br/>fast, cheap, precise"]
+        E2E --- INT --- UNIT
+    end
+```
+
+The logic: push verification to the cheapest level that can actually catch the bug. Most
+logic bugs are unit-testable; most integration bugs need a real integration test; only
+user-journey-level bugs need a full E2E test. Since lower levels are faster and cheaper,
+that's where most of your tests should live.
+
+## The testing trophy
+
+Kent C. Dodds' variation, aimed at typical web applications where the highest-value bugs
+often live at integration boundaries (a component talking to an API, a form talking to
+validation logic) rather than in isolated units. The trophy keeps the same "fewer at the
+top" shape but widens the integration layer and adds a thin "static" layer at the bottom
+(type checking, linting) that catches a class of bug before any test even runs.
+
+```mermaid
+flowchart TB
+    subgraph Trophy["Testing Trophy"]
+        direction TB
+        E2E2["E2E — few"]
+        INT2["Integration — most tests live here"]
+        UNIT2["Unit — some"]
+        STATIC["Static (types, lint) — foundation"]
+        E2E2 --- INT2 --- UNIT2 --- STATIC
+    end
+```
+
+The trophy isn't a rejection of the pyramid's logic — it's an argument that, for a lot of
+modern frontend/API work, integration tests give the best confidence-per-dollar, because
+they catch the wiring bugs that unit tests miss without paying full E2E cost.
+
+**Which one should you use?** Neither is universally "correct" — they're both applications
+of the same underlying principle (favor cheaper, faster levels; reserve E2E for what only
+E2E can verify) to different contexts. A library with complex pure logic tends toward a
+pyramid shape. A web app that's mostly UI wired to APIs tends to get more value from a
+trophy shape. Pick based on where your actual bugs come from, not by importing whichever
+diagram is trendier.
+
+## The ice-cream cone (anti-pattern)
+
+The shape you get by accident, not by design: lots of manual and E2E testing, a little
+integration testing, almost no unit testing.
+
+```mermaid
+flowchart TB
+    subgraph Cone["Ice-Cream Cone (anti-pattern)"]
+        direction TB
+        MANUAL["Manual testing — a lot"]
+        E2E3["E2E — a lot"]
+        INT3["Integration — a little"]
+        UNIT3["Unit — almost none"]
+        MANUAL --- E2E3 --- INT3 --- UNIT3
+    end
+```
+
+This shape emerges naturally when developers don't write tests and QA is expected to catch
+everything — QA compensates with more manual testing and more E2E automation, because that's
+the only level they have access to. The result: slow feedback (E2E suites take a long time
+to run), flaky CI (E2E tests have the most moving parts and the most opportunities to be
+flaky — see [determinism and flakiness](/automation-foundations/determinism-and-flakiness)),
+and expensive maintenance (every small UI change risks breaking dozens of brittle E2E tests).
+
+<Callout type="pitfall">
+  The ice-cream cone isn't a tooling problem, so it can't be fixed with a tooling change.
+  It's usually an ownership problem — testing is siloed to QA instead of being a
+  whole-team responsibility. Fixing the shape means developers writing unit and integration
+  tests as part of "done," not QA writing more E2E tests faster.
+</Callout>
+
+## Common mistakes
+
+- **Copying the pyramid ratios as a literal rule ("70/20/10").** The exact proportions
+  don't matter; what matters is the *direction* — more tests at cheaper levels, fewer at the
+  top — and that the shape matches where your actual bugs come from.
+- **Blaming QA for an ice-cream-cone shape.** The shape is a consequence of who owns testing
+  at each level. If only QA writes tests, only E2E and manual testing will exist, because
+  that's the only level QA typically has full access to without developer involvement.
+
+## Key takeaways
+
+- Push tests to the cheapest level that can catch the bug — that's the shared logic behind
+  both the pyramid and the trophy.
+- Pick pyramid vs. trophy based on where your bugs actually come from, not fashion.
+- An ice-cream-cone shape signals an ownership problem (testing siloed to QA), not just a
+  test-writing problem.

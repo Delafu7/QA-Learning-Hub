@@ -1,0 +1,82 @@
+---
+title: Boundary value analysis
+sidebar_position: 3
+description: Bugs cluster at the edges of valid ranges — test exactly there, not just in the middle.
+---
+
+# Boundary value analysis
+
+<LevelBadge level="beginner" /> <TimeEstimate minutes={15} />
+
+## Why this matters in real QA work
+
+Off-by-one errors (`<` where it should be `<=`, `>` instead of `>=`) are one of the most
+common bug classes in software, and they're invisible to a test that only checks a
+"typical" value in the middle of a range. Boundary value analysis exists because bugs are
+disproportionately likely to live exactly at the edges of valid ranges, not in the middle —
+so that's where testing effort should concentrate.
+
+## The concept
+
+For every boundary in the system (a minimum, a maximum, a length limit, a date cutoff), test:
+
+- The value **just inside** the valid range (should be accepted)
+- The value **exactly at** the boundary (should be accepted, if the boundary is inclusive)
+- The value **just outside** the valid range (should be rejected)
+
+This is usually written as testing the boundary value itself, one below, and one above —
+three points per boundary, which for a range with two boundaries (a minimum and a maximum)
+gives six test points total, covering the same ground far more precisely than testing five
+random values in the range.
+
+## Worked example: a discount code field, 3–10 characters
+
+| Test point | Value | Expected |
+|---|---|---|
+| Below minimum | 2 characters | Rejected |
+| At minimum | 3 characters | Accepted |
+| Just above minimum | 4 characters | Accepted |
+| Just below maximum | 9 characters | Accepted |
+| At maximum | 10 characters | Accepted |
+| Above maximum | 11 characters | Rejected |
+
+If the actual validation code says `length < 3 || length > 10` (correct) vs. accidentally
+`length <= 3 || length >= 10` (off-by-one, silently rejecting the 3- and 10-character cases
+that should be valid), only a test sitting exactly at the boundary catches it. A test using
+"5 characters" and "20 characters" — both real values a tester might pick without thinking
+about boundaries — would pass against the buggy code and miss the bug entirely.
+
+<Callout type="pitfall">
+  "Inclusive vs. exclusive" is the detail that makes or breaks this technique. Always confirm
+  from the spec (or by asking) whether the boundary value itself is valid or invalid before
+  writing the test — guessing wrong means your "correct" test is actually checking the wrong
+  behavior.
+</Callout>
+
+## Where boundaries show up beyond numeric ranges
+
+- String length limits (as above)
+- Date ranges (first/last day of a billing period, expiry dates)
+- File size limits (upload just under/at/over the max)
+- Collection sizes (an empty cart, exactly one item, the max number of items allowed)
+- Numeric precision (a price field that allows 2 decimal places — test 3)
+
+## Common mistakes
+
+- **Only testing one side of a boundary.** Testing "just above the maximum" without also
+  testing "exactly at the maximum" and "just below" leaves gaps — all three points matter,
+  because they test different failure modes.
+- **Forgetting boundaries that aren't in an obvious numeric field** — pagination (page 0,
+  the last page, one page past the last page), array indices, and collection sizes are
+  boundaries too.
+- **Assuming boundaries are always inclusive on the "valid" side.** Some are deliberately
+  exclusive (e.g. "must be under 10MB" often means 10MB itself is rejected) — verify, don't
+  assume.
+
+## Key takeaways
+
+- Test at, just inside, and just outside every boundary — that's where off-by-one bugs live.
+- Confirm whether each boundary is inclusive or exclusive before writing the test; guessing
+  wrong invalidates the test.
+- Boundaries exist beyond numbers: string length, dates, file size, and collection size all
+  have them.
