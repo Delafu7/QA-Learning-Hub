@@ -1,0 +1,62 @@
+---
+title: Fondamentaux du test logiciel
+description: Qualité, les sept principes, niveaux et types de tests, techniques de conception et test basé sur le risque.
+---
+
+# Fondamentaux du test logiciel
+
+<LevelBadge level="beginner" /> <TimeEstimate minutes={180} />
+
+**Objectifs d'apprentissage.** Définir la qualité en des termes qu'une partie prenante
+accepterait, expliquer ce que le test peut et ne peut pas prouver, situer n'importe quel
+test dans son niveau et son type, choisir une technique de conception de tests adaptée au
+problème devant vous, et prioriser l'effort de test par risque plutôt que par habitude.
+
+**Prérequis.** Aucun, au-delà de [Premiers pas](/getting-started).
+
+## Pourquoi ce parcours existe
+
+La plupart des erreurs de test ne sont pas des erreurs d'outillage — ce sont des erreurs
+sur quoi tester, combien, et pourquoi. Un testeur à l'aise avec Playwright mais flou sur le
+partitionnement en classes d'équivalence écrira quand même une suite qui rate des bugs de
+limites évidents. Ce parcours construit les modèles mentaux ; [Processus et pratique
+QA](/qa-process) et [Playwright](/playwright) s'appuient dessus.
+
+## Contenu de ce parcours
+
+1. [Ce que signifie la qualité](/testing-fundamentals/quality-qa-qc-testing) — qualité vs.
+   QA vs. QC, et le coût des défauts.
+2. [Les sept principes du test logiciel](/testing-fundamentals/seven-principles).
+3. [Niveaux de test](/testing-fundamentals/test-levels) — de l'unitaire à l'acceptation.
+4. [Types de test](/testing-fundamentals/test-types) — fonctionnel, régression, et la
+   famille non fonctionnelle.
+5. [Pyramide, trophée et cône de glace](/testing-fundamentals/test-pyramid-trophy-icecream)
+   — comment façonner une suite de tests.
+6. [Boîte noire, boîte blanche, boîte grise](/testing-fundamentals/black-white-grey-box).
+7. [Techniques de conception de tests](/testing-fundamentals/test-design-techniques) —
+   partitionnement en classes d'équivalence, valeurs limites, tables de décision,
+   transition d'états, pairwise/combinatoire, devination d'erreurs, chartes exploratoires.
+8. [Test basé sur le risque](/testing-fundamentals/risk-based-testing).
+9. [Test statique](/testing-fundamentals/static-testing) — revues, linting, analyse
+   statique.
+
+## Erreurs courantes
+
+- **Apprendre le vocabulaire comme des banalités.** « Quelle est la différence entre un
+  smoke test et un sanity test » n'est utile que si cela change ce que vous faites
+  réellement quand une build arrive. Lisez chaque page en pensant « donc qu'est-ce que je
+  fais différemment ».
+- **Supposer que les niveaux de test ne concernent que le développement.** Comprendre ce
+  que les tests unitaires et d'intégration couvrent déjà, c'est éviter d'écrire des tests
+  E2E redondants pour des choses déjà détectées deux niveaux plus bas, moins cher et plus
+  vite.
+
+## Points clés
+
+- La qualité est une propriété relative aux parties prenantes, pas une liste de contrôle ;
+  le test réduit le risque, il ne prouve pas l'absence de bugs.
+- Niveau et type de test sont deux axes indépendants — un test a à la fois un niveau (où il
+  s'exécute) et un ou plusieurs types (ce qu'il vérifie).
+- Les techniques de conception existent parce que « penser à quelques cas de test » ne
+  passe pas à l'échelle et ne généralise pas ; ce sont des moyens systématiques de trouver
+  les tests qui comptent.

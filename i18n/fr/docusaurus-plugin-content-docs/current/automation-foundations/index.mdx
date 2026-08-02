@@ -1,0 +1,65 @@
+---
+title: Fondamentaux de l'automatisation des tests
+description: Quand automatiser, patrons de conception, stratégie de données de test, flakiness et réflexion CI.
+---
+
+# Fondamentaux de l'automatisation des tests
+
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={140} />
+
+**Objectifs d'apprentissage.** Décider ce qui vaut la peine d'être automatisé grâce à un
+cadre de ROI plutôt qu'à l'instinct, reconnaître et appliquer les principaux patrons de
+conception d'automatisation, concevoir une stratégie de données de test qui ne se dégrade
+pas, diagnostiquer et prévenir la flakiness, choisir correctement entre mocks, stubs et
+fakes, et comprendre ce que « l'automatisation en CI » exige vraiment au-delà de « des
+tests qui passent en local ».
+
+**Prérequis.** [Fondamentaux du test logiciel](/testing-fundamentals) et, idéalement,
+[Processus et pratique QA](/qa-process) — ce parcours suppose que vous savez déjà *quoi*
+tester et se concentre sur la manière de bien l'automatiser.
+
+## Pourquoi ce parcours existe
+
+La maîtrise de l'outil (connaître l'API de Playwright) et le jugement d'automatisation
+(savoir quoi automatiser, comment le structurer, et comment le garder fiable) sont deux
+compétences différentes, et la seconde est ce qui distingue une suite à laquelle on fait
+confiance d'une suite qu'on apprend à ignorer. Ce parcours est délibérément indépendant de
+l'outil — tout ici s'applique que vous utilisiez Playwright, Cypress, ou autre chose — et le
+[parcours Playwright](/playwright) est l'endroit où ces principes s'appliquent concrètement.
+
+## Contenu de ce parcours
+
+1. [Quand automatiser (et quand ne pas le faire)](/automation-foundations/when-to-automate)
+   — réflexion sur le ROI.
+2. [La liste de contrôle des candidats à l'automatisation](/automation-foundations/automation-candidate-checklist).
+3. [Patrons de conception pour l'automatisation](/automation-foundations/design-patterns) —
+   Page Object Model, screenplay, fixtures, factories/builders.
+4. [Stratégie de données de test](/automation-foundations/test-data-strategy) — amorçage,
+   isolation, nettoyage.
+5. [Déterminisme et flakiness](/automation-foundations/determinism-and-flakiness).
+6. [Doublures de test et environnements](/automation-foundations/test-doubles-and-environments)
+   — mocking, stubbing, faking, et introduction au test de contrats.
+7. [Automatisation en CI](/automation-foundations/automation-in-ci) — parallélisation,
+   sharding, rapports, portes qualité.
+
+## Erreurs courantes
+
+- **Se lancer dans Playwright avant ce parcours.** Sans cadre de ROI ni bon jugement de
+  conception, il est facile de construire rapidement une suite volumineuse, fragile et
+  sur-automatisée — ce qui est pire que d'en construire une plus petite et bien conçue plus
+  lentement.
+- **Traiter la flakiness comme un problème spécifique à Playwright.** C'est une propriété
+  de la façon dont les tests sont écrits et de ce dont ils dépendent, et cela apparaît dans
+  tout outil d'automatisation — les causes et les solutions de ce parcours s'appliquent
+  quel que soit le framework.
+
+## Points clés
+
+- L'automatisation est un investissement avec un coût continu réel (maintenance) ; tout ce
+  qui *peut* être automatisé ne *devrait* pas forcément l'être.
+- Les patrons de conception existent pour garder maintenable une suite en croissance — les
+  ajouter après coup à une suite déjà volumineuse et non structurée coûte bien plus cher que
+  de commencer avec eux.
+- Une suite à laquelle on ne fait pas confiance (parce qu'elle est instable, lente, ou que
+  personne ne comprend ses échecs) apporte moins de valeur qu'une suite plus petite à
+  laquelle on fait confiance.

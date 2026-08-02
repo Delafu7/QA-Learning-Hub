@@ -1,0 +1,70 @@
+---
+title: Techniques de conception de tests
+description: Des moyens systématiques de choisir quels cas de test comptent vraiment, plutôt que de deviner.
+---
+
+# Techniques de conception de tests
+
+<LevelBadge level="beginner" /> <TimeEstimate minutes={10} />
+
+## Pourquoi c'est important dans le travail QA réel
+
+Le principe 2 des [sept principes](/testing-fundamentals/seven-principles) dit que le test
+exhaustif est impossible. Ces techniques répondent à « comment choisir un petit ensemble de
+cas de test qui a réellement des chances de trouver des bugs, au lieu d'un sous-ensemble
+arbitraire ». Chacune cible une classe spécifique de bug que la rédaction improvisée de cas
+de test rate systématiquement.
+
+## Les techniques de cette section
+
+- **[Partitionnement en classes d'équivalence](/testing-fundamentals/test-design-techniques/equivalence-partitioning)**
+  — regroupez les entrées en classes censées se comporter de la même façon, testez un
+  représentant par classe.
+- **[Analyse des valeurs limites](/testing-fundamentals/test-design-techniques/boundary-value-analysis)**
+  — les bugs se concentrent aux limites des plages valides ; testez exactement là.
+- **[Tables de décision](/testing-fundamentals/test-design-techniques/decision-tables)** —
+  modélisez systématiquement les combinaisons de règles métier pour n'en manquer aucune.
+- **[Test de transition d'états](/testing-fundamentals/test-design-techniques/state-transition)**
+  — pour tout ce qui a des états distincts et des règles sur la façon de passer de l'un à
+  l'autre.
+- **[Test par paires / combinatoire](/testing-fundamentals/test-design-techniques/pairwise-combinatorial)**
+  — quand vous avez trop de paramètres pour tester chaque combinaison, mais que la plupart
+  des bugs viennent de l'interaction entre seulement deux d'entre eux.
+- **[Devination d'erreurs et chartes exploratoires](/testing-fundamentals/test-design-techniques/error-guessing-exploratory-charters)**
+  — des moyens structurés d'exploiter l'intuition et l'expérience du testeur.
+
+## Comment choisir
+
+| Si le problème ressemble à... | Utilisez... |
+|---|---|
+| Un champ ou paramètre avec des plages valides/invalides | Partitionnement en classes d'équivalence + valeurs limites (presque toujours ensemble) |
+| Plusieurs règles métier qui se combinent pour décider d'un résultat | Tables de décision |
+| Quelque chose qui traverse des états distincts (statut d'une commande, étapes d'un assistant, statut d'un compte) | Test de transition d'états |
+| Beaucoup d'options de configuration où tester chaque combinaison est infaisable | Test par paires / combinatoire |
+| Une nouvelle fonctionnalité sans modèle formel clair, ou « j'ai un pressentiment que c'est fragile » | Devination d'erreurs / chartes exploratoires |
+
+Ces techniques ne s'excluent pas mutuellement — un formulaire de connexion réaliste reçoit
+un partitionnement en classes d'équivalence et des valeurs limites sur ses champs, plus de
+la devination d'erreurs pour des choses comme les tentatives d'injection SQL qu'aucune
+technique formelle ne détecterait seule. Le [Jalon M01](/milestones/m01-login-boundary-values)
+vous fait appliquer deux de ces techniques ensemble sur un formulaire réel.
+
+## Erreurs courantes
+
+- **Choisir une technique et l'utiliser pour tout.** Chaque technique cible une classe
+  spécifique de bug ; une table de décision ne vous aidera pas à trouver un bug de limite,
+  et l'analyse des valeurs limites ne vous aidera pas à modéliser une politique de remise à
+  cinq règles.
+- **Les traiter comme séparées du test exploratoire.** Les techniques formelles vous disent
+  *où* regarder ; le test exploratoire, c'est comment vous approfondissez ce que vous
+  trouvez en regardant. Elles sont complémentaires, pas concurrentes.
+
+## Points clés
+
+- Les techniques de conception de tests existent parce que le test exhaustif est
+  impossible — elles permettent de choisir délibérément un petit ensemble de cas à forte
+  valeur.
+- Adaptez la technique à la forme du problème ; la plupart des fonctionnalités réelles en
+  nécessitent plus d'une.
+- Les techniques formelles et le test exploratoire fonctionnent ensemble, pas comme des
+  alternatives.

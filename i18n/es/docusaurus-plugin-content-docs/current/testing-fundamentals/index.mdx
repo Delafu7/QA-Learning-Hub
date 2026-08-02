@@ -1,0 +1,59 @@
+---
+title: Fundamentos del testing
+description: Calidad, los siete principios, niveles y tipos de pruebas, técnicas de diseño y testing basado en riesgo.
+---
+
+# Fundamentos del testing
+
+<LevelBadge level="beginner" /> <TimeEstimate minutes={180} />
+
+**Objetivos de aprendizaje.** Definir la calidad en términos que un stakeholder aceptaría,
+explicar qué puede y no puede probar el testing, ubicar cualquier prueba en su nivel y tipo,
+elegir una técnica de diseño de pruebas que encaje con el problema que tienes delante, y
+priorizar el esfuerzo de testing por riesgo en vez de por costumbre.
+
+**Prerrequisitos.** Ninguno, más allá de [Primeros pasos](/getting-started).
+
+## Por qué existe esta ruta
+
+La mayoría de los errores de testing no son errores de herramientas — son errores en qué
+probar, cuánto, y por qué. Un tester fluido en Playwright pero impreciso en particionamiento
+de equivalencia seguirá escribiendo una suite que se pierde bugs obvios de límites. Esta
+ruta construye los modelos mentales; [Proceso y Oficio de QA](/qa-process) y
+[Playwright](/playwright) se construyen sobre ellos.
+
+## Qué hay en esta ruta
+
+1. [Qué significa la calidad](/testing-fundamentals/quality-qa-qc-testing) — calidad vs. QA
+   vs. QC, y el costo de los defectos.
+2. [Los siete principios del testing](/testing-fundamentals/seven-principles).
+3. [Niveles de prueba](/testing-fundamentals/test-levels) — de unitario a aceptación.
+4. [Tipos de prueba](/testing-fundamentals/test-types) — funcional, regresión, y la familia
+   no funcional.
+5. [Pirámide, trofeo y cono de helado](/testing-fundamentals/test-pyramid-trophy-icecream) —
+   cómo dar forma a una suite de pruebas.
+6. [Caja negra, caja blanca y caja gris](/testing-fundamentals/black-white-grey-box).
+7. [Técnicas de diseño de pruebas](/testing-fundamentals/test-design-techniques) —
+   particionamiento de equivalencia, valores límite, tablas de decisión, transición de
+   estados, pairwise/combinatorio, adivinación de errores, cartas exploratorias.
+8. [Testing basado en riesgo](/testing-fundamentals/risk-based-testing).
+9. [Testing estático](/testing-fundamentals/static-testing) — revisiones, linting, análisis
+   estático.
+
+## Errores comunes
+
+- **Aprender el vocabulario como trivia.** "Cuál es la diferencia entre un smoke test y un
+  sanity test" solo es útil si cambia lo que realmente haces cuando llega un build. Lee
+  cada página pensando "entonces qué hago diferente".
+- **Asumir que los niveles de prueba solo importan a desarrollo.** Entender qué ya cubren
+  las pruebas unitarias e de integración es cómo evitas escribir pruebas E2E redundantes
+  para cosas que ya se detectan dos niveles antes, de forma más barata y rápida.
+
+## Puntos clave
+
+- La calidad es una propiedad relativa al stakeholder, no una lista de verificación; el
+  testing reduce el riesgo, no prueba la ausencia de bugs.
+- Los niveles y tipos de prueba son dos ejes independientes — una prueba tiene tanto un
+  nivel (dónde se ejecuta) como uno o más tipos (qué está comprobando).
+- Las técnicas de diseño existen porque "pensar en algunos casos de prueba" no escala ni
+  generaliza; son formas sistemáticas de encontrar las pruebas que importan.

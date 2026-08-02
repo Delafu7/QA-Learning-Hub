@@ -1,0 +1,49 @@
+---
+title: Niveau 1 — Mécanique essentielle
+description: Localisateurs, attente automatique, assertions, et gestion des éléments réels de l'interface.
+---
+
+# Niveau 1 — Mécanique essentielle
+
+<LevelBadge level="beginner" /> <TimeEstimate minutes={90} />
+
+**Objectifs d'apprentissage.** Écrire des localisateurs qui survivent aux changements réels
+de l'interface, comprendre exactement ce que Playwright attend (et pourquoi vous n'avez
+presque jamais besoin d'attendre manuellement), utiliser correctement les assertions
+web-first, et gérer toute la gamme des éléments réels de l'interface — champs, listes
+déroulantes, fichiers, dialogues, iframes et plus.
+
+**Prérequis.** [Niveau 0 — Orientation](/playwright/level-0-orientation).
+
+## Contenu de ce niveau
+
+1. [Localisateurs](/playwright/level-1-core-mechanics/locators) — localisateurs basés sur
+   le rôle en priorité, chaînage, filtrage, mode strict.
+2. [Attente automatique et actionnabilité](/playwright/level-1-core-mechanics/auto-waiting-and-actionability)
+   — et pourquoi `waitForTimeout` est un anti-pattern.
+3. [Assertions](/playwright/level-1-core-mechanics/assertions) — assertions web-first,
+   assertions souples, matchers personnalisés.
+4. [Gestion des champs, listes déroulantes, dialogues, iframes et plus](/playwright/level-1-core-mechanics/handling-elements).
+
+C'est le niveau où se trouvent les [Jalons M04](/milestones/m04-first-playwright-tests),
+[M05](/milestones/m05-role-based-locators) et
+[M06](/milestones/m06-replace-sleeps-with-waits).
+
+## Erreurs courantes
+
+- **Apprendre la syntaxe des localisateurs sans comprendre *pourquoi* les localisateurs
+  basés sur le rôle sont recommandés.** Le « pourquoi » (résilience aux refactorisations,
+  alignement avec l'accessibilité) est ce qui vous permet de faire de bons choix sur les
+  éléments qui ne rentrent pas clairement dans les cas courants.
+- **Reprendre des habitudes d'attente issues de l'expérience Selenium.** Les attentes
+  explicites sont largement inutiles dans Playwright — importer cette habitude produit des
+  tests plus lents et plus verbeux sans aucun bénéfice.
+
+## Points clés
+
+- Localisateurs, attente et assertions dans Playwright sont conçus pour fonctionner
+  ensemble — l'attente automatique est intégrée à la fois dans les actions des
+  localisateurs et dans les assertions web-first, ce qui explique pourquoi vous écrivez
+  rarement des attentes explicites.
+- Bien maîtriser ce niveau est ce qui détermine le plus directement si votre suite est
+  résiliente ou instable — cela vaut la peine d'y consacrer du temps réel.

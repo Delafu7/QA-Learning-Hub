@@ -1,0 +1,264 @@
+---
+title: "Glossaire"
+description: Terminologie QA et test logiciel alignée sur l'ISTQB, définie simplement.
+---
+
+# Glossaire
+
+<LevelBadge level="beginner" /> <TimeEstimate minutes={15} />
+
+Les définitions ici sont alignées sur la terminologie ISTQB largement utilisée, mais
+paraphrasées en langage simple, non citées textuellement. Lorsqu'un terme est standard dans
+l'industrie en anglais même hors des équipes anglophones (comme *flaky*, *fixture* ou
+*locator*), il est conservé en anglais avec une courte explication, tel qu'il est réellement
+utilisé dans les équipes internationales.
+
+## A
+
+**Analyse des valeurs limites** — tester juste à l'intérieur, exactement à, et juste à
+l'extérieur de chaque limite d'une plage valide, car les défauts se concentrent aux
+frontières. Voir [Analyse des valeurs limites](/testing-fundamentals/test-design-techniques/boundary-value-analysis).
+
+**Attente automatique** — voir Auto-waiting.
+
+**Auto-waiting (attente automatique)** — l'ensemble des conditions (attaché, visible,
+stable, non obstrué, activé) que Playwright attend avant d'effectuer une action sur un
+élément. Voir [Attente automatique et actionnabilité](/playwright/level-1-core-mechanics/auto-waiting-and-actionability).
+
+## B
+
+**Boîte blanche (white-box)** — utiliser la connaissance de la structure interne du code
+(branches, chemins) pour concevoir des tests. Voir [Boîte noire, boîte blanche, boîte
+grise](/testing-fundamentals/black-white-grey-box).
+
+**Boîte grise (grey-box)** — utiliser une connaissance partielle de l'implémentation interne
+(un schéma, un contrat d'API) pour concevoir des tests boîte noire plus intelligents. Voir
+[Boîte noire, boîte blanche, boîte grise](/testing-fundamentals/black-white-grey-box).
+
+**Boîte noire (black-box)** — concevoir des tests uniquement à partir des exigences/
+spécifications, sans connaissance de l'implémentation interne. Voir [Boîte noire, boîte
+blanche, boîte grise](/testing-fundamentals/black-white-grey-box).
+
+## C
+
+**Contrat, test de** — vérifier que les attentes d'un consommateur envers un fournisseur
+correspondent à ce que le fournisseur retourne réellement, sans que les deux services
+s'exécutent ensemble. Voir [Validation de contrat vs. de
+schéma](/api-testing/contract-and-schema-validation).
+
+**Couverture (coverage)** — la proportion de code (ou d'exigences) exercée par une suite de
+tests. Un plancher utile, pas une preuve de qualité. Voir [Métriques qui aident et métriques
+qui trompent](/qa-process/metrics).
+
+**Critères d'acceptation** — les conditions spécifiques et vérifiables qu'un travail doit
+satisfaire pour être considéré comme terminé. Voir [Exigences, critères d'acceptation et
+DoR/DoD](/qa-process/requirements-acceptance-criteria).
+
+**Cycle de vie du défaut** — les états par lesquels passe un défaut signalé, de Nouveau à
+Fermé, incluant Trié, En cours, Résolu et Vérifié. Voir [Rapport de bugs](/qa-process/bug-reporting).
+
+## D
+
+**Défaut (bug)** — une anomalie dans un composant ou un système pouvant l'empêcher de
+remplir sa fonction requise.
+
+**Definition of Done (DoD)** — une liste de contrôle convenue par l'équipe qu'un travail
+doit satisfaire pour être considéré comme terminé. Voir [Exigences, critères d'acceptation
+et DoR/DoD](/qa-process/requirements-acceptance-criteria).
+
+**Definition of Ready (DoR)** — une liste de contrôle convenue par l'équipe qu'un ticket
+doit satisfaire avant que le travail ne commence. Voir [Exigences, critères d'acceptation et
+DoR/DoD](/qa-process/requirements-acceptance-criteria).
+
+**Doublure de test (test double)** — tout objet se substituant à une dépendance réelle
+pendant un test (stub, mock ou fake). Voir [Doublures de test et
+environnements](/automation-foundations/test-doubles-and-environments).
+
+## É
+
+**État, test de transition d'** — tester les transitions valides et invalides entre un
+ensemble explicite d'états. Voir [Test de transition d'états](/testing-fundamentals/test-design-techniques/state-transition).
+
+## F
+
+**Fake** — une doublure de test qui implémente un comportement réel et simplifié, plutôt que
+de simplement retourner des données prédéfinies. Voir [Doublures de test et
+environnements](/automation-foundations/test-doubles-and-environments).
+
+**Fixture** — un élément réutilisable de configuration et de nettoyage, injecté par nom dans
+un test. Dans Playwright spécifiquement, les fixtures forment un graphe de dépendances
+résolu automatiquement. Voir [Hooks et fixtures](/playwright/level-2-structuring-a-suite/fixtures-and-hooks).
+
+**Flaky (test instable)** — un test qui réussit et échoue de manière intermittente sans
+aucun changement dans le code testé. Voir [Déterminisme et
+flakiness](/automation-foundations/determinism-and-flakiness).
+
+## H
+
+**HAR** (HTTP Archive) — un format de fichier enregistrant un ensemble complet d'interactions
+réseau, utilisable pour rejouer un trafic réseau réaliste dans les tests. Voir [Interception
+et simulation de réseau](/playwright/level-3-advanced/network-interception).
+
+## I
+
+**Idempotence** — une propriété où effectuer une opération plusieurs fois produit le même
+résultat que l'effectuer une seule fois. Voir [Fondamentaux HTTP](/api-testing/http-fundamentals).
+
+## L
+
+**Locator (localisateur)** — un objet Playwright décrivant comment trouver un ou plusieurs
+éléments sur la page, évalué de manière différée à chaque utilisation. Voir
+[Localisateurs](/playwright/level-1-core-mechanics/locators).
+
+## M
+
+**Mise en quarantaine (quarantine)** — marquer explicitement un test connu comme instable,
+l'excluant de la suite bloquante, avec un responsable et une échéance, plutôt que de le
+laisser en place ou de le supprimer silencieusement. Voir [Déterminisme et
+flakiness](/automation-foundations/determinism-and-flakiness).
+
+**Mock** — une doublure de test qui retourne des données prédéfinies et permet au test de
+vérifier comment elle a été appelée (nombre de fois, arguments). Voir [Doublures de test et
+environnements](/automation-foundations/test-doubles-and-environments).
+
+## N
+
+**Niveau de test (test level)** — l'étendue du système qu'un test exerce : unitaire,
+intégration, composant, contrat, système, E2E, acceptation. Voir [Niveaux de
+test](/testing-fundamentals/test-levels).
+
+## P
+
+**Page Object Model (POM)** — un patron de conception qui encapsule les localisateurs et
+interactions d'une page derrière une classe. Voir [Patrons de conception pour
+l'automatisation](/automation-foundations/design-patterns).
+
+**Paires, test par (pairwise)** — une technique combinatoire qui teste chaque *paire* de
+valeurs de paramètres ensemble, dans un ensemble bien plus petit que le test combinatoire
+complet. Voir [Test par paires / combinatoire](/testing-fundamentals/test-design-techniques/pairwise-combinatorial).
+
+**Partitionnement en classes d'équivalence** — regrouper les entrées en classes censées se
+comporter de la même façon, en testant un représentant par classe. Voir [Partitionnement en
+classes d'équivalence](/testing-fundamentals/test-design-techniques/equivalence-partitioning).
+
+**Plan de test (test plan)** — un document au niveau d'une fonctionnalité ou d'une release
+décrivant ce qui sera testé, comment, et par qui. Voir [Plans de test et stratégie de
+test](/qa-process/test-plan-strategy).
+
+**Priorité** — une décision de planification sur l'urgence de corriger un défaut, par
+rapport aux autres travaux. Distincte de la gravité. Voir [Rapport de bugs](/qa-process/bug-reporting).
+
+**Pyramide de test (test pyramid)** — une forme de suite favorisant de nombreux tests
+unitaires rapides, moins de tests d'intégration, et peu de tests E2E. Voir [Pyramide,
+trophée et cône de glace](/testing-fundamentals/test-pyramid-trophy-icecream).
+
+## Q
+
+**QA (assurance qualité)** — activités au niveau processus visant à prévenir les défauts
+(revues, standards, Definition of Done). Voir [Ce que signifie la
+qualité](/testing-fundamentals/quality-qa-qc-testing).
+
+**QC (contrôle qualité)** — activités de vérification au niveau produit trouvant des défauts
+déjà présents dans un artefact construit. Voir [Ce que signifie la
+qualité](/testing-fundamentals/quality-qa-qc-testing).
+
+## R
+
+**Régression, test de** — réexécuter des tests après un changement pour confirmer que rien
+de ce qui fonctionnait auparavant n'a été cassé. Voir [Types de test](/testing-fundamentals/test-types).
+
+## S
+
+**Sanity testing** — une vérification étroite et ciblée qu'un correctif spécifique
+fonctionne, sans retester toute la zone environnante. Voir [Types de
+test](/testing-fundamentals/test-types).
+
+**Screenplay, patron** — une alternative compositionnelle au POM, modélisant les tests
+autour d'acteurs effectuant des tâches à l'aide de capacités. Voir [Patrons de conception
+pour l'automatisation](/automation-foundations/design-patterns).
+
+**Shift-left** — déplacer les activités qualité (revues, analyse statique, test) plus tôt
+dans le calendrier de développement, car les défauts coûtent moins cher à corriger plus ils
+sont détectés tôt. Voir [Ce que signifie la qualité](/testing-fundamentals/quality-qa-qc-testing).
+
+**Smoke testing** — un ensemble petit et rapide de vérifications qu'une build n'est pas
+fondamentalement cassée, avant d'investir plus de temps de test dessus. Voir [Types de
+test](/testing-fundamentals/test-types).
+
+**StorageState** — un mécanisme Playwright pour enregistrer et réutiliser les cookies et le
+stockage local d'un contexte de navigateur, le plus souvent pour éviter de se connecter via
+l'interface dans chaque test. Voir [Authentification](/playwright/level-2-structuring-a-suite/authentication).
+
+**Stub** — une doublure de test qui retourne des données prédéfinies sans que le test
+vérifie comment elle a été appelée. Voir [Doublures de test et
+environnements](/automation-foundations/test-doubles-and-environments).
+
+**Stratégie de test (test strategy)** — un document au niveau organisation ou produit
+décrivant l'approche générale du test. Voir [Plans de test et stratégie de
+test](/qa-process/test-plan-strategy).
+
+## T
+
+**Table de décision (decision table)** — une technique qui énumère chaque combinaison d'un
+ensemble de conditions et leurs résultats attendus, utilisée pour tester des règles métier à
+conditions multiples. Voir [Tables de décision](/testing-fundamentals/test-design-techniques/decision-tables).
+
+**Test basé sur le risque** — prioriser l'effort de test par probabilité x impact plutôt
+qu'uniformément ou par habitude. Voir [Test basé sur le risque](/testing-fundamentals/risk-based-testing).
+
+**Test d'acceptation** — vérifier que le système répond aux exigences métier/utilisateur
+convenues, souvent le dernier niveau de test avant la mise en production. Voir [Niveaux de
+test](/testing-fundamentals/test-levels).
+
+**Test de bout en bout (E2E)** — piloter une pile complète réelle (ou quasi réelle) à
+travers un parcours utilisateur complet, généralement via l'interface. Voir [Niveaux de
+test](/testing-fundamentals/test-levels).
+
+**Test de composants** — tester un seul composant d'UI de manière isolée, avec un moteur de
+rendu réel mais des dépendances simulées. Voir [Niveaux de test](/testing-fundamentals/test-levels).
+
+**Test d'intégration** — tester que deux unités réelles ou plus coopèrent correctement. Voir
+[Niveaux de test](/testing-fundamentals/test-levels).
+
+**Test double** — voir Doublure de test.
+
+**Test exploratoire** — conception, exécution et apprentissage de tests simultanés, guidés
+par une charte plutôt que par un script préécrit. Voir [Devination d'erreurs et chartes
+exploratoires](/testing-fundamentals/test-design-techniques/error-guessing-exploratory-charters).
+
+**Test négatif** — envoyer délibérément des entrées invalides, mal formées ou inattendues
+pour vérifier qu'un système échoue correctement. Voir [Test négatif](/api-testing/negative-testing).
+
+**Test non fonctionnel** — tester *à quel point* un système fait bien ce qu'il fait
+(performance, sécurité, accessibilité, utilisabilité, compatibilité), par opposition à *s'il*
+le fait. Voir [Types de test](/testing-fundamentals/test-types).
+
+**Test statique** — trouver des défauts en examinant un artefact sans l'exécuter (revues,
+linting, analyse statique). Voir [Test statique](/testing-fundamentals/static-testing).
+
+**Test système** — tester l'application entière comme une boîte noire, généralement via des
+API plutôt que nécessairement via l'interface. Voir [Niveaux de test](/testing-fundamentals/test-levels).
+
+**Test unitaire** — tester une seule unité de code (fonction/classe/module) de manière
+isolée, avec les dépendances remplacées par des doublures de test. Voir [Niveaux de
+test](/testing-fundamentals/test-levels).
+
+**Trace** — un enregistrement complet et sauvegardé de l'exécution d'un test Playwright
+(actions, captures du DOM, réseau, console), consultable plus tard indépendamment de
+l'environnement dans lequel il a été capturé. Voir [Codegen, mode UI et le visualiseur de
+traces](/playwright/level-0-orientation/codegen-ui-mode-trace-viewer).
+
+**Trois amigos (three amigos)** — une pratique réunissant les perspectives produit,
+développement et test avant le début du développement d'un travail. Voir [Collaboration,
+cérémonies agiles et les trois amigos](/qa-process/collaboration-agile-three-amigos).
+
+**Trophée de test (testing trophy)** — une variante de forme de suite favorisant une large
+couche d'intégration et une base d'analyse statique mince, courante pour le test
+d'applications web. Voir [Pyramide, trophée et cône de
+glace](/testing-fundamentals/test-pyramid-trophy-icecream).
+
+## V
+
+**Validation de schéma (schema validation)** — vérifier la structure d'une seule réponse
+(noms de champs, types, champs requis) par rapport à une forme définie. Voir [Validation de
+contrat vs. de schéma](/api-testing/contract-and-schema-validation).

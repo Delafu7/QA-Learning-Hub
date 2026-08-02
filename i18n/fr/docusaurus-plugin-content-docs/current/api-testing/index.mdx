@@ -1,0 +1,64 @@
+---
+title: Test d'API
+description: Fondamentaux HTTP, validation de contrats et de schémas, test d'API avec Playwright, flux d'authentification, et test négatif.
+---
+
+# Test d'API
+
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={90} />
+
+**Objectifs d'apprentissage.** Raisonner correctement sur les méthodes et codes de statut
+HTTP, comprendre la différence entre validation de contrat et de schéma, écrire des tests
+d'API avec la fixture `request` de Playwright, tester des flux d'authentification y compris
+l'expiration et le rafraîchissement de jetons, et concevoir des tests négatifs qui examinent
+réellement la gestion des erreurs d'une API plutôt que de se limiter au chemin nominal.
+
+**Prérequis.** [Niveau 1 — Mécanique essentielle](/playwright/level-1-core-mechanics) (pour
+la familiarité avec `expect` et le modèle de fixtures de Playwright) et, idéalement, [Test
+d'API avec la fixture request](/playwright/level-3-advanced/api-testing-with-playwright), qui
+couvre l'angle hybride API+UI que ce parcours ne répète pas.
+
+## Pourquoi ce parcours existe
+
+Les API sont souvent plus rapides, plus stables et moins coûteuses à tester que l'interface
+construite par-dessus — voir [pyramide/trophée de test](/testing-fundamentals/test-pyramid-trophy-icecream)
+— et une grande part des défauts du monde réel se situe à la frontière de l'API : mauvais
+codes de statut, formes d'erreur incohérentes, validation manquante, authentification
+cassée. Ce parcours traite le test d'API comme une discipline à part entière, distincte de
+l'utilisation de la fixture `request` comme raccourci de configuration pour les tests d'UI
+(ce que couvre la page du Niveau 3 du parcours Playwright).
+
+Les exemples de ce parcours utilisent deux petites API publiques et stables afin que chaque
+exemple soit exécutable : [jsonplaceholder.typicode.com](https://jsonplaceholder.typicode.com)
+pour les exemples généraux de CRUD et de schémas, et [dummyjson.com](https://dummyjson.com)
+pour les exemples de flux d'authentification, car elle dispose d'un véritable flux de
+connexion/rafraîchissement/point de terminaison protégé qui émet de vrais JWT sans
+inscription ni clé d'API.
+
+## Contenu de ce parcours
+
+1. [Fondamentaux HTTP](/api-testing/http-fundamentals) — méthodes, codes de statut,
+   en-têtes, idempotence.
+2. [Validation de contrat vs. de schéma](/api-testing/contract-and-schema-validation).
+3. [Test d'API avec Playwright](/api-testing/testing-apis-with-playwright).
+4. [Test des flux d'authentification](/api-testing/auth-flows).
+5. [Test négatif](/api-testing/negative-testing).
+
+## Erreurs courantes
+
+- **Ne tester que le chemin nominal.** Les API sont consommées par d'autres logiciels, pas
+  par un humain indulgent — entrées mal formées, champs manquants et mauvais types
+  atteignent constamment les API en production et nécessitent une couverture explicite et
+  délibérée (voir [test négatif](/api-testing/negative-testing)).
+- **Traiter « la réponse est arrivée » comme un succès.** Un 200 avec le mauvais corps, ou
+  un 500 déguisé en 200 avec un message d'erreur à l'intérieur, nécessitent tous deux de
+  vraies assertions sur le statut *et* la forme, pas seulement « aucune exception n'a été
+  levée ».
+
+## Points clés
+
+- Les tests d'API sont souvent plus rapides et plus stables que les tests d'UI pour la même
+  logique sous-jacente — ils appartiennent plus bas dans la [pyramide de
+  test](/testing-fundamentals/test-pyramid-trophy-icecream) précisément pour cette raison.
+- Ce parcours traite le test d'API comme une cible de premier ordre, pas seulement comme un
+  moyen d'accélérer la configuration des tests d'UI.

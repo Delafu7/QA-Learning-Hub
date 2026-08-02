@@ -1,0 +1,46 @@
+---
+title: Nivel 4 — Práctica profesional
+description: CI, el manual de triaje de flakiness, rendimiento de la suite, mantenibilidad, y un catálogo completo de anti-patrones.
+---
+
+# Nivel 4 — Práctica profesional
+
+<LevelBadge level="advanced" /> <TimeEstimate minutes={130} />
+
+**Objetivos de aprendizaje.** Ejecutar Playwright de forma fiable en GitHub Actions con
+cacheo y sharding, diagnosticar y corregir pruebas inestables sistemáticamente usando el
+Trace Viewer, mantener rápida una suite en crecimiento, revisar PRs de automatización
+eficazmente, y reconocer a simple vista todo el rango de anti-patrones de automatización.
+
+**Prerrequisitos.** [Nivel 3 — Avanzado](/playwright/level-3-advanced). Este nivel trata
+sobre operar una suite a lo largo del tiempo, no sobre escribir tus primeras pruebas — la
+mayor parte encajará mejor una vez que hayas sentido el dolor que resuelve.
+
+## Qué hay en este nivel
+
+1. [Ejecutar Playwright en CI](/playwright/level-4-professional-practice/playwright-in-ci)
+   — GitHub Actions, Docker, cacheo, sharding, reportes fusionados.
+2. [El manual de triaje de flakiness](/playwright/level-4-professional-practice/flakiness-triage-playbook).
+3. [Rendimiento de la suite](/playwright/level-4-professional-practice/suite-performance).
+4. [Mantenibilidad y revisión de PR](/playwright/level-4-professional-practice/maintainability-and-pr-review).
+5. [Catálogo de anti-patrones](/playwright/level-4-professional-practice/anti-patterns-catalogue)
+   — la lista completa, en un solo lugar.
+
+Los hitos **M11** a **M14** — los más avanzados del currículo — están construidos para
+este nivel.
+
+## Errores comunes
+
+- **Tratar este nivel como "pulido" opcional después del trabajo "real" de los Niveles 1-3.**
+  Una suite que no se opera de forma fiable en CI, que no se triaje cuando falla de forma
+  inestable, y que no se revisa por calidad, aporta cada vez menos valor con el tiempo, sin
+  importar lo bien escritas que estuvieran las pruebas individuales originalmente.
+
+## Puntos clave
+
+- Los Niveles 0-3 tratan sobre escribir buenas pruebas; este nivel trata sobre mantener una
+  suite confiable y rápida a medida que crece y envejece — un conjunto de habilidades
+  genuinamente distinto e igual de importante.
+- El catálogo de anti-patrones al final de este nivel vale la pena guardarlo en marcadores —
+  es la forma más rápida de detectar un problema en una PR antes de que se convierta en
+  práctica establecida.

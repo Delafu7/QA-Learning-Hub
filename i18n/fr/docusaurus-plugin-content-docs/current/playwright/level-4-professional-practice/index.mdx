@@ -1,0 +1,48 @@
+---
+title: Niveau 4 — Pratique professionnelle
+description: CI, le guide de triage du flakiness, performance de la suite, maintenabilité, et un catalogue complet d'anti-patterns.
+---
+
+# Niveau 4 — Pratique professionnelle
+
+<LevelBadge level="advanced" /> <TimeEstimate minutes={130} />
+
+**Objectifs d'apprentissage.** Exécuter Playwright de manière fiable dans GitHub Actions
+avec mise en cache et sharding, diagnostiquer et corriger systématiquement les tests
+instables à l'aide du Trace Viewer, garder rapide une suite en croissance, revoir
+efficacement les PR d'automatisation, et reconnaître au premier coup d'œil toute la gamme
+des anti-patterns d'automatisation.
+
+**Prérequis.** [Niveau 3 — Avancé](/playwright/level-3-advanced). Ce niveau porte sur
+l'exploitation d'une suite dans la durée, pas sur l'écriture de vos premiers tests — la
+majeure partie sera mieux comprise une fois que vous aurez ressenti la douleur qu'elle
+résout.
+
+## Contenu de ce niveau
+
+1. [Exécuter Playwright en CI](/playwright/level-4-professional-practice/playwright-in-ci)
+   — GitHub Actions, Docker, mise en cache, sharding, rapports fusionnés.
+2. [Le guide de triage du flakiness](/playwright/level-4-professional-practice/flakiness-triage-playbook).
+3. [Performance de la suite](/playwright/level-4-professional-practice/suite-performance).
+4. [Maintenabilité et revue de PR](/playwright/level-4-professional-practice/maintainability-and-pr-review).
+5. [Catalogue d'anti-patterns](/playwright/level-4-professional-practice/anti-patterns-catalogue)
+   — la liste complète, en un seul endroit.
+
+Les jalons **M11** à **M14** — les plus avancés du programme — sont conçus pour ce niveau.
+
+## Erreurs courantes
+
+- **Traiter ce niveau comme un « polissage » optionnel après le « vrai » travail des
+  Niveaux 1-3.** Une suite qui n'est pas exploitée de manière fiable en CI, qui n'est pas
+  triée quand elle devient instable, et qui n'est pas revue pour sa qualité, apporte de
+  moins en moins de valeur avec le temps, peu importe la qualité de rédaction initiale des
+  tests individuels.
+
+## Points clés
+
+- Les Niveaux 0-3 portent sur l'écriture de bons tests ; ce niveau porte sur le maintien
+  d'une suite fiable et rapide à mesure qu'elle grandit et vieillit — un ensemble de
+  compétences véritablement différent et tout aussi important.
+- Le catalogue d'anti-patterns à la fin de ce niveau mérite d'être mis en favori — c'est le
+  moyen le plus rapide de repérer un problème dans une PR avant qu'il ne devienne une
+  pratique établie.

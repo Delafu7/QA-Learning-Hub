@@ -1,0 +1,62 @@
+---
+title: Testing de APIs
+description: Fundamentos de HTTP, validación de contratos y esquemas, testing de APIs con Playwright, flujos de autenticación, y testing negativo.
+---
+
+# Testing de APIs
+
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={90} />
+
+**Objetivos de aprendizaje.** Razonar correctamente sobre códigos de estado y métodos HTTP,
+entender la diferencia entre validación de contrato y de esquema, escribir pruebas de API
+con la fixture `request` de Playwright, probar flujos de autenticación incluyendo expiración
+y renovación de tokens, y diseñar pruebas negativas que realmente examinen el manejo de
+errores de una API en vez de limitarse al camino feliz.
+
+**Prerrequisitos.** [Nivel 1 — Mecánica esencial](/playwright/level-1-core-mechanics) (para
+familiarizarte con `expect` y el modelo de fixtures de Playwright) e, idealmente, [Testing de
+API con la fixture request](/playwright/level-3-advanced/api-testing-with-playwright), que
+cubre el ángulo híbrido de API+UI que esta ruta no repite.
+
+## Por qué existe esta ruta
+
+Las APIs suelen ser más rápidas, estables y baratas de probar que la interfaz construida
+sobre ellas — ver [pirámide/trofeo de testing](/testing-fundamentals/test-pyramid-trophy-icecream)
+— y una gran parte de los defectos del mundo real viven en el límite de la API: códigos de
+estado incorrectos, formas de error inconsistentes, validación faltante, autenticación
+rota. Esta ruta trata el testing de API como una disciplina propia, distinta de usar la
+fixture `request` como atajo para preparar el estado en pruebas de UI (que es lo que cubre
+la página del Nivel 3 de la ruta de Playwright).
+
+Los ejemplos de toda esta ruta usan dos APIs públicas pequeñas y estables para que cada
+ejemplo sea ejecutable: [jsonplaceholder.typicode.com](https://jsonplaceholder.typicode.com)
+para ejemplos generales de CRUD y esquemas, y [dummyjson.com](https://dummyjson.com) para
+ejemplos de flujos de autenticación, ya que tiene un flujo real de login/renovación/endpoint
+protegido que emite JWTs reales sin necesidad de registro ni clave de API.
+
+## Qué hay en esta ruta
+
+1. [Fundamentos de HTTP](/api-testing/http-fundamentals) — métodos, códigos de estado,
+   cabeceras, idempotencia.
+2. [Validación de contrato frente a esquema](/api-testing/contract-and-schema-validation).
+3. [Testing de APIs con Playwright](/api-testing/testing-apis-with-playwright).
+4. [Testing de flujos de autenticación](/api-testing/auth-flows).
+5. [Testing negativo](/api-testing/negative-testing).
+
+## Errores comunes
+
+- **Probar solo el camino feliz.** Las APIs son consumidas por otro software, no por un
+  humano tolerante — entradas malformadas, campos faltantes y tipos incorrectos llegan
+  constantemente a las APIs en producción y necesitan cobertura explícita y deliberada (ver
+  [testing negativo](/api-testing/negative-testing)).
+- **Tratar "la respuesta llegó" como que pasó la prueba.** Un 200 con el cuerpo incorrecto,
+  o un 500 disfrazado de 200 con un mensaje de error dentro, ambos necesitan aserciones
+  reales sobre el estado *y* la forma, no solo "no se lanzó una excepción".
+
+## Puntos clave
+
+- Las pruebas de API suelen ser más rápidas y estables que las pruebas de UI para la misma
+  lógica subyacente — pertenecen más abajo en la [pirámide de
+  pruebas](/testing-fundamentals/test-pyramid-trophy-icecream) precisamente por eso.
+- Esta ruta trata el testing de APIs como un objetivo de primera clase, no solo como algo
+  que usas para acelerar la configuración de pruebas de UI.

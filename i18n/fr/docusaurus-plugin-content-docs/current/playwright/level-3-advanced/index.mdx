@@ -1,0 +1,49 @@
+---
+title: Niveau 3 — Avancé
+description: Simulation réseau, test d'API, régression visuelle, accessibilité, test de composants, et rapports.
+---
+
+# Niveau 3 — Avancé
+
+<LevelBadge level="advanced" /> <TimeEstimate minutes={150} />
+
+**Objectifs d'apprentissage.** Intercepter et simuler le trafic réseau pour tester des états
+d'erreur difficiles à déclencher réellement, combiner test d'API et d'UI pour une
+configuration rapide et fiable, ajouter une couverture de régression visuelle là où
+l'investissement en vaut vraiment la peine, exécuter des vérifications automatisées
+d'accessibilité (et connaître leurs limites réelles), et comprendre le test de composants,
+l'émulation mobile et le test multi-contexte.
+
+**Prérequis.** [Niveau 2 — Structurer une suite réelle](/playwright/level-2-structuring-a-suite).
+
+## Contenu de ce niveau
+
+1. [Interception et simulation de réseau](/playwright/level-3-advanced/network-interception).
+2. [Test d'API avec la fixture request](/playwright/level-3-advanced/api-testing-with-playwright)
+   — voir aussi le parcours dédié [Test d'API](/api-testing).
+3. [Test de régression visuelle](/playwright/level-3-advanced/visual-regression).
+4. [Test d'accessibilité](/playwright/level-3-advanced/accessibility-testing).
+5. [Test de composants, émulation mobile et contextes multiples](/playwright/level-3-advanced/component-mobile-multi-context).
+6. [Rapporteurs personnalisés, traces et vidéo](/playwright/level-3-advanced/reporters-tracing-video).
+
+Les jalons **M08**, **M09** et **M10** appliquent directement ce niveau.
+
+## Erreurs courantes
+
+- **Traiter chaque technique de ce niveau comme quelque chose dont chaque suite a besoin.**
+  La régression visuelle et l'automatisation complète de l'accessibilité sont réellement
+  précieuses mais ont des coûts réels (maintenance, faux positifs) — chaque page ici est
+  honnête sur le moment où l'investissement est rentable et celui où il ne l'est pas.
+- **Sauter la simulation réseau en faveur de toujours frapper des backends réels.**
+  Certains des tests les plus importants (comment l'interface gère une erreur 500, un
+  timeout, une réponse mal formée) sont difficiles voire impossibles à déclencher de
+  manière fiable contre un backend réel à la demande.
+
+## Points clés
+
+- Ce niveau est celui où Playwright cesse d'être « cliquer sur des choses et vérifier du
+  texte » et commence à couvrir les parties les plus difficiles à atteindre du comportement
+  réel d'une application : états d'erreur, exactitude visuelle, accessibilité et scénarios
+  multi-utilisateurs.
+- Toutes les techniques ici n'ont pas leur place dans toutes les suites — chaque page est
+  explicite sur les compromis afin que vous puissiez décider délibérément.

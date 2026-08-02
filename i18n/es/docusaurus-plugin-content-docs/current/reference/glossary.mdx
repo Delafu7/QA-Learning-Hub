@@ -1,0 +1,273 @@
+---
+title: "Glosario"
+description: Terminología de QA y testing alineada con ISTQB, definida con claridad.
+---
+
+# Glosario
+
+<LevelBadge level="beginner" /> <TimeEstimate minutes={15} />
+
+Las definiciones aquí están alineadas con la terminología ISTQB ampliamente usada, pero
+parafraseadas en lenguaje sencillo, no citadas literalmente. Cuando un término es estándar
+en la industria en inglés incluso fuera de equipos angloparlantes (como *flaky*, *fixture* o
+*locator*), se mantiene en inglés con una breve explicación, tal como se usa realmente en
+equipos internacionales.
+
+## A
+
+**Aserción (assertion)** — ver Assertion.
+
+**Assertion** — ver Aserción; se usa el término en inglés en el código de Playwright.
+
+**Auto-waiting (espera automática)** — el conjunto de condiciones (adjunto, visible,
+estable, no obstruido, habilitado) que Playwright espera antes de realizar una acción sobre
+un elemento. Ver [Espera automática y accionabilidad](/playwright/level-1-core-mechanics/auto-waiting-and-actionability).
+
+## B
+
+**Caja negra (black-box)** — diseñar pruebas solo a partir de requisitos/especificaciones,
+sin conocimiento de la implementación interna. Ver [Caja negra, caja blanca, caja
+gris](/testing-fundamentals/black-white-grey-box).
+
+## C
+
+**Caja blanca (white-box)** — usar el conocimiento de la estructura interna del código
+(ramas, rutas) para diseñar pruebas. Ver [Caja negra, caja blanca, caja
+gris](/testing-fundamentals/black-white-grey-box).
+
+**Caja gris (grey-box)** — usar conocimiento parcial de la implementación interna (un
+esquema, un contrato de API) para diseñar pruebas de caja negra más inteligentes. Ver [Caja
+negra, caja blanca, caja gris](/testing-fundamentals/black-white-grey-box).
+
+**Ciclo de vida del defecto** — los estados por los que pasa un defecto reportado, desde
+Nuevo hasta Cerrado, incluyendo Triado, En progreso, Resuelto y Verificado. Ver [Reporte de
+bugs](/qa-process/bug-reporting).
+
+**Cobertura (coverage)** — la proporción de código (o requisitos) ejercitada por una suite
+de pruebas. Un piso útil, no una prueba de calidad. Ver [Métricas que ayudan y métricas que
+engañan](/qa-process/metrics).
+
+**Contrato, testing de** — verificar que las expectativas de un consumidor sobre un
+proveedor coinciden con lo que el proveedor realmente devuelve, sin que ambos servicios se
+ejecuten juntos. Ver [Validación de contrato frente a
+esquema](/api-testing/contract-and-schema-validation).
+
+**Criterios de aceptación** — las condiciones específicas y verificables que un trabajo debe
+cumplir para considerarse hecho. Ver [Requisitos, criterios de aceptación y
+DoR/DoD](/qa-process/requirements-acceptance-criteria).
+
+## D
+
+**Defecto (bug)** — un fallo en un componente o sistema que puede hacer que no cumpla su
+función requerida.
+
+**Definición de Hecho (DoD)** — una checklist acordada por el equipo que un trabajo debe
+cumplir para considerarse completo. Ver [Requisitos, criterios de aceptación y
+DoR/DoD](/qa-process/requirements-acceptance-criteria).
+
+**Definición de Listo (DoR)** — una checklist acordada por el equipo que un ticket debe
+cumplir antes de que empiece el trabajo sobre él. Ver [Requisitos, criterios de aceptación y
+DoR/DoD](/qa-process/requirements-acceptance-criteria).
+
+## E
+
+**Espera automática** — ver Auto-waiting.
+
+**Estrategia de pruebas (test strategy)** — un documento a nivel de organización o producto
+que describe el enfoque general del testing. Ver [Planes de prueba y estrategia de
+prueba](/qa-process/test-plan-strategy).
+
+## F
+
+**Fake** — un doble de prueba que implementa comportamiento real y simplificado, en vez de
+solo devolver datos predefinidos. Ver [Dobles de prueba y
+entornos](/automation-foundations/test-doubles-and-environments).
+
+**Fixture** — una pieza reutilizable de configuración y limpieza, inyectada por nombre en
+una prueba. En Playwright específicamente, las fixtures forman un grafo de dependencias
+resuelto automáticamente. Ver [Hooks y fixtures](/playwright/level-2-structuring-a-suite/fixtures-and-hooks).
+
+**Flaky (test inestable)** — una prueba que pasa y falla de forma intermitente sin ningún
+cambio en el código bajo prueba. Ver [Determinismo y
+flakiness](/automation-foundations/determinism-and-flakiness).
+
+## H
+
+**HAR** (HTTP Archive) — un formato de archivo que registra un conjunto completo de
+interacciones de red, utilizable para repetir tráfico de red realista en pruebas. Ver
+[Interceptación y simulación de red](/playwright/level-3-advanced/network-interception).
+
+## I
+
+**Idempotencia** — una propiedad donde realizar una operación varias veces produce el mismo
+resultado que realizarla una sola vez. Ver [Fundamentos de HTTP](/api-testing/http-fundamentals).
+
+## L
+
+**Locator (localizador)** — un objeto de Playwright que describe cómo encontrar uno o más
+elementos en la página, evaluado de forma perezosa cada vez que se usa. Ver
+[Localizadores](/playwright/level-1-core-mechanics/locators).
+
+## M
+
+**Mock** — un doble de prueba que devuelve datos predefinidos y permite que la prueba
+verifique cómo fue llamado (número de veces, argumentos). Ver [Dobles de prueba y
+entornos](/automation-foundations/test-doubles-and-environments).
+
+## N
+
+**Nivel de prueba (test level)** — el alcance del sistema que ejercita una prueba: unitario,
+integración, componente, contrato, sistema, E2E, aceptación. Ver [Niveles de
+prueba](/testing-fundamentals/test-levels).
+
+## P
+
+**Page Object Model (POM)** — un patrón de diseño que encapsula los localizadores e
+interacciones de una página detrás de una clase. Ver [Patrones de diseño para
+automatización](/automation-foundations/design-patterns).
+
+**Particionamiento de equivalencia** — agrupar entradas en clases que deberían comportarse
+igual, probando un representante por clase. Ver [Particionamiento de equivalencia](/testing-fundamentals/test-design-techniques/equivalence-partitioning).
+
+**Plan de pruebas (test plan)** — un documento a nivel de funcionalidad o release que
+describe qué se probará, cómo, y por quién. Ver [Planes de prueba y estrategia de
+prueba](/qa-process/test-plan-strategy).
+
+**Pirámide de pruebas (test pyramid)** — una forma de suite que favorece muchas pruebas
+unitarias rápidas, menos pruebas de integración, y pocas pruebas E2E. Ver [Pirámide, trofeo
+y cono de helado](/testing-fundamentals/test-pyramid-trophy-icecream).
+
+**Prioridad** — una decisión de planificación sobre cuán pronto debe corregirse un defecto,
+en relación con otro trabajo. Distinta de la severidad. Ver [Reporte de
+bugs](/qa-process/bug-reporting).
+
+## Q
+
+**QA (aseguramiento de la calidad)** — actividades a nivel de proceso orientadas a prevenir
+defectos (revisiones, estándares, Definición de Hecho). Ver [Qué significa la
+calidad](/testing-fundamentals/quality-qa-qc-testing).
+
+**QC (control de calidad)** — actividades de verificación a nivel de producto que encuentran
+defectos ya presentes en un artefacto construido. Ver [Qué significa la
+calidad](/testing-fundamentals/quality-qa-qc-testing).
+
+**Cuarentena (quarantine)** — marcar explícitamente una prueba conocida como inestable,
+excluyéndola de la suite bloqueante, con un responsable y una fecha límite, en vez de
+dejarla en su lugar o eliminarla en silencio. Ver [Determinismo y
+flakiness](/automation-foundations/determinism-and-flakiness).
+
+## R
+
+**Regresión, testing de** — volver a ejecutar pruebas tras un cambio para confirmar que
+nada que antes funcionaba se rompió. Ver [Tipos de prueba](/testing-fundamentals/test-types).
+
+**Testing basado en riesgo** — priorizar el esfuerzo de testing por probabilidad x impacto
+en vez de uniformemente o por costumbre. Ver [Testing basado en
+riesgo](/testing-fundamentals/risk-based-testing).
+
+## S
+
+**Sanity testing** — una comprobación estrecha y enfocada de que una corrección específica
+funciona, sin volver a probar toda el área circundante. Ver [Tipos de
+prueba](/testing-fundamentals/test-types).
+
+**Screenplay, patrón** — una alternativa composicional al POM, que modela las pruebas en
+torno a actores que realizan tareas usando habilidades. Ver [Patrones de diseño para
+automatización](/automation-foundations/design-patterns).
+
+**Severidad** — una medida objetiva del impacto de un defecto, independiente de la
+planificación. Ver [Reporte de bugs](/qa-process/bug-reporting).
+
+**Shift-left** — mover las actividades de calidad (revisiones, análisis estático, testing)
+más temprano en la línea de tiempo de desarrollo, ya que los defectos son más baratos de
+corregir cuanto antes se detectan. Ver [Qué significa la
+calidad](/testing-fundamentals/quality-qa-qc-testing).
+
+**Smoke testing** — un conjunto pequeño y rápido de comprobaciones de que un build no está
+fundamentalmente roto, antes de invertir más tiempo de testing en él. Ver [Tipos de
+prueba](/testing-fundamentals/test-types).
+
+**StorageState** — un mecanismo de Playwright para guardar y reutilizar las cookies y el
+almacenamiento local de un contexto de navegador, usado más comúnmente para evitar iniciar
+sesión por la interfaz en cada prueba. Ver [Autenticación](/playwright/level-2-structuring-a-suite/authentication).
+
+**Stub** — un doble de prueba que devuelve datos predefinidos sin que la prueba verifique
+cómo fue llamado. Ver [Dobles de prueba y
+entornos](/automation-foundations/test-doubles-and-environments).
+
+## T
+
+**Tabla de decisión (decision table)** — una técnica que enumera cada combinación de un
+conjunto de condiciones y sus resultados esperados, usada para probar reglas de negocio
+multi-condición. Ver [Tablas de decisión](/testing-fundamentals/test-design-techniques/decision-tables).
+
+**Testing de aceptación** — verificar que el sistema cumple los requisitos de negocio/usuario
+acordados, a menudo el último nivel de prueba antes del release. Ver [Niveles de
+prueba](/testing-fundamentals/test-levels).
+
+**Testing de componentes** — probar un único componente de UI de forma aislada, con un
+renderizador real pero dependencias simuladas. Ver [Niveles de
+prueba](/testing-fundamentals/test-levels).
+
+**Testing de integración** — probar que dos o más unidades reales cooperan correctamente.
+Ver [Niveles de prueba](/testing-fundamentals/test-levels).
+
+**Testing de sistema** — probar toda la aplicación como caja negra, típicamente vía APIs en
+vez de necesariamente por la interfaz. Ver [Niveles de prueba](/testing-fundamentals/test-levels).
+
+**Testing de transición de estados** — probar transiciones válidas e inválidas entre un
+conjunto explícito de estados. Ver [Testing de transición de estados](/testing-fundamentals/test-design-techniques/state-transition).
+
+**Testing end-to-end (E2E)** — conducir una pila completa real (o casi real) a través de un
+recorrido completo de usuario, normalmente vía la interfaz. Ver [Niveles de
+prueba](/testing-fundamentals/test-levels).
+
+**Testing exploratorio** — diseño, ejecución y aprendizaje simultáneos de pruebas, guiados
+por una carta en vez de un guion preescrito. Ver [Adivinación de errores y cartas
+exploratorias](/testing-fundamentals/test-design-techniques/error-guessing-exploratory-charters).
+
+**Testing estático** — encontrar defectos examinando un artefacto sin ejecutarlo (revisiones,
+linting, análisis estático). Ver [Testing estático](/testing-fundamentals/static-testing).
+
+**Testing no funcional** — probar *qué tan bien* un sistema hace lo que hace (rendimiento,
+seguridad, accesibilidad, usabilidad, compatibilidad), en contraste con *si* lo hace. Ver
+[Tipos de prueba](/testing-fundamentals/test-types).
+
+**Testing negativo** — enviar deliberadamente entradas inválidas, malformadas o inesperadas
+para verificar que un sistema falla correctamente. Ver [Testing negativo](/api-testing/negative-testing).
+
+**Testing por pares (pairwise)** — una técnica combinatoria que prueba cada *par* de valores
+de parámetros juntos, en un conjunto mucho más pequeño que el testing combinatorio
+completo. Ver [Testing por pares / combinatorio](/testing-fundamentals/test-design-techniques/pairwise-combinatorial).
+
+**Testing unitario** — probar una sola unidad de código (función/clase/módulo) de forma
+aislada, con dependencias reemplazadas por dobles de prueba. Ver [Niveles de
+prueba](/testing-fundamentals/test-levels).
+
+**Test double (doble de prueba)** — cualquier objeto que sustituye a una dependencia real
+durante una prueba (stub, mock o fake). Ver [Dobles de prueba y
+entornos](/automation-foundations/test-doubles-and-environments).
+
+**Trace (traza)** — una grabación completa y guardada de la ejecución de una prueba de
+Playwright (acciones, capturas del DOM, red, consola), visible después
+independientemente del entorno en el que se capturó. Ver [Codegen, modo UI y el visor de
+trazas](/playwright/level-0-orientation/codegen-ui-mode-trace-viewer).
+
+**Tres amigos (three amigos)** — una práctica que reúne las perspectivas de producto,
+desarrollo y testing antes de que empiece el desarrollo de un trabajo. Ver [Colaboración,
+ceremonias ágiles y los tres amigos](/qa-process/collaboration-agile-three-amigos).
+
+**Trofeo de testing (testing trophy)** — una variante de forma de suite que favorece una
+capa de integración amplia y una base de análisis estático delgada, común en el testing de
+aplicaciones web. Ver [Pirámide, trofeo y cono de
+helado](/testing-fundamentals/test-pyramid-trophy-icecream).
+
+## V
+
+**Valores límite, análisis de** — probar justo dentro, exactamente en, y justo fuera de
+cada límite de un rango válido, ya que los defectos se concentran en los bordes. Ver
+[Análisis de valores límite](/testing-fundamentals/test-design-techniques/boundary-value-analysis).
+
+**Validación de esquema (schema validation)** — verificar la estructura de una sola
+respuesta (nombres de campo, tipos, campos requeridos) frente a una forma definida. Ver
+[Validación de contrato frente a esquema](/api-testing/contract-and-schema-validation).

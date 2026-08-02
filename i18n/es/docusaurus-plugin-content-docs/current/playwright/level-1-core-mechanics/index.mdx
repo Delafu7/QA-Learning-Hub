@@ -1,0 +1,47 @@
+---
+title: Nivel 1 — Mecánica esencial
+description: Localizadores, espera automática, aserciones, y manejo de elementos reales de la interfaz.
+---
+
+# Nivel 1 — Mecánica esencial
+
+<LevelBadge level="beginner" /> <TimeEstimate minutes={90} />
+
+**Objetivos de aprendizaje.** Escribir localizadores que sobrevivan a cambios reales de la
+interfaz, entender exactamente qué espera Playwright (y por qué casi nunca necesitas esperar
+manualmente), usar aserciones web-first correctamente, y manejar todo el rango de elementos
+reales de la interfaz — inputs, listas desplegables, archivos, diálogos, iframes y más.
+
+**Prerrequisitos.** [Nivel 0 — Orientación](/playwright/level-0-orientation).
+
+## Qué hay en este nivel
+
+1. [Localizadores](/playwright/level-1-core-mechanics/locators) — localizadores basados en
+   rol primero, encadenamiento, filtrado, modo estricto.
+2. [Espera automática y accionabilidad](/playwright/level-1-core-mechanics/auto-waiting-and-actionability)
+   — y por qué `waitForTimeout` es un anti-patrón.
+3. [Aserciones](/playwright/level-1-core-mechanics/assertions) — aserciones web-first,
+   aserciones suaves, matchers personalizados.
+4. [Manejo de inputs, listas desplegables, diálogos, iframes y más](/playwright/level-1-core-mechanics/handling-elements).
+
+Este es el nivel donde viven los [Hitos M04](/milestones/m04-first-playwright-tests),
+[M05](/milestones/m05-role-based-locators) y
+[M06](/milestones/m06-replace-sleeps-with-waits).
+
+## Errores comunes
+
+- **Aprender la sintaxis de localizadores sin entender *por qué* se recomiendan los
+  basados en rol.** El "por qué" (resiliencia a refactorizaciones, alineación con
+  accesibilidad) es lo que te permite tomar buenas decisiones en elementos que no encajan
+  claramente en los casos comunes.
+- **Copiar patrones de espera de experiencia con Selenium.** Las esperas explícitas son en
+  gran medida innecesarias en Playwright — traer ese hábito produce pruebas más lentas y
+  verbosas sin ningún beneficio.
+
+## Puntos clave
+
+- Localizadores, espera y aserciones en Playwright están diseñados para trabajar juntos —
+  la espera automática está integrada tanto en las acciones de los localizadores como en
+  las aserciones web-first, por lo que casi nunca escribes esperas explícitas.
+- Acertar en este nivel es lo que más directamente determina si tu suite es resiliente o
+  inestable — vale la pena dedicarle tiempo real.

@@ -1,0 +1,76 @@
+---
+title: "Playwright: de principiante a profesional"
+description: La ruta insignia — cinco niveles desde la orientación hasta la práctica profesional.
+---
+
+# Playwright: de principiante a profesional
+
+<LevelBadge level="beginner" /> <TimeEstimate minutes={400} />
+
+**Objetivos de aprendizaje.** Pasar de nunca haber abierto Playwright a ser capaz de
+diseñar, estructurar y operar una suite de pruebas automatizadas real: escribir pruebas
+resilientes y basadas en roles; estructurar una suite con fixtures y configuración
+adecuada; manejar simulación de red, testing visual y de accesibilidad; y ejecutar la suite
+de forma fiable en CI, incluyendo diagnosticar y corregir la flakiness.
+
+**Prerrequisitos.** [Fundamentos del Testing](/testing-fundamentals) y [Fundamentos de
+Automatización de Pruebas](/automation-foundations) — esta ruta es donde esos conceptos se
+aplican con una herramienta concreta. Sacarás mucho más provecho de "por qué las fixtures
+superan a las cadenas de beforeEach" aquí si ya leíste la página de [patrones de
+diseño](/automation-foundations/design-patterns).
+
+## Por qué esta ruta, y por qué Playwright
+
+Playwright es una de las dos herramientas dominantes de automatización de navegador moderna
+(junto con Cypress), construida por Microsoft, y ampliamente adoptada por fundamentos
+técnicos genuinamente sólidos: espera automática que elimina la mayoría de la lógica manual
+de sleep/wait, soporte multi-navegador de primera clase (Chromium, Firefox, WebKit) desde
+una sola API, paralelización integrada, y herramientas (Trace Viewer, UI Mode) que hacen que
+depurar fallos sea considerablemente menos doloroso que la mayoría de las alternativas. Ve el
+[Nivel 0](/playwright/level-0-orientation) para una comparación justa y basada en evidencia
+con Selenium y Cypress.
+
+Los ejemplos de contenido en toda esta ruta se ejecutan contra
+[demo.playwright.dev/todomvc](https://demo.playwright.dev/todomvc) — una pequeña app de
+demostración pública y estable — así que cada ejemplo de código es algo que realmente puedes
+ejecutar, no una abstracción con `foo`/`bar`.
+
+## Los cinco niveles
+
+1. **[Nivel 0 — Orientación](/playwright/level-0-orientation)** — qué es Playwright,
+   instalación, estructura de proyecto, y las herramientas que hacen el trabajo agradable.
+2. **[Nivel 1 — Mecánica esencial](/playwright/level-1-core-mechanics)** — localizadores,
+   esperas, aserciones, y manejo de elementos reales de la interfaz.
+3. **[Nivel 2 — Estructurar una suite real](/playwright/level-2-structuring-a-suite)** —
+   configuración, fixtures, organización de pruebas, autenticación.
+4. **[Nivel 3 — Avanzado](/playwright/level-3-advanced)** — simulación de red, testing de
+   APIs, regresión visual, accesibilidad, testing de componentes, reportes.
+5. **[Nivel 4 — Práctica profesional](/playwright/level-4-professional-practice)** — CI,
+   triaje de flakiness, rendimiento de la suite, mantenibilidad, y un catálogo completo de
+   anti-patrones.
+
+Cada página de esta ruta incluye código ejecutable, un callout de "Por qué importa para QA",
+y una sección de "Errores comunes". Los hitos **M04 a M13** ponen en práctica cada nivel —
+consulta el [índice de hitos](/milestones) para ver la lista completa, ordenada por
+dificultad.
+
+## Errores comunes
+
+- **Empezar aquí antes de Fundamentos del Testing y Fundamentos de Automatización.** Puedes
+  seguir las instrucciones específicas de Playwright sin ellos, pero construirás una suite
+  optimizada para "pasa o no pasa" en vez de "detecta los bugs correctos" — ve la página de
+  [rutas de aprendizaje](/getting-started/learning-paths) para un orden sugerido.
+- **Tratar las opiniones propias de Playwright (espera automática, localizadores basados en
+  rol) como preferencias de estilo opcionales.** Existen porque las alternativas (sleeps
+  fijos, selectores CSS frágiles) causan flakiness real y medible — el Nivel 1 explica por
+  qué en profundidad.
+
+## Puntos clave
+
+- Esta ruta está organizada por nivel de dominio, no por funcionalidad — cada nivel se
+  construye sobre el anterior, desde la primera prueba hasta ejecutar una suite de calidad
+  profesional en CI.
+- Cada ejemplo se ejecuta contra una app de demostración pública real y estable, así que
+  realmente puedes ejecutar el código, no solo leerlo.
+- Los conceptos aquí derivan de [Fundamentos de Automatización de Pruebas](/automation-foundations)
+  — Playwright es el *cómo*; esa ruta es el *por qué*.

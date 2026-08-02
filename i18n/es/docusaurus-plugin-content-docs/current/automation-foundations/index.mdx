@@ -1,0 +1,61 @@
+---
+title: Fundamentos de automatización de pruebas
+description: Cuándo automatizar, patrones de diseño, estrategia de datos de prueba, flakiness y pensamiento de CI.
+---
+
+# Fundamentos de automatización de pruebas
+
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={140} />
+
+**Objetivos de aprendizaje.** Decidir qué vale la pena automatizar usando un marco de ROI en
+vez de instinto, reconocer y aplicar los principales patrones de diseño de automatización,
+diseñar una estrategia de datos de prueba que no se pudra, diagnosticar y prevenir la
+flakiness, elegir correctamente entre mocks, stubs y fakes, y entender qué requiere
+realmente "automatización en CI" más allá de "pruebas que pasan en local".
+
+**Prerrequisitos.** [Fundamentos del Testing](/testing-fundamentals) e, idealmente, [Proceso
+y Oficio de QA](/qa-process) — esta ruta asume que ya sabes *qué* probar y se centra en cómo
+automatizarlo bien.
+
+## Por qué existe esta ruta
+
+La habilidad con la herramienta (saber la API de Playwright) y el criterio de automatización
+(saber qué automatizar, cómo estructurarlo, y cómo mantenerlo confiable) son habilidades
+distintas, y la segunda es lo que separa una suite en la que la gente confía de una que la
+gente aprende a ignorar. Esta ruta es deliberadamente independiente de la herramienta —
+todo aquí aplica ya sea que uses Playwright, Cypress, u otra cosa— y la [ruta de
+Playwright](/playwright) es donde estos principios se aplican de forma concreta.
+
+## Qué hay en esta ruta
+
+1. [Cuándo automatizar (y cuándo no)](/automation-foundations/when-to-automate) —
+   pensamiento de ROI.
+2. [La lista de verificación de candidatos a automatizar](/automation-foundations/automation-candidate-checklist).
+3. [Patrones de diseño para automatización](/automation-foundations/design-patterns) — Page
+   Object Model, screenplay, fixtures, factories/builders.
+4. [Estrategia de datos de prueba](/automation-foundations/test-data-strategy) — sembrado,
+   aislamiento, limpieza.
+5. [Determinismo y flakiness](/automation-foundations/determinism-and-flakiness).
+6. [Dobles de prueba y entornos](/automation-foundations/test-doubles-and-environments) —
+   mocking, stubbing, faking, y testing de contratos.
+7. [Automatización en CI](/automation-foundations/automation-in-ci) — paralelización,
+   sharding, reportes, puertas de calidad.
+
+## Errores comunes
+
+- **Saltar a Playwright antes de esta ruta.** Sin un marco de ROI y buen criterio de
+  diseño, es fácil construir rápidamente una suite grande, frágil y sobre-automatizada —
+  lo cual es peor que construir una más pequeña y bien diseñada más despacio.
+- **Tratar la flakiness como un problema específico de Playwright.** Es una propiedad de
+  cómo se escriben las pruebas y de qué dependen, y aparece en cualquier herramienta de
+  automatización — las causas y soluciones de esta ruta aplican sin importar el framework.
+
+## Puntos clave
+
+- La automatización es una inversión con un costo continuo real (mantenimiento); no todo lo
+  que *se puede* automatizar *debería* automatizarse.
+- Los patrones de diseño existen para mantener mantenible una suite en crecimiento —
+  añadirlos después a una suite ya grande y desestructurada es mucho más costoso que
+  empezar con ellos.
+- Una suite en la que la gente no confía (porque es inestable, o lenta, o nadie entiende sus
+  fallos) aporta menos valor que una suite más pequeña en la que sí confían.

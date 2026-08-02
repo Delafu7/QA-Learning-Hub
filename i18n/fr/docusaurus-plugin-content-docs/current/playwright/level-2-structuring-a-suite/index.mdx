@@ -1,0 +1,53 @@
+---
+title: Niveau 2 — Structurer une suite réelle
+description: playwright.config.ts en profondeur, hooks et fixtures, organisation des tests, et authentification.
+---
+
+# Niveau 2 — Structurer une suite réelle
+
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={100} />
+
+**Objectifs d'apprentissage.** Configurer `playwright.config.ts` délibérément plutôt que de
+laisser les valeurs par défaut inexaminées, utiliser les fixtures (et comprendre pourquoi
+elles surpassent généralement les chaînes de `beforeEach`), organiser une suite en
+croissance avec des tags et des étapes, et configurer l'authentification une seule fois
+plutôt que de se connecter via l'interface dans chaque test.
+
+**Prérequis.** [Niveau 1 — Mécanique essentielle](/playwright/level-1-core-mechanics). C'est
+ici que des tests individuels bien écrits deviennent une suite structurée et évolutive — la
+page sur les [patrons de conception](/automation-foundations/design-patterns) des
+Fondamentaux de l'automatisation des tests est directement pertinente ici.
+
+## Contenu de ce niveau
+
+1. [playwright.config.ts en profondeur](/playwright/level-2-structuring-a-suite/playwright-config)
+   — projets, navigateurs, appareils, délais d'attente, rapporteurs, nouvelles tentatives,
+   workers.
+2. [Hooks et fixtures](/playwright/level-2-structuring-a-suite/fixtures-and-hooks) — et
+   pourquoi les fixtures l'emportent généralement sur les chaînes de `beforeEach`.
+3. [Organisation des tests](/playwright/level-2-structuring-a-suite/test-organisation) —
+   tags, `test.step`, regroupement, exclusion conditionnelle.
+4. [Authentification](/playwright/level-2-structuring-a-suite/authentication) —
+   `storageState`, configuration globale, états d'authentification par rôle.
+
+Le [Jalon M07](/milestones/m07-fixture-based-auth) est l'exercice final de ce niveau.
+
+## Erreurs courantes
+
+- **Reprendre des patrons de `beforeEach` issus de l'expérience du test unitaire sans
+  envisager les fixtures.** Elles résolvent des problèmes qui se recoupent, mais les
+  fixtures se composent mieux et gèrent automatiquement le nettoyage — voir la comparaison
+  dédiée sur la page des fixtures.
+- **Se connecter via l'interface dans chaque test « parce que c'est ce que ferait un vrai
+  utilisateur ».** C'est lent, et cela signifie que la fiabilité de chaque test dépend
+  désormais aussi du bon fonctionnement du formulaire de connexion — voir la page sur
+  l'authentification pour comprendre pourquoi c'est généralement le mauvais compromis.
+
+## Points clés
+
+- Ce niveau est celui où une collection de tests individuels devient une suite avec une
+  infrastructure partagée et fiable — configuration, fixtures et configuration de
+  l'authentification faites une fois, correctement.
+- Le temps investi ici se rentabilise de manière multiplicative à mesure que la suite
+  grandit ; ajouter de la structure après coup à une suite déjà volumineuse et non
+  structurée coûte bien plus cher que de commencer avec elle.

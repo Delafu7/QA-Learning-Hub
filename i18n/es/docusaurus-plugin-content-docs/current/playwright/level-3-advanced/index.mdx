@@ -1,0 +1,48 @@
+---
+title: Nivel 3 — Avanzado
+description: Simulación de red, testing de APIs, regresión visual, accesibilidad, testing de componentes, y reportes.
+---
+
+# Nivel 3 — Avanzado
+
+<LevelBadge level="advanced" /> <TimeEstimate minutes={150} />
+
+**Objetivos de aprendizaje.** Interceptar y simular tráfico de red para probar estados de
+error difíciles de provocar de verdad, combinar testing de API y UI para una configuración
+rápida y confiable, añadir cobertura de regresión visual donde realmente vale la pena el
+costo, ejecutar chequeos automáticos de accesibilidad (y conocer sus límites reales), y
+entender el testing de componentes, la emulación móvil y el testing multi-contexto.
+
+**Prerrequisitos.** [Nivel 2 — Estructurar una suite real](/playwright/level-2-structuring-a-suite).
+
+## Qué hay en este nivel
+
+1. [Interceptación y simulación de red](/playwright/level-3-advanced/network-interception).
+2. [Testing de API con la fixture request](/playwright/level-3-advanced/api-testing-with-playwright)
+   — ver también la ruta dedicada de [Testing de APIs](/api-testing).
+3. [Testing de regresión visual](/playwright/level-3-advanced/visual-regression).
+4. [Testing de accesibilidad](/playwright/level-3-advanced/accessibility-testing).
+5. [Testing de componentes, emulación móvil y múltiples contextos](/playwright/level-3-advanced/component-mobile-multi-context).
+6. [Reporteros personalizados, trazas y video](/playwright/level-3-advanced/reporters-tracing-video).
+
+Los hitos **M08**, **M09** y **M10** aplican directamente este nivel.
+
+## Errores comunes
+
+- **Tratar cada técnica de este nivel como algo que toda suite necesita.** La regresión
+  visual y la automatización completa de accesibilidad son genuinamente valiosas pero
+  tienen costos reales (mantenimiento, falsos positivos) — cada página aquí es honesta
+  sobre cuándo vale la pena la inversión y cuándo no.
+- **Saltarte la simulación de red en favor de siempre golpear backends reales.** Algunas de
+  las pruebas más importantes (cómo maneja la interfaz un 500, un timeout, una respuesta
+  malformada) son difíciles o imposibles de provocar de forma fiable contra un backend real
+  a demanda.
+
+## Puntos clave
+
+- Este nivel es donde Playwright deja de ser "hacer clic en cosas y comprobar texto" y
+  empieza a cubrir las partes más difíciles de alcanzar del comportamiento real de una
+  aplicación: estados de error, corrección visual, accesibilidad y escenarios
+  multiusuario.
+- No todas las técnicas aquí pertenecen a toda suite — cada página es explícita sobre las
+  compensaciones para que puedas decidir deliberadamente.

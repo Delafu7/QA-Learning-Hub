@@ -1,0 +1,51 @@
+---
+title: Nivel 2 — Estructurar una suite real
+description: playwright.config.ts en profundidad, hooks y fixtures, organización de pruebas, y autenticación.
+---
+
+# Nivel 2 — Estructurar una suite real
+
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={100} />
+
+**Objetivos de aprendizaje.** Configurar `playwright.config.ts` deliberadamente en vez de
+dejar los valores por defecto sin examinar, usar fixtures (y entender por qué suelen ser
+mejores que las cadenas de `beforeEach`), organizar una suite en crecimiento con etiquetas y
+pasos, y configurar la autenticación una sola vez en vez de iniciar sesión por la interfaz
+en cada prueba.
+
+**Prerrequisitos.** [Nivel 1 — Mecánica esencial](/playwright/level-1-core-mechanics). Aquí
+es donde pruebas individuales bien escritas se convierten en una suite estructurada y
+escalable — la página de [patrones de diseño](/automation-foundations/design-patterns) de
+Fundamentos de Automatización de Pruebas es directamente relevante aquí.
+
+## Qué hay en este nivel
+
+1. [playwright.config.ts en profundidad](/playwright/level-2-structuring-a-suite/playwright-config)
+   — proyectos, navegadores, dispositivos, tiempos de espera, reporteros, reintentos,
+   workers.
+2. [Hooks y fixtures](/playwright/level-2-structuring-a-suite/fixtures-and-hooks) — y por
+   qué las fixtures suelen superar a las cadenas de `beforeEach`.
+3. [Organización de las pruebas](/playwright/level-2-structuring-a-suite/test-organisation)
+   — etiquetas, `test.step`, agrupación, omisión condicional.
+4. [Autenticación](/playwright/level-2-structuring-a-suite/authentication) — `storageState`,
+   configuración global, estados de autenticación por rol.
+
+El [Hito M07](/milestones/m07-fixture-based-auth) es el ejercicio final de este nivel.
+
+## Errores comunes
+
+- **Copiar patrones de `beforeEach` de la experiencia con testing unitario sin considerar
+  las fixtures.** Resuelven problemas parecidos, pero las fixtures componen mejor y manejan
+  la limpieza automáticamente — ve la comparación dedicada en la página de fixtures.
+- **Iniciar sesión por la interfaz en cada prueba "porque así lo hace un usuario real".** Es
+  lento, y significa que la fiabilidad de cada prueba ahora también depende de que el
+  formulario de login funcione — ve la página de autenticación para entender por qué
+  normalmente es la decisión equivocada.
+
+## Puntos clave
+
+- Este nivel es donde una colección de pruebas individuales se convierte en una suite con
+  infraestructura compartida y confiable — configuración, fixtures y configuración de
+  autenticación hechas una vez, correctamente.
+- El tiempo invertido aquí se multiplica a medida que la suite crece; añadir estructura
+  después a una suite ya grande y desorganizada es mucho más costoso que empezar con ella.
