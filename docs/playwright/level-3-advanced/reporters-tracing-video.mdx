@@ -1,8 +1,127 @@
 ---
 title: "Custom Reporters, Tracing, and Video"
 sidebar_position: 7
+description: Attachments, custom reporters, and a deliberate tracing/video strategy.
 ---
 
 # Custom Reporters, Tracing, and Video
 
-_Content coming soon._
+<LevelBadge level="advanced" /> <TimeEstimate minutes={20} />
+
+## Why this matters in real QA work
+
+What a test run produces when it fails — and how that gets surfaced to the person who needs
+to act on it — determines whether a CI failure takes two minutes or twenty to diagnose. This
+is infrastructure work, easy to leave at defaults, but it pays for itself the first time
+someone debugs a failure entirely from artifacts instead of needing to reproduce it locally.
+
+## Built-in reporters
+
+```ts
+reporter: [
+  ['list'],                          // human-readable, streams as tests run
+  ['html', {open: 'never'}],         // rich HTML report, opened manually
+  ['json', {outputFile: 'results.json'}], // machine-readable, for custom tooling
+  ['junit', {outputFile: 'results.xml'}], // for CI platforms that consume JUnit XML
+],
+```
+
+Combine multiple reporters — a human-readable one for local development and PR comments, a
+machine-readable one for anything that needs to parse results programmatically (a Slack bot,
+a custom dashboard, a test-result trend tracker).
+
+## Attachments
+
+Attach arbitrary evidence to a test's result — useful for anything beyond the automatic
+screenshot/video/trace capture:
+
+```ts
+test('exported report matches expected structure', async ({page}, testInfo) => {
+  const download = await triggerExport(page);
+  const path = await download.path();
+
+  await testInfo.attach('exported-report.csv', {path, contentType: 'text/csv'});
+});
+```
+
+Attachments show up in the HTML report next to the test that produced them — useful for
+anything (a downloaded file, a piece of API response data, a generated PDF) that isn't
+naturally captured by a screenshot.
+
+## Custom reporters
+
+For output the built-in reporters don't provide — posting results to a specific internal
+tool, computing custom pass/fail summaries — implement the `Reporter` interface:
+
+```ts
+// my-reporter.ts
+import type {Reporter, TestCase, TestResult} from '@playwright/test/reporter';
+
+class SlackFailureReporter implements Reporter {
+  onTestEnd(test: TestCase, result: TestResult) {
+    if (result.status === 'failed') {
+      // post to a webhook, write to a file, whatever's needed
+      console.log(`FAILED: ${test.title}`);
+    }
+  }
+}
+
+export default SlackFailureReporter;
+```
+
+```ts
+reporter: [['./my-reporter.ts']],
+```
+
+Reach for a custom reporter only when the built-in ones (`list`, `html`, `json`, `junit`,
+`blob`) genuinely don't cover what you need — most teams never need one.
+
+## Tracing strategy
+
+Traces (introduced in [Level 0](/playwright/level-0-orientation/codegen-ui-mode-trace-viewer))
+have a real storage and performance cost, so the `trace` config option deserves a deliberate
+choice, not the first value that seemed to work:
+
+| Setting | Behavior | When to use |
+|---|---|---|
+| `'off'` | Never record | Rarely a good default — leaves no way to diagnose CI failures after the fact |
+| `'on'` | Always record | Maximum debuggability, highest storage/performance cost — usually excessive for routine runs |
+| `'on-first-retry'` | Record only when a test fails and gets retried | The common, sensible default — you get a trace exactly for the failures that need investigating |
+| `'retain-on-failure'` | Record always, but only keep the file if the test failed | Similar cost/benefit to `on-first-retry`, useful when retries are disabled |
+
+## Video strategy
+
+Same shape of trade-off as tracing, via the `video` option: `'off'`, `'on'`,
+`'retain-on-failure'`, `'on-first-retry'`. Video is generally less useful than a trace for
+diagnosing *why* something failed (a trace gives you DOM snapshots, network logs, and console
+output at each step; a video just shows what it visually looked like) — many teams run with
+tracing on (`on-first-retry`) and video off entirely, since the trace already covers most of
+what a recording would show, with much richer diagnostic detail per frame.
+
+<Callout type="best-practice">
+  A common, well-balanced default: `trace: 'on-first-retry'`, `screenshot:
+  'only-on-failure'`, `video: 'retain-on-failure'`. This captures rich diagnostic detail
+  exactly when something goes wrong, at minimal cost when everything passes (the vast
+  majority of runs).
+</Callout>
+
+## Common mistakes
+
+- **Setting `trace: 'on'` for every CI run "just to be safe."** The storage and time cost
+  compounds across every test, every run, forever — `on-first-retry` gets nearly all the
+  diagnostic value at a fraction of the cost.
+- **Relying on video as the primary debugging tool instead of tracing.** A trace's DOM
+  snapshots, network log, and console output answer "why" far more directly than watching a
+  recording and guessing.
+- **Building a custom reporter before checking whether a built-in one, or an attachment on
+  an existing test, already solves the problem.** Custom reporters are real infrastructure
+  to maintain — worth it only when genuinely needed.
+
+## Key takeaways
+
+- Combine reporters for different audiences: human-readable for people, machine-readable for
+  tooling.
+- `trace: 'on-first-retry'` (or `retain-on-failure`) is the standard, cost-effective default
+  — it gives full diagnostic detail exactly for the runs that need it.
+- A trace is generally more useful than a video for diagnosing *why* a test failed; many
+  teams run with tracing on and video off.

@@ -1,7 +1,46 @@
 ---
 title: Level 3 — Advanced
+description: Network mocking, API testing, visual regression, accessibility, component testing, and reporting.
 ---
 
 # Level 3 — Advanced
 
-_Content coming soon._
+<LevelBadge level="advanced" /> <TimeEstimate minutes={150} />
+
+**Learning objectives.** Intercept and mock network traffic to test error states that are
+hard to trigger for real, combine API and UI testing for fast, reliable setup, add visual
+regression coverage where it's actually worth the cost, run automated accessibility checks
+(and know their real limits), and understand component testing, mobile emulation, and
+multi-context testing.
+
+**Prerequisites.** [Level 2 — Structuring a Real Suite](/playwright/level-2-structuring-a-suite).
+
+## What's in this level
+
+1. [Network interception and mocking](/playwright/level-3-advanced/network-interception).
+2. [API testing with the `request` fixture](/playwright/level-3-advanced/api-testing-with-playwright)
+   — see also the dedicated [API Testing](/api-testing) track.
+3. [Visual regression testing](/playwright/level-3-advanced/visual-regression).
+4. [Accessibility testing](/playwright/level-3-advanced/accessibility-testing).
+5. [Component testing, mobile emulation, and multiple contexts](/playwright/level-3-advanced/component-mobile-multi-context).
+6. [Custom reporters, tracing, and video](/playwright/level-3-advanced/reporters-tracing-video).
+
+Milestones **M08**, **M09**, and **M10** apply this level directly.
+
+## Common mistakes
+
+- **Treating every technique in this level as something every suite needs.** Visual
+  regression and full accessibility automation are genuinely valuable but have real costs
+  (maintenance, false positives) — each page here is honest about when the investment pays
+  off and when it doesn't.
+- **Skipping network mocking in favor of always hitting real backends.** Some of the most
+  important tests (how does the UI handle a 500, a timeout, a malformed response) are
+  difficult or impossible to trigger reliably against a real backend on demand.
+
+## Key takeaways
+
+- This level is where Playwright stops being "click things and check text" and starts
+  covering the harder-to-reach parts of real application behavior: error states, visual
+  correctness, accessibility, and multi-user scenarios.
+- Not every technique here belongs in every suite — each page is explicit about the
+  trade-offs so you can decide deliberately.

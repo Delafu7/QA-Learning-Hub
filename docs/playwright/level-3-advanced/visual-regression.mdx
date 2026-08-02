@@ -1,8 +1,122 @@
 ---
 title: "Visual Regression Testing"
 sidebar_position: 4
+description: toHaveScreenshot, masking, thresholds, cross-platform snapshot pitfalls, and when visual testing is worth it.
 ---
 
 # Visual Regression Testing
 
-_Content coming soon._
+<LevelBadge level="advanced" /> <TimeEstimate minutes={25} />
+
+## Why this matters in real QA work
+
+Functional assertions (does the text say "Saved") can't catch a whole class of real bug: the
+layout is broken, an element overlaps another, a CSS regression made text unreadable. Visual
+regression testing catches exactly this — but it's also one of the most maintenance-heavy
+and false-positive-prone techniques in this track, so knowing when it earns its keep matters
+as much as knowing the API.
+
+## Basic usage
+
+```ts
+test('the pricing page looks correct', async ({page}) => {
+  await page.goto('/pricing');
+  await expect(page).toHaveScreenshot('pricing-page.png');
+});
+```
+
+The first run saves a baseline image. Every run after that compares the current screenshot
+pixel-by-pixel against the baseline and fails if the difference exceeds the configured
+threshold. Update an intentionally-changed baseline with:
+
+```bash
+npx playwright test --update-snapshots
+```
+
+## Masking dynamic content
+
+Anything that legitimately changes between runs (a timestamp, an avatar with randomized
+content, an ad) needs to be masked out, or every run will show a spurious diff:
+
+```ts
+await expect(page).toHaveScreenshot('dashboard.png', {
+  mask: [page.getByTestId('last-updated-timestamp'), page.getByTestId('user-avatar')],
+});
+```
+
+Masked regions are covered with a solid box before comparison — the content underneath is
+excluded from the pixel diff entirely, rather than needing to match.
+
+## Thresholds
+
+```ts
+await expect(page).toHaveScreenshot('dashboard.png', {
+  maxDiffPixelRatio: 0.02, // allow up to 2% of pixels to differ
+  animations: 'disabled',  // stop CSS animations before capturing, for a stable frame
+});
+```
+
+`maxDiffPixelRatio` (a proportion) and `maxDiffPixels` (an absolute count) are both
+available — pick whichever is more meaningful for the page's size and how strict you need
+the comparison to be. `threshold` (0 to 1) controls per-pixel color-difference sensitivity,
+separate from how many differing pixels are tolerated overall.
+
+## Cross-platform snapshot pitfalls
+
+Screenshots are rendered by the actual browser engine on the actual OS running the test —
+font rendering, anti-aliasing, and even sub-pixel differences vary between operating
+systems. A baseline captured on a developer's macOS machine will very likely show spurious
+diffs when compared against a screenshot taken in a Linux-based CI runner, purely from font
+rendering differences, with nothing actually wrong.
+
+<Callout type="pitfall">
+  Always generate and update baselines in the same environment your CI actually runs
+  visual tests in — typically inside the same Docker image or CI runner OS, not on a
+  developer's local machine. Playwright's official Docker image exists partly to make this
+  consistent and reproducible.
+</Callout>
+
+## When visual testing is worth it — an honest trade-off
+
+**The case for it:** it catches an entire category of bug (layout breakage, CSS
+regressions, unintended visual side effects of a refactor) that no functional assertion can
+detect. For a component library, a design system, or a marketing site where pixel-perfect
+consistency genuinely matters, it's close to essential.
+
+**The case against it (or against using it everywhere):** baselines need updating every time
+a legitimate visual change ships, which for an actively-designed product can be constant —
+turning visual tests into a chore that gets rubber-stamp-approved without real scrutiny
+(exactly the "assertion-free test" anti-pattern in spirit, even though there's technically an
+assertion). It's also the most environment-sensitive technique in this track — see the
+cross-platform pitfall above — which makes it a common source of CI-only flakiness if not
+set up carefully.
+
+**Our recommendation:** apply it selectively — to stable, high-visual-risk surfaces (a design
+system's component library, critical brand-sensitive pages) rather than blanket-covering
+every page. For pages that change shape often, functional assertions catch more of what
+actually matters at a fraction of the maintenance cost.
+
+## Common mistakes
+
+- **Applying visual regression to every page "for completeness."** This produces the worst
+  version of the maintenance cost described above, on pages where a functional assertion
+  would have caught the meaningful bugs at much lower cost.
+- **Generating baselines locally on a developer's machine, then running comparisons in CI.**
+  Near-guaranteed spurious failures from font rendering and OS-level differences — always
+  match the environment.
+- **Setting `maxDiffPixelRatio` so loose that real regressions slip through, just to stop
+  the test from being noisy.** If the threshold has to be very high to avoid false
+  positives, that's usually a sign the underlying content needs better masking, not a
+  looser threshold.
+
+## Key takeaways
+
+- `toHaveScreenshot` compares against a saved baseline; mask dynamic content and tune
+  thresholds (`maxDiffPixelRatio`/`maxDiffPixels`/`threshold`) deliberately rather than by
+  trial and error.
+- Always generate and compare baselines in the same environment (ideally the same Docker
+  image) — cross-platform font rendering differences are the most common cause of spurious
+  visual diffs.
+- Apply visual regression selectively to stable, high-visual-risk surfaces — it's a real,
+  valuable technique, but not one that scales well to every page in an actively-changing
+  product.

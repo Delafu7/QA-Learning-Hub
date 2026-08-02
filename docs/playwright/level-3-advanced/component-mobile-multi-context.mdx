@@ -1,8 +1,122 @@
 ---
 title: "Component Testing, Mobile Emulation, and Multiple Contexts"
 sidebar_position: 6
+description: An overview of Playwright's component testing support, device emulation, and multi-context multi-user scenarios.
 ---
 
 # Component Testing, Mobile Emulation, and Multiple Contexts
 
-_Content coming soon._
+<LevelBadge level="advanced" /> <TimeEstimate minutes={25} />
+
+## Why this matters in real QA work
+
+Three genuinely different capabilities, grouped here because each extends Playwright beyond
+"one browser, one user, one full page" — testing a single component in isolation, testing
+how a real page behaves on a phone-sized viewport, and testing scenarios that need more than
+one simulated user interacting at once.
+
+## Component testing (experimental)
+
+Playwright offers component testing support for React, Vue, and Svelte via separate,
+framework-specific packages (`@playwright/experimental-ct-react`, `-vue`, `-svelte`) —
+explicitly labeled experimental by the Playwright team as of this writing. It mounts a
+single component in a real browser (not a simulated DOM like some unit-testing tools use)
+and lets you interact with and assert on it in isolation, without needing the rest of the
+application running:
+
+```ts
+import {test, expect} from '@playwright/experimental-ct-react';
+import {DiscountBanner} from './DiscountBanner';
+
+test('shows the discount percentage', async ({mount}) => {
+  const component = await mount(<DiscountBanner percentage={20} />);
+  await expect(component).toContainText('20% off');
+});
+```
+
+This sits at the [component test level](/testing-fundamentals/test-levels) — faster and more
+focused than a full E2E test, but with real browser rendering (unlike most JS unit-testing
+DOM simulators), which catches real CSS/layout issues a simulated DOM can't. Given its
+experimental status, evaluate current stability and setup requirements against Playwright's
+own documentation before committing significant suite investment to it, and expect the setup
+and API details to evolve faster than the rest of Playwright's stable API surface.
+
+## Mobile emulation
+
+Playwright ships built-in device descriptors — viewport size, user agent, touch support, and
+device scale factor — for real devices, usable directly in `playwright.config.ts` projects
+(see [`playwright.config.ts` in depth](/playwright/level-2-structuring-a-suite/playwright-config)):
+
+```ts
+import {defineConfig, devices} from '@playwright/test';
+
+export default defineConfig({
+  projects: [
+    {name: 'desktop', use: {...devices['Desktop Chrome']}},
+    {name: 'mobile', use: {...devices['iPhone 14']}},
+    {name: 'tablet', use: {...devices['iPad Pro 11']}},
+  ],
+});
+```
+
+This runs your existing test files against a mobile-sized viewport with touch events
+enabled — genuinely useful for catching responsive-layout regressions and touch-specific
+interaction bugs. It's still Chromium/WebKit rendering the page, not an actual physical
+device or the real mobile Safari/Chrome app — for issues specific to real device hardware or
+OS-level browser quirks, this is a strong proxy but not a perfect substitute for testing on
+real devices.
+
+## Multiple contexts for multi-user scenarios
+
+Since a [browser context is a fully isolated session](/playwright/level-0-orientation/what-is-playwright)
+(separate cookies, storage, auth), one test can simulate multiple simultaneous users by
+creating more than one context:
+
+```ts
+test('a shared document updates in real time for both collaborators', async ({browser}) => {
+  const hostContext = await browser.newContext({storageState: 'playwright/.auth/host.json'});
+  const guestContext = await browser.newContext({storageState: 'playwright/.auth/guest.json'});
+
+  const hostPage = await hostContext.newPage();
+  const guestPage = await guestContext.newPage();
+
+  await hostPage.goto('/documents/42');
+  await guestPage.goto('/documents/42');
+
+  await hostPage.getByRole('textbox').fill('Hello from the host');
+
+  await expect(guestPage.getByRole('textbox')).toHaveText('Hello from the host');
+
+  await hostContext.close();
+  await guestContext.close();
+});
+```
+
+This is the only practical way to test genuinely multi-user behavior (real-time
+collaboration, one user's action affecting what another user sees) — a single-context test
+can't represent two independently-authenticated users interacting with the same resource at
+the same time.
+
+## Common mistakes
+
+- **Adopting Playwright component testing as a full replacement for a mature existing unit
+  testing setup, given its experimental status.** Evaluate it as a genuine but still-evolving
+  option, not an automatic migration target.
+- **Treating mobile emulation as equivalent to testing on a real device.** It's an excellent
+  first line of defense for layout/touch bugs, not a substitute for testing on actual
+  hardware when device-specific behavior is a real risk (camera/GPS APIs, OS-level browser
+  quirks).
+- **Forgetting to close contexts you create manually with `browser.newContext()`.** Contexts
+  created outside the default per-test fixture aren't cleaned up automatically — leaving
+  them open leaks resources across a long test run.
+
+## Key takeaways
+
+- Component testing (experimental) mounts a single component in a real browser for fast,
+  focused, real-rendering tests below the full-page level.
+- Built-in device descriptors let you run existing tests against realistic mobile/tablet
+  viewports — a strong proxy for responsive bugs, not a full substitute for real-device
+  testing.
+- Multiple browser contexts within one test are how you simulate genuinely independent,
+  simultaneous users — and they need to be closed manually if created outside the default
+  fixture.

@@ -1,8 +1,119 @@
 ---
 title: "Accessibility Testing"
 sidebar_position: 5
+description: Automated a11y checks with @axe-core/playwright, and what they can and can't catch.
 ---
 
 # Accessibility Testing
 
-_Content coming soon._
+<LevelBadge level="advanced" /> <TimeEstimate minutes={20} />
+
+## Why this matters in real QA work
+
+Accessibility bugs — a form field with no label, insufficient color contrast, a modal a
+keyboard user can't escape — are real defects that block real users, but they're invisible
+in a normal functional test pass because the feature "works" for a mouse-and-eyes user.
+Automated accessibility testing catches a meaningful slice of these mechanically, on every
+run, at near-zero ongoing cost — but it's a floor, not a ceiling, and knowing exactly where
+that floor ends matters. [Milestone M10](/milestones/m10-accessibility-audit) has you run a
+real audit and triage the findings.
+
+## Running an automated audit with axe-core
+
+```bash
+npm install --save-dev @axe-core/playwright
+```
+
+```ts
+import {test, expect} from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+
+test('the checkout page has no automatically detectable accessibility violations', async ({page}) => {
+  await page.goto('/checkout');
+
+  const results = await new AxeBuilder({page}).analyze();
+
+  expect(results.violations).toEqual([]);
+});
+```
+
+`@axe-core/playwright` runs [axe-core](https://github.com/dequelabs/axe-core) (the same
+open-source engine behind most browser accessibility devtools extensions) against the live,
+rendered page, and returns structured violation data — not just a pass/fail.
+
+## Scoping and configuring the scan
+
+```ts
+const results = await new AxeBuilder({page})
+  .include('#main-content')      // only scan a specific region
+  .exclude('.third-party-widget') // skip content you don't control
+  .withTags(['wcag2a', 'wcag2aa']) // scan against specific WCAG conformance levels
+  .analyze();
+```
+
+Excluding third-party embedded content you don't control (a chat widget, an ad iframe) is
+common and reasonable — you can't fix violations in code you don't own, and including them
+just adds noise you can't act on.
+
+## Turning violations into a prioritized backlog
+
+Each violation includes an `impact` level (`minor`, `moderate`, `serious`, `critical`), a
+description, and the specific DOM nodes affected — enough to triage by real user impact
+rather than by raw count:
+
+```ts
+const results = await new AxeBuilder({page}).analyze();
+
+for (const violation of results.violations) {
+  console.log(`[${violation.impact}] ${violation.id}: ${violation.description}`);
+  console.log(`  Affects ${violation.nodes.length} element(s)`);
+}
+```
+
+Treat `critical`/`serious` violations (things like missing form labels, insufficient
+contrast on primary actions, or content unreachable by keyboard) with the same urgency as
+any other high-severity functional bug — see [severity vs.
+priority](/qa-process/bug-reporting).
+
+## What automated checks can and cannot catch
+
+This is the single most important thing to understand about automated accessibility testing:
+
+**Can catch reliably:** missing alt text, missing form labels, insufficient color contrast,
+invalid ARIA usage, missing document structure (headings, landmarks), and other rule-based,
+mechanically-detectable issues.
+
+**Cannot catch:** whether the *actual experience* of using a screen reader is coherent (does
+the reading order make sense, is the alt text on an image actually useful and accurate, not
+just present), whether keyboard navigation is genuinely usable and not just technically
+possible, or whether an interaction pattern is confusing for someone using assistive
+technology even though every individual element passes its automated checks.
+
+<Callout type="pitfall">
+  Industry estimates commonly cited by accessibility practitioners put automated tools at
+  catching roughly 30-40% of WCAG success criteria issues — a real, valuable floor, not
+  comprehensive coverage. A page with zero axe-core violations can still be genuinely
+  unusable with a screen reader. Automated checks are a necessary complement to manual
+  testing (actually navigating with a keyboard, actually using a screen reader), not a
+  replacement for it.
+</Callout>
+
+## Common mistakes
+
+- **Treating "zero axe-core violations" as "this page is accessible."** It means "this page
+  has no *automatically detectable* violations" — a meaningfully narrower and weaker claim.
+- **Running a scan only against the initial page load**, missing violations introduced by
+  dynamic content (a modal that opens, an error message that appears) — scan after
+  meaningful state changes too, not just once on load.
+- **Excluding content from scans to make violations disappear, rather than to genuinely
+  scope out content you don't control.** Excluding your own broken component because it's
+  "too much work to fix right now" just hides the backlog instead of prioritizing it.
+
+## Key takeaways
+
+- `@axe-core/playwright` runs the same engine behind most browser a11y devtools, returning
+  structured, severity-ranked violations you can gate CI on.
+- Automated checks reliably catch a real but partial slice of accessibility issues (roughly
+  a third by common estimates) — they're a floor, not proof of an accessible page.
+- Pair automated scans with genuine manual testing (keyboard-only navigation, a real screen
+  reader) for anything where accessibility actually matters to your users.

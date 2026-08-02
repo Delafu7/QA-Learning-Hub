@@ -1,8 +1,138 @@
 ---
 title: "API Testing with the request Fixture"
 sidebar_position: 3
+description: Hybrid API + UI tests, and using the API to set up state fast instead of clicking through the UI.
 ---
 
 # API Testing with the request Fixture
 
-_Content coming soon._
+<LevelBadge level="advanced" /> <TimeEstimate minutes={20} />
+
+## Why this matters in real QA work
+
+Setting up test state through the UI — creating an account by filling out a signup form,
+adding items to a cart by clicking through a catalog — is slow and adds surface area for
+unrelated failures to break a test that isn't actually about signup or browsing. When the
+API is available, using it to set up state directly is usually faster and more reliable,
+while still testing the actual feature through the UI. This page focuses on that hybrid
+pattern within Playwright specifically; the dedicated [API Testing](/api-testing) track
+covers API testing as a discipline in its own right, including pure API test suites with no
+UI involved at all.
+
+## The `request` fixture
+
+Playwright provides a built-in `request` fixture — an API client with no browser involved,
+usable in any test:
+
+```ts
+test('the products endpoint returns seeded data', async ({request}) => {
+  const response = await request.get('/api/products');
+  expect(response.ok()).toBeTruthy();
+
+  const body = await response.json();
+  expect(body.products.length).toBeGreaterThan(0);
+});
+```
+
+It supports the full range of HTTP methods, custom headers, and request bodies, and
+integrates with `baseURL` from your config the same way `page.goto()` does.
+
+## Using the API to set up state fast
+
+<GoodBad>
+<GoodExample title="Seed via API, verify via UI">
+
+```ts
+test('a seeded order appears in the order history', async ({request, page}) => {
+  const order = await request.post('/api/orders', {
+    data: {items: [{sku: 'SKU-1', quantity: 2}]},
+  });
+  const {id} = await order.json();
+
+  await page.goto('/account/orders');
+
+  await expect(page.getByText(`Order #${id}`)).toBeVisible();
+});
+```
+
+</GoodExample>
+<BadExample title="Build the same state by clicking through the UI">
+
+```ts
+test('a seeded order appears in the order history', async ({page}) => {
+  await page.goto('/products/sku-1');
+  await page.getByRole('button', {name: 'Add to cart'}).click();
+  await page.getByRole('button', {name: 'Add to cart'}).click(); // qty 2
+  await page.goto('/cart');
+  await page.getByRole('button', {name: 'Checkout'}).click();
+  await page.getByLabel('Address').fill('123 Main St');
+  await page.getByRole('button', {name: 'Place order'}).click();
+  await page.waitForURL(/\/orders\/\d+/);
+  const id = page.url().split('/').pop();
+
+  await page.goto('/account/orders');
+
+  await expect(page.getByText(`Order #${id}`)).toBeVisible();
+});
+```
+
+</BadExample>
+</GoodBad>
+
+Both tests verify the same thing — that a completed order shows up in order history — but
+the bad example spends most of its length and runtime on setup that has nothing to do with
+what's actually being tested, and it fails for reasons unrelated to order history (a broken
+checkout button, a slow product page) far more often than the API-seeded version does.
+
+<Callout type="qa-insight">
+  This isn't an argument against ever testing checkout through the UI — you absolutely need
+  dedicated tests that click through checkout, because that flow itself needs coverage. The
+  point is narrower: a test *about order history* shouldn't also, incidentally, be a test
+  about checkout. Keep each test's setup minimal and focused on what it's actually verifying.
+</Callout>
+
+## Hybrid tests: combining API and UI in one test
+
+Beyond just using the API for setup, you can interleave API calls and UI actions within a
+single test to verify state changes made one way are reflected the other way:
+
+```ts
+test('cancelling via the API updates the UI in real time', async ({request, page}) => {
+  const order = await createOrder(request);
+  await page.goto(`/orders/${order.id}`);
+  await expect(page.getByText('Status: Processing')).toBeVisible();
+
+  await request.post(`/api/orders/${order.id}/cancel`);
+  await page.reload();
+
+  await expect(page.getByText('Status: Cancelled')).toBeVisible();
+});
+```
+
+This is a genuinely useful pattern for verifying that the UI correctly reflects
+externally-caused state changes (a webhook, another user's action, an admin tool) — something
+a UI-only test can't easily simulate. [Milestone
+M09](/milestones/m09-hybrid-api-ui-test) walks through building one of these end to end.
+
+## Common mistakes
+
+- **Using API setup for the exact behavior the test is supposed to be verifying.** If a test
+  is *about* the checkout flow, it needs to actually exercise checkout through the UI — API
+  shortcuts are for the parts of setup that aren't the point of the test.
+- **Not handling auth for API calls.** The `request` fixture doesn't automatically share
+  browser cookies with a page unless configured to — check whether your API needs a
+  separate token/header, or use `page.request` (bound to the page's own context) if you need
+  the browser session's cookies applied to API calls too.
+- **Ignoring API response status checks.** `expect(response.ok()).toBeTruthy()` before
+  parsing the body catches a failed setup call immediately, rather than producing a
+  confusing downstream failure when the UI doesn't show data that was never actually
+  created.
+
+## Key takeaways
+
+- The `request` fixture gives you a browser-free API client for setup, verification, or
+  full API test suites — see the [API Testing track](/api-testing) for the latter in depth.
+- Seed state via API and verify via UI whenever the setup itself isn't what the test is
+  about — it's faster and removes irrelevant failure surface.
+- Hybrid API+UI tests are genuinely useful for verifying the UI reflects externally-caused
+  state changes, not just a shortcut for laziness.

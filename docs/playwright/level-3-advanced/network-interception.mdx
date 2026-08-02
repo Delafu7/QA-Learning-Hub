@@ -1,8 +1,131 @@
 ---
 title: "Network Interception and Mocking"
 sidebar_position: 2
+description: Route interception, mocking responses, HAR replay, stubbing third parties, and waiting for responses instead of the UI.
 ---
 
 # Network Interception and Mocking
 
-_Content coming soon._
+<LevelBadge level="advanced" /> <TimeEstimate minutes={25} />
+
+## Why this matters in real QA work
+
+Some of the most important behavior to test — what happens when an API call fails, times
+out, or returns malformed data — is exactly the behavior that's hardest to trigger reliably
+against a real backend on demand. Network interception lets you force these states
+deterministically, on command, instead of hoping a real dependency happens to fail during
+your test run. [Milestone M08](/milestones/m08-mock-api-error-state) is the hands-on version
+of this page.
+
+## Intercepting and mocking a response
+
+```ts
+test('shows an error message when the products API fails', async ({page}) => {
+  await page.route('**/api/products', (route) =>
+    route.fulfill({
+      status: 500,
+      contentType: 'application/json',
+      body: JSON.stringify({error: 'Internal server error'}),
+    }),
+  );
+
+  await page.goto('/products');
+
+  await expect(page.getByText('Something went wrong loading products')).toBeVisible();
+});
+```
+
+`page.route()` intercepts any request matching the URL pattern before it reaches the
+network. `route.fulfill()` responds with whatever you specify — status code, headers, body —
+without the real backend ever being called. This test can reliably force a 500 response
+every single run, something you generally can't do on demand against a real API.
+
+## Modifying instead of fully replacing a response
+
+```ts
+await page.route('**/api/user', async (route) => {
+  const response = await route.fetch(); // let the real request happen
+  const json = await response.json();
+  json.subscriptionTier = 'enterprise'; // then modify just the part you need
+  await route.fulfill({response, json});
+});
+```
+
+`route.fetch()` performs the real request and gives you its response to modify, rather than
+hand-writing the entire payload — useful when you only need to change one field and want the
+rest of the response to stay realistic and in sync with the real API's actual shape.
+
+## Aborting requests
+
+```ts
+// Simulate a network failure entirely (no response at all, not even an error status)
+await page.route('**/api/analytics', (route) => route.abort());
+
+// Block third-party requests you don't want to depend on or wait for
+await page.route('**://ads.example.com/**', (route) => route.abort());
+```
+
+## HAR replay
+
+For more realistic mocking of a whole set of network interactions, record a HAR (HTTP
+Archive) file once from a real session and replay it in tests, rather than hand-writing
+every individual mocked response:
+
+```ts
+// Record once (e.g. in a throwaway script or via codegen --save-har)
+await page.routeFromHAR('tests/fixtures/products.har', {url: '**/api/**'});
+```
+
+```bash
+npx playwright open --save-har=tests/fixtures/products.har --save-har-glob="**/api/**" https://your-app.example.com
+```
+
+HAR replay is most useful for a whole page's worth of network traffic you want to keep
+stable and fast (no real backend involved at all) without manually authoring dozens of
+individual mocks.
+
+## Waiting for a response instead of the UI
+
+When an action triggers a network call whose completion matters more precisely than "some
+UI element eventually appeared," wait for the response directly:
+
+```ts
+const responsePromise = page.waitForResponse(
+  (response) => response.url().includes('/api/save') && response.status() === 200,
+);
+await page.getByRole('button', {name: 'Save'}).click();
+await responsePromise;
+
+await expect(page.getByText('Saved')).toBeVisible();
+```
+
+This is more precise than only asserting on the resulting UI change, especially useful when
+debugging a flaky test — it lets you separate "did the API call succeed" from "did the UI
+correctly reflect that success," two different things that a single UI-only assertion
+conflates.
+
+## Common mistakes
+
+- **Mocking so much of the application's network traffic that the test no longer exercises
+  anything real.** Network mocking is for specific, hard-to-trigger states (errors, edge
+  cases) — a test that mocks every single API call stops being meaningfully different from a
+  unit test with extra browser overhead. Balance this against genuine integration tests that
+  hit a real (or realistic staging) backend for the happy path.
+- **Forgetting to match the mocked response shape to what the real API actually returns.**
+  A mock with a different JSON shape than production will pass a test against code that
+  would fail immediately against the real API — this is a version of the "over-mocking" risk
+  covered in [Test Doubles and
+  Environments](/automation-foundations/test-doubles-and-environments).
+- **Using `page.waitForTimeout` after a mocked route change instead of `waitForResponse` or
+  a web-first assertion.** The same anti-pattern from [auto-waiting and
+  actionability](/playwright/level-1-core-mechanics/auto-waiting-and-actionability) applies
+  here too.
+
+## Key takeaways
+
+- `page.route()` + `route.fulfill()`/`route.abort()` let you force specific network
+  conditions (errors, timeouts, malformed data) deterministically, on demand.
+- `route.fetch()` lets you modify a real response instead of hand-writing the whole thing;
+  HAR replay handles a whole session's worth of traffic at once.
+- Reach for network mocking to test the states that are hard to trigger for real — not as a
+  wholesale replacement for tests against real backend behavior.
