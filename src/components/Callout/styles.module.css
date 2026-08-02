@@ -1,0 +1,64 @@
+.callout {
+  margin: 1.25rem 0;
+  padding: 1rem 1.25rem;
+  border-radius: 8px;
+  border: 1px solid var(--callout-border);
+  border-left-width: 4px;
+  background: var(--callout-bg);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 700;
+  margin-bottom: 0.5rem;
+  color: var(--callout-title);
+}
+
+.icon {
+  font-size: 1.1rem;
+  line-height: 1;
+}
+
+.body {
+  color: var(--ifm-font-color-base);
+}
+
+.body > :last-child {
+  margin-bottom: 0;
+}
+
+.tip {
+  --callout-border: #3b82f6;
+  --callout-bg: rgba(59, 130, 246, 0.08);
+  --callout-title: #1d4ed8;
+}
+
+.warning {
+  --callout-border: #d97706;
+  --callout-bg: rgba(217, 119, 6, 0.08);
+  --callout-title: #b45309;
+}
+
+.pitfall {
+  --callout-border: #dc2626;
+  --callout-bg: rgba(220, 38, 38, 0.08);
+  --callout-title: #b91c1c;
+}
+
+.best-practice {
+  --callout-border: #16a34a;
+  --callout-bg: rgba(22, 163, 74, 0.08);
+  --callout-title: #15803d;
+}
+
+.qa-insight {
+  --callout-border: #9333ea;
+  --callout-bg: rgba(147, 51, 234, 0.08);
+  --callout-title: #7e22ce;
+}
+
+[data-theme='dark'] .body {
+  color: var(--ifm-font-color-base);
+}

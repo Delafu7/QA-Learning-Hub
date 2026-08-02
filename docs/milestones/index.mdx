@@ -1,7 +1,36 @@
 ---
 title: Milestones & Challenges
+description: Fourteen hands-on challenges that turn what you read into what you can do.
 ---
+
+import {milestones} from '@site/src/data/milestones';
 
 # Milestones & Challenges
 
-_Content coming soon._
+Reading about testing gets you halfway there. These milestones are where the other half
+happens: realistic scenarios you work through yourself, each with acceptance criteria you
+can check objectively, hints if you get stuck, and a reference solution with commentary on
+*why* it's built that way.
+
+They're ordered by difficulty, not by track — jump to whichever one matches what you're
+learning right now, or work through them in order for a structured path from beginner to
+advanced.
+
+<ProgressTracker milestones={milestones} />
+
+<MilestoneGrid>
+  {milestones.map((milestone) => (
+    <MilestoneCard key={milestone.id} milestone={milestone} />
+  ))}
+</MilestoneGrid>
+
+## How to use a milestone page
+
+Every milestone follows the same structure: learning objectives, prerequisites, a scenario,
+a numbered task list, acceptance criteria, collapsible hints, a collapsible reference
+solution, stretch goals, and a self-assessment checklist. Try the tasks yourself before
+opening the hints — struggling productively for a few minutes is where most of the learning
+happens.
+
+Your progress is saved in your browser's local storage, so it's private to your device and
+survives page reloads, but won't follow you to a different browser or computer.

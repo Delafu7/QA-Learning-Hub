@@ -1,0 +1,23 @@
+.checklist {
+  margin: 1.25rem 0;
+  padding: 1rem 1.25rem;
+  border-radius: 8px;
+  border: 1px solid var(--ifm-color-emphasis-300);
+  background: var(--ifm-background-surface-color);
+}
+
+.item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  padding: 0.3rem 0;
+}
+
+.item input {
+  margin-top: 0.3rem;
+}
+
+.checked {
+  color: var(--ifm-color-emphasis-600);
+  text-decoration: line-through;
+}
