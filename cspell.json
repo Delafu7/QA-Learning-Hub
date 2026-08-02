@@ -1,0 +1,19 @@
+{
+  "version": "0.2",
+  "language": "en",
+  "dictionaries": ["qa-jargon"],
+  "dictionaryDefinitions": [
+    {
+      "name": "qa-jargon",
+      "path": "./.cspell/qa-dictionary.txt",
+      "addWords": true
+    }
+  ],
+  "ignorePaths": [
+    "node_modules/**",
+    "build/**",
+    ".docusaurus/**",
+    "package-lock.json",
+    "i18n/**"
+  ]
+}

@@ -1,0 +1,5 @@
+build
+node_modules
+.docusaurus
+package-lock.json
+i18n/**/docusaurus-plugin-content-docs/current.json

@@ -1,0 +1,20 @@
+{
+  "config": {
+    "default": true,
+    // MDX pages routinely embed JSX components (<Callout>, <Tabs>, <details>...).
+    "MD033": false,
+    // Docusaurus pages set their title via frontmatter, not always an H1.
+    "MD041": false,
+    // Long lines are fine in prose; we wrap manually where it helps.
+    "MD013": false,
+    // Same heading text repeats across independent pages (e.g. "Common mistakes").
+    "MD024": { "siblings_only": true }
+  },
+  "globs": ["**/*.md", "**/*.mdx"],
+  "ignores": [
+    "node_modules/**",
+    "build/**",
+    ".docusaurus/**",
+    "i18n/**/docusaurus-plugin-content-docs/current.json"
+  ]
+}
