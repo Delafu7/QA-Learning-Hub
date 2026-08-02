@@ -1,8 +1,97 @@
 ---
 title: "Suite Performance"
 sidebar_position: 4
+description: Execution time budgets, parallelism, and avoiding over-testing through the UI.
 ---
 
 # Suite Performance
 
-_Content coming soon._
+<LevelBadge level="advanced" /> <TimeEstimate minutes={20} />
+
+## Why this matters in real QA work
+
+A suite that takes 45 minutes to run gets run less often, blocks merges longer, and creates
+pressure to skip it "just this once" — which is exactly how a safety net stops being used.
+Suite performance isn't a nice-to-have optimization; past a certain slowness, it directly
+undermines the suite's entire purpose.
+
+## Set an execution time budget
+
+Decide, deliberately, how long the suite (or a specific gating subset of it) is allowed to
+take, and treat exceeding it as something to actively fix — not a slow, invisible drift that
+nobody owns. A common pattern: a fast, [smoke-tagged](/playwright/level-2-structuring-a-suite/test-organisation)
+subset with a tight budget (under 5 minutes) gates every PR; the full suite runs on a longer
+budget (perhaps 15-20 minutes with sharding) on merge to main or on a schedule.
+
+## Parallelism: workers and sharding
+
+Two independent levers, both covered in more depth elsewhere:
+
+- **`workers`** ([config](/playwright/level-2-structuring-a-suite/playwright-config)) —
+  parallel test execution *within* one machine/CI job.
+- **Sharding** ([CI](/playwright/level-4-professional-practice/playwright-in-ci)) —
+  splitting the suite *across* multiple machines/CI jobs.
+
+Both are multipliers on however well-isolated your tests already are (see [Automation in
+CI](/automation-foundations/automation-in-ci)) — increasing either without solid [test data
+isolation](/automation-foundations/test-data-strategy) just makes any latent shared-state
+flakiness happen more often, faster.
+
+## Avoiding over-testing through the UI
+
+The single biggest lever on suite speed isn't parallelism — it's how much of your testing
+happens at the (slow) E2E/UI level at all, versus faster levels. Revisit the [test
+pyramid/trophy](/testing-fundamentals/test-pyramid-trophy-icecream) shape regularly as the
+suite grows:
+
+- Is a given E2E test actually verifying something only reachable through the full UI, or
+  could a faster [API-level test](/api-testing) or a unit test at the code level verify the
+  same thing?
+- Is setup happening through the UI when an [API-seeded
+  setup](/playwright/level-3-advanced/api-testing-with-playwright) would be faster and just
+  as valid?
+- Are there near-duplicate E2E tests covering the same interaction path with only minor
+  data variations, where a single [parameterized](https://playwright.dev/docs/test-parameterize)
+  test (or, better, coverage at a lower, faster level) would do?
+
+<Callout type="qa-insight">
+  A slow suite is frequently a symptom of an ice-cream-cone-shaped test distribution (see
+  [pyramid vs. trophy vs. ice-cream
+  cone](/testing-fundamentals/test-pyramid-trophy-icecream)), not a parallelism problem.
+  Before reaching for more workers or more shards, ask whether some of what's running at the
+  E2E level actually belongs at a cheaper level — that fix compounds, while adding workers
+  has diminishing returns and real infrastructure cost.
+</Callout>
+
+## Practical speed techniques within E2E tests themselves
+
+- **Seed via API, not the UI** (see [API testing with the request
+  fixture](/playwright/level-3-advanced/api-testing-with-playwright)) for anything that
+  isn't the actual behavior under test.
+- **Reuse authentication** via `storageState` instead of logging in through the UI in every
+  test (see [Authentication](/playwright/level-2-structuring-a-suite/authentication)).
+- **Avoid unnecessary full page reloads** — navigate directly to the state you need where
+  possible, rather than always starting from the homepage and clicking through.
+- **Scope `trace`/`video` to failures only** (see [Custom Reporters, Tracing, and
+  Video](/playwright/level-3-advanced/reporters-tracing-video)) — recording everything for
+  every passing test adds real overhead across a large suite.
+
+## Common mistakes
+
+- **Reaching for more parallelism as the first fix for a slow suite**, without checking
+  whether the suite's shape (too much at the E2E level) is the actual root cause.
+- **Treating suite speed as purely a CI infrastructure problem**, ignoring that individual
+  test authoring choices (UI-based setup, unnecessary full navigations) are usually a larger
+  lever.
+- **No execution time budget at all**, so slowness accumulates gradually and invisibly until
+  it's a crisis, instead of being caught and addressed incrementally.
+
+## Key takeaways
+
+- Parallelism (workers, sharding) is a real lever, but it's a multiplier on however isolated
+  and well-shaped your tests already are — it can't fix a suite that's fundamentally testing
+  too much at the slowest level.
+- Set an explicit execution time budget and treat exceeding it as a problem to fix, not
+  background noise.
+- Within individual tests, API-based setup, reused authentication, and scoped tracing/video
+  are the highest-leverage, lowest-effort speed wins.

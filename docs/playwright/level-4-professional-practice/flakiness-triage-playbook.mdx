@@ -1,8 +1,122 @@
 ---
 title: "The Flakiness Triage Playbook"
 sidebar_position: 3
+description: How to reproduce, diagnose with traces, fix, and prevent regressions — a repeatable process, not guesswork.
 ---
 
 # The Flakiness Triage Playbook
 
-_Content coming soon._
+<LevelBadge level="advanced" /> <TimeEstimate minutes={30} />
+
+## Why this matters in real QA work
+
+[Determinism and Flakiness](/automation-foundations/determinism-and-flakiness) covers *why*
+flakiness matters and its root causes; this page is the concrete, repeatable process for
+actually fixing a specific flaky test in front of you. Having a playbook — instead of
+re-deriving an approach each time — is what makes triage fast enough that it actually
+happens, rather than being perpetually deprioritized. [Milestone
+M12](/milestones/m12-diagnose-flaky-trace-viewer) is this playbook applied to a real example.
+
+## Step 1: confirm it's actually flaky
+
+Before investigating, rule out a real, consistent regression masquerading as flakiness:
+
+```bash
+# Run the specific test repeatedly, in isolation
+npx playwright test tests/checkout.spec.ts --repeat-each=20
+```
+
+If it fails consistently, it's not flaky — it's a real bug, and the fix is a normal bug fix,
+not a flakiness investigation. If it fails intermittently in this tight loop, you've
+confirmed genuine flakiness and ruled out "only flaky when run with the rest of the suite,"
+narrowing the search already.
+
+## Step 2: reproduce with a trace
+
+If it didn't fail in isolation but does fail as part of the full suite, that's itself a
+strong signal (see step 4). Either way, get a trace from an actual failure — either by
+running with `--trace on` locally until it reproduces, or by pulling the trace artifact from
+a CI run that already failed:
+
+```bash
+npx playwright test --trace on --repeat-each=10
+npx playwright show-trace test-results/*/trace.zip
+```
+
+## Step 3: diagnose using the trace
+
+In the Trace Viewer, work backward from the failure point:
+
+- **Check the timeline immediately before the failure.** Was the element the test tried to
+  interact with actually in the state the test expected? A common finding: the test
+  clicked a button that was visible but not yet fully interactive, or asserted on text that
+  hadn't updated yet — pointing to a genuine timing/race issue not fully covered by
+  Playwright's auto-waiting (for example, an assertion on a non-web-first value, per
+  [Assertions](/playwright/level-1-core-mechanics/assertions)).
+- **Check the network tab.** Did a request the test depended on fail, time out, or return
+  something unexpected? This points to an environment or backend-dependency issue rather
+  than a problem in the test code itself.
+- **Check the console tab.** A JavaScript error in the application at the moment of failure
+  can indicate a real, intermittent application bug — in which case the "flaky test" has
+  actually found a real, non-deterministic problem in the product.
+- **Compare against a passing run's trace**, if you have one, to spot exactly where the two
+  diverge.
+
+## Step 4: check for shared-state and ordering causes
+
+If the test only fails as part of the full suite (not in isolation), the most likely cause
+is contention over shared data or an order dependency — see [test data
+strategy](/automation-foundations/test-data-strategy). Confirm by running the suspected test
+alongside just one or two other specific tests you suspect it interacts with, narrowing down
+which other test is the actual source of contention.
+
+## Step 5: fix at the right layer
+
+| Root cause found | Fix |
+|---|---|
+| Timing/race not covered by auto-waiting | Add a specific `waitForResponse`/web-first assertion for the actual condition, not a sleep |
+| Shared/contended test data | Make the data unique/isolated per test — see test data strategy |
+| Real, intermittent application bug | File it as a real defect — the "flaky test" was correct |
+| Environment/external dependency | Mock the dependency, or accept and document the limitation |
+| Genuinely can't reproduce or diagnose yet | Quarantine explicitly, with an owner and a deadline — see Determinism and Flakiness |
+
+## Step 6: prevent regression
+
+After fixing, re-run the same tight loop from step 1 to confirm the fix actually holds
+before considering it resolved:
+
+```bash
+npx playwright test tests/checkout.spec.ts --repeat-each=30
+```
+
+A single passing run after a fix doesn't prove anything — flaky failures are, by
+definition, intermittent, so the verification needs the same repeated-run rigor as the
+original reproduction.
+
+<Callout type="qa-insight">
+  A test that's "usually fine" after a fix but still fails 1 in 30 runs hasn't been fixed —
+  it's been made *less* flaky, which is a different, weaker claim. Be honest about the
+  distinction when reporting a fix, especially if the underlying cause (e.g. a genuinely
+  racy application behavior) can't be fully eliminated from the test side.
+</Callout>
+
+## Common mistakes
+
+- **Adding a retry or a sleep and calling it "fixed."** This doesn't address the root
+  cause — it just makes the flakiness happen less often and harder to notice, exactly the
+  danger covered in [Determinism and
+  Flakiness](/automation-foundations/determinism-and-flakiness).
+- **Skipping straight to "the tool is flaky" without checking the trace.** Real Playwright-
+  level flakiness is rare; test-authored or application-level causes are far more common —
+  rule those out first.
+- **Declaring victory after one passing run.** Flaky failures are intermittent by
+  definition; verification needs repeated runs, not a single green check.
+
+## Key takeaways
+
+- Confirm genuine flakiness with a tight repeated-run loop before investigating — a
+  consistent failure is a different problem with a different fix.
+- The Trace Viewer is the primary diagnostic tool — work backward from the failure through
+  the timeline, network, and console.
+- Fix at the actual root-cause layer (timing, shared state, a real app bug, or an external
+  dependency) and verify with repeated runs, not a single pass.

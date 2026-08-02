@@ -1,7 +1,44 @@
 ---
 title: Level 4 — Professional Practice
+description: CI, the flakiness triage playbook, suite performance, maintainability, and a full anti-patterns catalogue.
 ---
 
 # Level 4 — Professional Practice
 
-_Content coming soon._
+<LevelBadge level="advanced" /> <TimeEstimate minutes={130} />
+
+**Learning objectives.** Run Playwright reliably in GitHub Actions with caching and
+sharding, diagnose and fix flaky tests systematically using the Trace Viewer, keep a growing
+suite fast, review automation PRs effectively, and recognize the full range of automation
+anti-patterns on sight.
+
+**Prerequisites.** [Level 3 — Advanced](/playwright/level-3-advanced). This level is about
+operating a suite over time, not writing your first tests — most of it will land better once
+you've felt the pain it's solving.
+
+## What's in this level
+
+1. [Running Playwright in CI](/playwright/level-4-professional-practice/playwright-in-ci) —
+   GitHub Actions, Docker, caching, sharding, merged reports.
+2. [The flakiness triage playbook](/playwright/level-4-professional-practice/flakiness-triage-playbook).
+3. [Suite performance](/playwright/level-4-professional-practice/suite-performance).
+4. [Maintainability and PR review](/playwright/level-4-professional-practice/maintainability-and-pr-review).
+5. [Anti-patterns catalogue](/playwright/level-4-professional-practice/anti-patterns-catalogue)
+   — the full list, in one place.
+
+Milestones **M11** through **M14** — the most advanced in the curriculum — are built for
+this level.
+
+## Common mistakes
+
+- **Treating this level as optional "polish" after the "real" work of Levels 1-3.** A suite
+  that isn't reliably operated in CI, isn't triaged when it flakes, and isn't reviewed for
+  quality provides steadily less value over time no matter how well the individual tests
+  were originally written.
+
+## Key takeaways
+
+- Levels 0-3 are about writing good tests; this level is about keeping a suite trustworthy
+  and fast as it grows and ages — a genuinely different and equally important skill set.
+- The anti-patterns catalogue at the end of this level is worth bookmarking — it's the
+  fastest way to spot a problem in a PR before it becomes established practice.

@@ -1,8 +1,166 @@
 ---
 title: "Running Playwright in CI"
 sidebar_position: 2
+description: GitHub Actions, the Docker image, caching browsers, sharding, and merging reports.
 ---
 
 # Running Playwright in CI
 
-_Content coming soon._
+<LevelBadge level="advanced" /> <TimeEstimate minutes={30} />
+
+## Why this matters in real QA work
+
+A suite that only runs well on a developer's laptop isn't providing the safety net a team
+actually needs. Getting this right in CI — correct browser installation, sensible caching,
+sharding for speed, merged reporting — is what turns "I ran the tests before I pushed" into
+"the tests ran, for everyone, on every change." [Milestone
+M11](/milestones/m11-ci-sharding-and-reporting) is the hands-on version of this whole page.
+
+## A basic GitHub Actions workflow
+
+```yaml
+name: E2E tests
+on: [push, pull_request]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps
+      - run: npx playwright test
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 14
+```
+
+`playwright install --with-deps` installs both the browser binaries and the OS-level
+libraries they need to run headless on a fresh Linux runner — skipping `--with-deps` is a
+common cause of cryptic "browser failed to launch" errors in CI that don't reproduce
+locally on a developer's already-configured machine.
+
+## The Docker image
+
+Playwright publishes an official Docker image with browsers and OS dependencies
+pre-installed, matched to a specific Playwright version — useful for fully reproducible CI
+environments (and for [visual regression
+testing](/playwright/level-3-advanced/visual-regression), where environment consistency
+directly affects whether screenshots match):
+
+```dockerfile
+FROM mcr.microsoft.com/playwright:v1.62.1-noble
+```
+
+<Callout type="tip">
+  Always pin the image tag to the exact Playwright version your project uses (check
+  `package.json`), and verify the current base-OS tag suffix (e.g. `-noble`) against
+  Playwright's own Docker documentation — the underlying Ubuntu base image changes over
+  time as new LTS releases are adopted. A mismatched browser/image version is a subtle
+  source of "works in one CI job, not another" failures.
+</Callout>
+
+## Caching browser binaries
+
+Browser binaries are large and slow to download on every run. Cache them keyed to the exact
+Playwright version, so a version bump correctly invalidates the cache instead of silently
+reusing stale binaries:
+
+```yaml
+- name: Get installed Playwright version
+  id: playwright-version
+  run: echo "version=$(node -e "console.log(require('@playwright/test/package.json').version)")" >> $GITHUB_OUTPUT
+
+- uses: actions/cache@v4
+  id: playwright-cache
+  with:
+    path: ~/.cache/ms-playwright
+    key: playwright-${{ steps.playwright-version.outputs.version }}
+
+- run: npx playwright install --with-deps
+  if: steps.playwright-cache.outputs.cache-hit != 'true'
+- run: npx playwright install-deps
+  if: steps.playwright-cache.outputs.cache-hit == 'true'
+```
+
+The second install step (`install-deps` only, no browsers) matters because a cache hit
+restores the browser binaries but not necessarily the runner's OS-level dependencies on a
+completely fresh runner image.
+
+## Sharding across jobs
+
+For a large suite, split it across parallel CI jobs using a matrix and `--shard`:
+
+```yaml
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      # ...checkout, install, etc...
+      - run: npx playwright test --shard=${{ matrix.shard }}/4
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: blob-report-${{ matrix.shard }}
+          path: blob-report/
+          retention-days: 1
+```
+
+`fail-fast: false` matters — without it, GitHub Actions cancels the remaining shards the
+moment one fails, which means you only find out about one shard's failures per push instead
+of the full picture.
+
+## Merging sharded reports
+
+Each shard produces its own report; merge them back into one before publishing, so nobody
+has to check four separate job logs to understand what failed:
+
+```yaml
+merge-reports:
+  needs: test
+  if: always()
+  runs-on: ubuntu-latest
+  steps:
+    - uses: actions/checkout@v4
+    - uses: actions/setup-node@v4
+      with: {node-version: 20, cache: npm}
+    - run: npm ci
+    - uses: actions/download-artifact@v4
+      with: {pattern: blob-report-*, path: all-blob-reports, merge-multiple: true}
+    - run: npx playwright merge-reports --reporter html ./all-blob-reports
+    - uses: actions/upload-artifact@v4
+      with: {name: html-report, path: playwright-report/, retention-days: 14}
+```
+
+Use the `blob` reporter (`reporter: [['blob']]` for the sharded jobs specifically) — it's
+purpose-built to be merged afterward by `playwright merge-reports`, unlike the plain `html`
+reporter which each shard would otherwise produce independently and unmergeably.
+
+## Common mistakes
+
+- **Skipping `--with-deps` and getting a browser-launch failure that only reproduces in
+  CI.** Always install with OS dependencies on a fresh runner.
+- **Caching browser binaries without keying the cache to the Playwright version.** A version
+  bump with a stale cache key silently runs old browser binaries against new Playwright
+  code — a source of confusing, hard-to-trace failures.
+- **Sharding without `fail-fast: false`**, which hides all but the first shard's failures on
+  every push — the opposite of the visibility sharding is supposed to preserve.
+
+## Key takeaways
+
+- `playwright install --with-deps` on CI, cache browsers keyed to the exact Playwright
+  version, and pin the Docker image tag to match if you use it.
+- Sharding with a matrix and `--shard=N/total` speeds up large suites; `fail-fast: false`
+  and the `blob` reporter + `merge-reports` are what keep sharded runs visible and unified.
+- This is genuinely load-bearing infrastructure — a suite that isn't operated correctly in
+  CI provides much less real value than the same suite run well.

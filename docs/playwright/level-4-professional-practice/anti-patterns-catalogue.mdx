@@ -1,8 +1,169 @@
 ---
 title: "Playwright Anti-Patterns Catalogue"
 sidebar_position: 6
+description: A full catalogue of automation anti-patterns, in one place, for quick reference during PR review.
 ---
 
 # Playwright Anti-Patterns Catalogue
 
-_Content coming soon._
+<LevelBadge level="advanced" /> <TimeEstimate minutes={25} />
+
+## Why this matters in real QA work
+
+Most of these have already been covered individually across this track — this page collects
+them in one place as a fast-reference for [PR
+review](/playwright/level-4-professional-practice/maintainability-and-pr-review), so you can
+scan a list instead of remembering which page covered which problem.
+
+## Conditional logic in tests
+
+```ts
+// Anti-pattern
+test('checkout works', async ({page}) => {
+  await page.goto('/checkout');
+  if (await page.getByText('Sign in').isVisible()) {
+    await login(page);
+  }
+  // ...
+});
+```
+
+A test with branching logic is implicitly testing multiple scenarios (logged in vs. logged
+out) under one name, with no guarantee either branch actually gets exercised on a given run.
+Split into two separate, explicit tests instead — each deterministic, each named for the
+specific scenario it covers.
+
+## Dependent test ordering
+
+```ts
+// Anti-pattern: test 2 only works if test 1 ran first and created the user
+test('creates a user', async ({page}) => { /* ... */ });
+test('logs in as that user', async ({page}) => { /* relies on the previous test */ });
+```
+
+Violates [test independence](/qa-process/writing-good-test-cases) — breaks under
+parallelization, under `--shard`, or if someone runs a single test in isolation. Each test
+should create whatever data it needs itself (see [test data
+strategy](/automation-foundations/test-data-strategy)).
+
+## Sleeps
+
+```ts
+// Anti-pattern
+await page.waitForTimeout(3000);
+```
+
+Covered in depth in [Auto-Waiting and
+Actionability](/playwright/level-1-core-mechanics/auto-waiting-and-actionability) — always
+too slow or too fast, never actually correct. Wait for the specific condition instead.
+
+## Assertion-free tests
+
+```ts
+// Anti-pattern: this "test" can never fail, no matter what the app does
+test('user can navigate to settings', async ({page}) => {
+  await page.goto('/settings');
+  await page.screenshot({path: 'settings.png'});
+});
+```
+
+A test with no `expect(...)` call verifies nothing — it can only fail if an action itself
+throws (e.g. a locator not found), which misses the far larger space of "the page loaded but
+showed the wrong thing." Every test needs at least one real assertion of the outcome it
+claims to verify.
+
+## XPath soup
+
+```ts
+// Anti-pattern
+await page.click('//div[@class="app"]/div[2]/section/div[3]/button[1]');
+```
+
+Covered in [Locators](/playwright/level-1-core-mechanics/locators) — tied to exact DOM
+structure, breaks on any markup change unrelated to actual behavior, and is nearly
+unreadable to a future maintainer. Prefer role/label/text-based locators.
+
+## Over-abstraction
+
+```ts
+// Anti-pattern: a "SuperPage" base class every page object extends,
+// with a dozen generic helper methods most pages never use
+class SuperPage {
+  async doAction(type: string, options: Record<string, unknown>) { /* ... */ }
+}
+```
+
+Covered in [Maintainability and PR
+Review](/playwright/level-4-professional-practice/maintainability-and-pr-review) — deep
+inheritance hierarchies and overly generic helpers make it harder, not easier, to understand
+what a specific test actually does. Prefer several small, focused page/component objects and
+fixtures over one large, generic framework layer.
+
+## Hard-coded data
+
+```ts
+// Anti-pattern
+await page.getByLabel('Email').fill('test@example.com'); // shared by every test in the suite
+```
+
+Covered in [Test Data Strategy](/automation-foundations/test-data-strategy) — shared,
+hardcoded values are the most common source of cross-test contention under parallel
+execution. Generate unique data per test.
+
+## Testing implementation details
+
+```ts
+// Anti-pattern: asserting on an internal CSS class instead of user-visible behavior
+await expect(page.locator('.is-active')).toHaveCount(1);
+```
+
+Ties the test to *how* something is implemented rather than *what* it does from a user's
+perspective — breaks on refactors that don't change actual behavior at all. Prefer asserting
+on what a user would actually perceive: `await
+expect(page.getByRole('tab', {name: 'Settings'})).toHaveAttribute('aria-selected', 'true')`
+verifies the same thing through a contract that's much less likely to change incidentally.
+
+## Ignoring failures
+
+```yaml
+# Anti-pattern
+- run: npx playwright test || true
+```
+
+Continuing on failure defeats the entire purpose of a [quality
+gate](/automation-foundations/automation-in-ci) — if a red run doesn't block anything, the
+suite has stopped functioning as a safety net regardless of how well-written the individual
+tests are. If a specific test is known-flaky and can't be fixed immediately, [quarantine it
+explicitly](/automation-foundations/determinism-and-flakiness) instead of suppressing
+failures suite-wide.
+
+## Quick-reference table
+
+| Anti-pattern | Root problem | Covered in depth |
+|---|---|---|
+| Conditional logic in tests | Non-deterministic scenario coverage | This page |
+| Dependent test ordering | Broken test independence | [Writing Good Test Cases](/qa-process/writing-good-test-cases) |
+| Sleeps | Wrong tool for timing | [Auto-Waiting and Actionability](/playwright/level-1-core-mechanics/auto-waiting-and-actionability) |
+| Assertion-free tests | Verifies nothing | This page |
+| XPath/CSS soup | Brittle, implementation-tied locators | [Locators](/playwright/level-1-core-mechanics/locators) |
+| Over-abstraction | Harder to understand than the problem it solves | [Maintainability and PR Review](/playwright/level-4-professional-practice/maintainability-and-pr-review) |
+| Hard-coded data | Cross-test contention under parallelism | [Test Data Strategy](/automation-foundations/test-data-strategy) |
+| Testing implementation details | Breaks on refactors, not regressions | This page |
+| Ignoring failures | Quality gate stops functioning | [Automation in CI](/automation-foundations/automation-in-ci) |
+
+## Common mistakes
+
+- **Knowing this list but not applying it during your own PR self-review before requesting
+  review from someone else.** The fastest place to catch these is before a reviewer ever
+  sees the code.
+- **Treating this as a list of rules to follow blindly rather than understanding the
+  *reasoning* behind each one.** Understanding *why* each is a problem is what lets you
+  recognize a variant that isn't literally on this list.
+
+## Key takeaways
+
+- Every anti-pattern here traces back to one of a small number of root problems:
+  non-determinism, broken independence, brittle coupling to implementation, or a gate that
+  doesn't actually gate.
+- This page is meant as a fast-reference during review, not a first introduction — each item
+  links back to where the underlying reasoning is covered in full.
