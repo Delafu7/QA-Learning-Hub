@@ -1,12 +1,130 @@
 ---
 title: 'Doublures de test et environnements'
+sidebar_position: 7
+description: Mock vs. stub vs. fake, choisir le bon environnement, et une introduction au test de contrats.
 ---
 
 # Doublures de test et environnements
 
-La différence entre stub, mock et fake, comment choisir le bon environnement, et une introduction au test de contrats.
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={20} />
 
-<Callout type="warning" title="Traduction en cours">
-  Cette page n'est pas encore entièrement traduite en français. Le résumé ci-dessus l'est ; pour le
-  contenu complet, passez à l'anglais avec le sélecteur de langue dans la barre de navigation.
+## Pourquoi c'est important dans le travail QA réel
+
+« Mocke-le simplement » est un conseil courant qui cache trois techniques véritablement
+différentes avec des compromis différents. Choisir la mauvaise vous coûte soit une fausse
+confiance (un mock si lâche qu'il n'échoue jamais, même quand la vraie dépendance aurait
+échoué) soit des tests fragiles (un mock si rigide qu'il casse à chaque refactoring non
+lié). Connaître la différence est ce qui vous permet de choisir délibérément plutôt que
+par habitude.
+
+## La famille des doublures de test
+
+Une **doublure de test** est tout objet qui se substitue à une dépendance réelle pendant
+un test — le terme générique pour les mocks, stubs, et fakes.
+
+- **Stub** — retourne des réponses codées en dur et prédéfinies ; ne suit pas comment il a
+  été appelé. Utilisé quand vous avez juste besoin qu'une dépendance retourne _quelque
+  chose_ pour que le test sous elle puisse continuer — `getCurrentUser()` stubbé pour
+  toujours retourner un objet utilisateur fixe, sans intérêt pour savoir s'il a été appelé
+  ni combien de fois.
+- **Mock** — comme un stub, mais le test affirme explicitement sur _comment il a été
+  appelé_ — combien de fois, avec quels arguments. Utilisé quand l'interaction elle-même est
+  ce que vous vérifiez — « est-ce que `sendConfirmationEmail` a été appelé exactement une
+  fois, avec l'adresse de cet utilisateur ? »
+- **Fake** — une implémentation fonctionnelle et simplifiée de la vraie chose — une base de
+  données en mémoire se substituant à une réelle, avec un comportement réel (bien que
+  simplifié) plutôt que des réponses scriptées. Utilisé quand vous avez besoin que la
+  dépendance se _comporte_ réellement correctement à travers une séquence d'appels
+  (écrire puis lire), pas seulement retourner une valeur prédéfinie.
+
+| Doublure | Comportement               | Vérifie                                | Exemple                                                     |
+| -------- | -------------------------- | -------------------------------------- | ----------------------------------------------------------- |
+| Stub     | Réponse prédéfinie         | Rien sur l'appel lui-même              | Valeur de retour fixe d'un service de config                |
+| Mock     | Réponse prédéfinie         | Nombre d'appels/arguments              | Affirmer qu'un événement analytics s'est déclenché une fois |
+| Fake     | Logique réelle, simplifiée | Comportement réel sur plusieurs appels | Repository en mémoire au lieu d'une vraie base de données   |
+
+## Choisir entre eux
+
+Demandez-vous ce que le test a réellement besoin de savoir :
+
+- Besoin juste d'écarter la dépendance pour tester autre chose ? **Stub.**
+- Besoin de prouver qu'une interaction spécifique s'est produite ? **Mock.**
+- Besoin d'un comportement réaliste à travers plusieurs appels (état qui persiste,
+  change, est relu) ? **Fake.**
+
+Dans le test de bout en bout de navigateur spécifiquement, la « doublure de test » la plus
+courante est une **réponse réseau** mockée via l'interception de routes de Playwright —
+voir [interception et simulation réseau](/playwright/level-3-advanced/network-interception)
+pour la version pratique de cette même idée, utilisée pour tester des états d'erreur et
+des cas limites difficiles à déclencher contre un vrai backend.
+
+## Environnements
+
+Où un test s'exécute change ce qu'il peut (et devrait) vérifier :
+
+- **Local** — retour rapide pour le développeur/testeur écrivant le test, mais peut ne pas
+  correspondre à la configuration de production (feature flags, volume de données,
+  intégrations tierces).
+- **CI (éphémère ou partagé)** — la porte principale avant le merge ; devrait être aussi
+  proche que possible de la configuration de production, tout en restant rapide et isolé.
+- **Staging** — un environnement partagé, semblable à la production, souvent la dernière
+  vérification avant la release ; précieux pour détecter les problèmes d'intégration que
+  de vraies dépendances de production révéleraient, mais l'état partagé entre équipes peut
+  lui-même devenir une source d'instabilité (voir [stratégie de données de
+  test](/automation-foundations/test-data-strategy)).
+- **Production (monitoring synthétique)** — un petit nombre de vérifications en lecture
+  seule ou soigneusement isolées exécutées en continu contre le vrai système, pour
+  détecter des problèmes qu'aucun environnement de pré-production ne pourrait (vraies
+  pannes d'intégration tierce, vrais cas limites de données du monde réel).
+
+<Callout type="qa-insight">
+  Le choix de l'environnement est lui-même une décision semblable à celle des doublures de test :
+  les vraies dépendances donnent une confiance plus élevée mais plus de variance et un retour plus
+  lent ; les environnements plus mockés/locaux donnent un retour plus rapide et déterministe mais au
+  prix de la confiance que la production se comportera de la même façon. La plupart des suites
+  mélangent délibérément les niveaux — mocké/rapide pour la plupart des tests, un ensemble plus
+  petit contre de vraies dépendances de staging pour les flux à plus haut risque.
 </Callout>
+
+## Test de contrats, brièvement
+
+Quand deux services appartiennent à des équipes différentes, tester leur intégration via un
+environnement E2E complet est lent et crée une dépendance entre les calendriers de release
+des équipes. **Le test de contrats** vérifie que les attentes d'un consommateur envers un
+fournisseur correspondent à ce que le fournisseur retourne réellement — sans faire tourner
+les deux services ensemble. Le consommateur enregistre ce qu'il attend du fournisseur (un
+« contrat ») ; le fournisseur vérifie par rapport à ce contrat dans son propre CI,
+indépendamment du cycle de release du consommateur. C'est un sujet plus approfondi couvert
+sous l'angle du test d'API dans [Validation de contrat vs. de
+schéma](/api-testing/contract-and-schema-validation) — ce qu'il faut retenir ici est où
+cela s'inscrit dans le paysage plus large : un terrain intermédiaire entre le test
+d'intégration E2E complet (réel, lent, fortement couplé) et le test unitaire pur avec une
+API mockée à la main (rapide, mais ne prouve rien sur si la vraie API correspond
+réellement au mock).
+
+## Erreurs courantes
+
+- **Recourir à un mock quand un stub suffirait.** Affirmer sur le nombre d'appels/
+  arguments d'une dépendance dont le test ne se soucie pas réellement de comment elle a été
+  appelée ajoute de la fragilité (le test casse sur des refactorings non liés) sans ajouter
+  de vraie valeur de vérification.
+- **Sur-mocker au point que le test ne vérifie rien de réel.** Si chaque dépendance est
+  mockée avec exactement la réponse nécessaire pour faire réussir le test, le test peut
+  réussir même quand la vraie intégration est complètement cassée.
+- **Tester entièrement contre des mocks sans aucune vérification de contrat ou
+  d'intégration nulle part.** Les mocks dérivent de la réalité avec le temps à mesure que
+  le comportement de la vraie dépendance change — sans quelque chose (un test de contrat,
+  un test d'intégration périodique) pour garder le mock honnête, cette dérive passe
+  inaperçue jusqu'à ce qu'elle casse en production.
+
+## Points clés
+
+- Les stubs retournent des données prédéfinies ; les mocks vérifient en plus comment ils
+  ont été appelés ; les fakes fournissent un comportement réel et simplifié — choisissez
+  selon ce que le test a réellement besoin de savoir.
+- Le choix de l'environnement échange la confiance contre la vitesse et le déterminisme ;
+  la plupart des suites mélangent délibérément les niveaux d'environnement plutôt que d'en
+  choisir un pour tout.
+- Le test de contrats se situe entre le test d'intégration E2E complet et les tests
+  unitaires mockés à la main, utile spécifiquement quand deux services déployés
+  indépendamment doivent rester synchronisés.

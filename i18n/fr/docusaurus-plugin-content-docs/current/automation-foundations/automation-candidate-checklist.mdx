@@ -1,12 +1,73 @@
 ---
 title: "La liste de contrôle des candidats à l'automatisation"
+sidebar_position: 3
+description: Une checklist pratique pour transformer la réflexion sur le ROI en une décision oui/non concrète.
 ---
 
 # La liste de contrôle des candidats à l'automatisation
 
-Une liste de contrôle rapide et répétable, issue de la réflexion sur le ROI, pour décider si un flux concret mérite d'être automatisé maintenant.
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={10} />
 
-<Callout type="warning" title="Traduction en cours">
-  Cette page n'est pas encore entièrement traduite en français. Le résumé ci-dessus l'est ; pour le
-  contenu complet, passez à l'anglais avec le sélecteur de langue dans la barre de navigation.
+## Pourquoi c'est important dans le travail QA réel
+
+Le [cadre du ROI](/automation-foundations/when-to-automate) est le bon modèle mental, mais
+au milieu d'un sprint chargé vous avez besoin de quelque chose de plus rapide à appliquer
+qu'un essai coût-bénéfice. Cette checklist transforme ce modèle en une vérification rapide
+et reproductible que vous pouvez appliquer à un élément du backlog en moins d'une minute.
+
+## La checklist
+
+<Checklist
+  id="automation-candidate-checklist"
+  items={[
+    "Cela sera-t-il testé plus qu'une poignée de fois ? (Les vérifications ponctuelles justifient rarement l'automatisation.)",
+    'Le flux est-il stable, ou du moins censé se stabiliser bientôt ? (Une UI activement changeante est coûteuse à garder synchronisée.)',
+    'Le résultat attendu est-il objectif et précisément vérifiable ? (Pas "est-ce que ça a l\'air bien".)',
+    "Un humain ferait-il cela correctement à chaque fois de manière réaliste, ou est-ce fastidieux/sujet à erreur à la main ? (L'automatisation brille exactement là où les humains deviennent négligents.)",
+    "Existe-t-il un moyen stable de localiser les éléments/données concernés ? (Voir les locators dans le parcours Playwright — si rien de fiable n'existe encore, c'est un blocage à résoudre d'abord, pas à contourner par l'automatisation.)",
+    "Le test peut-il configurer et nettoyer ses propres données de manière indépendante ? (Voir la stratégie de données de test — sinon, attendez-vous à de l'instabilité.)",
+    "Le coût de construction est-il proportionnel à la fréquence d'exécution ? (Une configuration initiale complexe pour une vérification rarement exécutée est un mauvais compromis.)",
+  ]}
+/>
+
+Si la plupart de ces réponses sont « oui », c'est un candidat solide à l'automatisation. Si
+plusieurs sont « non », soit résolvez le blocage en premier (par ex. faites ajouter des
+`data-testid` stables) soit laissez-le manuel pour l'instant et revenez-y plus tard.
+
+## L'appliquer
+
+Prenez un backlog de flux candidats et faites passer chacun par la checklist :
+
+| Flux                                                    | Fréquent ? | Stable ? |            Résultat objectif ?             |     Locators fiables ?     | Données indépendantes ? | Verdict                                                                                              |
+| ------------------------------------------------------- | :--------: | :------: | :----------------------------------------: | :------------------------: | :---------------------: | ---------------------------------------------------------------------------------------------------- |
+| Inscription utilisateur                                 |     ✓      |    ✓     |                     ✓                      |             ✓              |            ✓            | Automatiser                                                                                          |
+| Contenu de l'e-mail de réinitialisation de mot de passe |     ✓      |    ✓     | Partiel (la revue du texte est subjective) |             ✓              |            ✓            | Automatiser le _flux_ (l'e-mail est envoyé, le lien fonctionne) ; laisser la revue du texte manuelle |
+| Nouveau tableau de bord, encore en revue de conception  |     ✗      |    ✗     |                     ✓                      | ✗ (éléments non finalisés) |            ✓            | Attendre                                                                                             |
+| Formatage de l'export CSV                               |     ✓      |    ✓     |                     ✓                      |             ✓              |            ✓            | Automatiser                                                                                          |
+
+<Callout type="tip">
+  Remarquez la ligne réinitialisation de mot de passe : la checklist ne force pas une réponse tout
+  ou rien. Il est courant d'automatiser la partie objectivement vérifiable d'un flux (l'e-mail
+  arrive-t-il, le lien fonctionne-t-il) tout en laissant la partie subjective (le texte se lit-il
+  bien) à la revue manuelle.
 </Callout>
+
+## Erreurs courantes
+
+- **Utiliser la checklist comme une formalité après que la décision est déjà prise.** Elle
+  est plus utile _avant_ d'avoir investi du temps, comme un vrai filtre — pas comme une
+  justification a posteriori pour automatiser quelque chose que vous vouliez déjà
+  automatiser.
+- **Traiter un seul « non » comme disqualifiant.** Certains éléments (comme des locators
+  fiables) sont des blocages à résoudre, pas des raisons d'abandonner — parlez aux
+  développeurs d'ajouter des `data-testid` plutôt que d'abandonner un candidat à forte
+  valeur.
+
+## Points clés
+
+- La checklist est une vérification rapide et reproductible dérivée du cadre du ROI —
+  utilisez-la pendant le grooming du backlog, pas comme justification rétrospective.
+- Un « non » sur un élément est souvent un blocage réparable (IDs de test manquants,
+  configuration de données instable), pas une disqualification automatique.
+- Chaque flux n'a pas besoin d'une réponse tout ou rien — vous pouvez automatiser la partie
+  objective d'un flux tout en laissant le jugement subjectif à un humain.

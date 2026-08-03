@@ -1,12 +1,156 @@
 ---
 title: 'Stratégie de données de test'
+sidebar_position: 5
+description: Amorçage, isolation, nettoyage, et éviter l'état mutable partagé — la cause racine habituelle des tests instables.
 ---
 
 # Stratégie de données de test
 
-Amorçage, isolation et nettoyage des données de test, et pourquoi l'état mutable partagé est la cause racine la plus courante des tests instables.
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={20} />
 
-<Callout type="warning" title="Traduction en cours">
-  Cette page n'est pas encore entièrement traduite en français. Le résumé ci-dessus l'est ; pour le
-  contenu complet, passez à l'anglais avec le sélecteur de langue dans la barre de navigation.
+## Pourquoi c'est important dans le travail QA réel
+
+Plus de causes racines de tests instables remontent aux données de test qu'à presque
+n'importe quoi d'autre : deux tests se disputant la modification du même enregistrement, un
+test qui suppose une base de données propre et échoue la deuxième fois qu'il s'exécute, un
+test qui a réussi localement mais échoue en CI parce que les données d'amorçage diffèrent.
+La stratégie de données de test n'est pas une préoccupation secondaire — c'est
+généralement le vrai mécanisme derrière les échecs de tests « instables » qu'on impute à
+l'outil.
+
+## Amorçage
+
+**L'amorçage** signifie peupler l'environnement avec des données connues avant que les
+tests ne s'exécutent, plutôt que de compter sur l'état qui se trouve déjà là. Deux
+approches courantes :
+
+- **Données de fixture chargées une fois** — un jeu de données de référence connu chargé
+  dans une base de données/environnement neuf avant une exécution de tests. Rapide, mais
+  partagé entre tous les tests de cette exécution, ce qui réintroduit le problème
+  d'isolation ci-dessous à moins d'être combiné avec une configuration par test.
+- **Amorçage par test via des appels API/base de données** — chaque test crée exactement
+  les données dont il a besoin au début (souvent via un appel API rapide plutôt que l'UI
+  lente — voir [test hybride API+UI](/milestones/m09-hybrid-api-ui-test)) et rien de plus.
+  Plus lent au total mais bien plus isolé et plus facile à raisonner par test.
+
+La plupart des suites matures utilisent les deux : une base stable (données de référence
+comme les pays, devises, niveaux d'abonnement) amorcée une fois, et des données
+spécifiques au test (l'utilisateur/la commande/peu importe le sujet du test) créées
+fraîches par test.
+
+## Isolation
+
+**L'isolation** signifie que les données et actions d'un test ne peuvent pas affecter le
+résultat d'un autre test. C'est la propriété la plus importante pour éviter l'instabilité
+dans une suite parallélisée (voir [Déterminisme et
+instabilité](/automation-foundations/determinism-and-flakiness)) — quand les tests
+s'exécutent en parallèle (comme le fait Playwright par défaut), deux tests touchant le même
+enregistrement en même temps produisent une condition de course déguisée en un échec
+mystérieux et intermittent.
+
+Stratégies d'isolation pratiques :
+
+- **Données uniques par test** — générez des e-mails, noms d'utilisateur, et identifiants
+  uniques par exécution de test (un horodatage ou suffixe aléatoire) au lieu de coder en
+  dur `"test@example.com"` partout, que chaque test parallèle se disputerait alors pour
+  utiliser.
+- **Comptes/tenants cantonnés** — si le système supporte le multi-tenant, donnez à chaque
+  test (ou worker) son propre tenant/organisation pour que rien ne se croise.
+- **Transactions de base de données par test** (où faisable) — enveloppez chaque test dans
+  une transaction annulée à la fin, pour que rien ne persiste et n'affecte le test
+  suivant. Plus courant au niveau du test d'intégration qu'E2E, car cela nécessite un accès
+  direct à la base de données.
+
+<Callout type="pitfall">
+  Un test qui réussit de manière fiable seul mais échoue de manière intermittente dans l'exécution
+  complète de la suite est l'un des signaux les plus forts d'un problème d'isolation de données —
+  spécifiquement, deux tests se disputant le même enregistrement. Avant de supposer que « l'outil
+  est instable », vérifiez si les données de test sont réellement indépendantes.
 </Callout>
+
+## Nettoyage
+
+Décidez, délibérément, si les tests se nettoient après eux-mêmes ou comptent sur la
+réinitialisation de l'environnement :
+
+- **Nettoyage au niveau du test** — chaque test supprime/réinitialise ce qu'il a créé,
+  généralement dans la phase de nettoyage d'une fixture (`use()` dans une fixture
+  Playwright, ou un `afterEach`). Garde l'environnement propre mais ajoute une surcharge
+  par test et un mode d'échec : un test qui plante et n'atteint jamais son étape de
+  nettoyage laisse des données orphelines derrière lui.
+- **Réinitialisation au niveau de l'environnement** — périodiquement (chaque nuit, ou
+  avant chaque exécution CI) réinitialisez tout l'environnement à une base connue, et ne
+  vous inquiétez pas du nettoyage de tests individuels. Plus simple à raisonner, mais
+  signifie que les tests au sein d'une seule exécution ont quand même besoin d'une bonne
+  isolation entre eux (la réinitialisation n'aide pas en milieu d'exécution).
+
+La plupart des équipes finissent par faire les deux : réinitialisation au niveau de
+l'environnement comme filet de sécurité, plus nettoyage au niveau du test ou isolation par
+données uniques pour éviter la contention au sein d'une exécution.
+
+## Éviter l'état mutable partagé
+
+Le motif d'échec contre lequel il faut concevoir : deux tests, exécutés en parallèle, tous
+deux lisant et écrivant la même donnée d'état (un enregistrement de paramètres global, un
+seul utilisateur « admin », un panier d'achat partagé). Symptômes : des tests qui réussissent
+individuellement mais échouent quand exécutés ensemble, ou échouent différemment selon
+l'ordre d'exécution.
+
+<GoodBad>
+<GoodExample title="Chaque test crée ses propres données">
+
+```ts
+test('applying a discount code reduces the total', async ({ request, page }) => {
+  const order = await createOrderViaApi(request, { items: [testProduct] });
+  await page.goto(`/orders/${order.id}`);
+  await page.getByLabel('Discount code').fill('SAVE10');
+  await page.getByRole('button', { name: 'Apply' }).click();
+  await expect(page.getByTestId('total')).toHaveText('$90.00');
+});
+```
+
+</GoodExample>
+<BadExample title="Les tests partagent une commande codée en dur">
+
+```ts
+test('applying a discount code reduces the total', async ({ page }) => {
+  // ORDER_ID_123 is also used by three other tests in this file
+  await page.goto('/orders/ORDER_ID_123');
+  await page.getByLabel('Discount code').fill('SAVE10');
+  await page.getByRole('button', { name: 'Apply' }).click();
+  await expect(page.getByTestId('total')).toHaveText('$90.00');
+});
+```
+
+</BadExample>
+</GoodBad>
+
+Le mauvais exemple fonctionne bien jusqu'à ce que ce test s'exécute en parallèle avec un
+autre test qui modifie aussi `ORDER_ID_123` — moment où le résultat dépend de quels
+changements de quel test arrivent en dernier, ce qui est exactement la définition d'une
+condition de course.
+
+## Erreurs courantes
+
+- **Réutiliser un « compte de test » à travers toute la suite.** Pratique au début, puis
+  devient la plus grande source individuelle de contamination inter-tests à mesure que la
+  suite grandit et s'exécute en parallèle.
+- **Compter sur des données restantes d'une exécution de test précédente « parce qu'elles
+  sont généralement là ».** Fonctionne jusqu'à ce que quelqu'un exécute la suite contre un
+  environnement neuf, ou qu'un test précédent censé créer ces données échoue ou soit
+  sauté.
+- **Aucune stratégie de nettoyage du tout, comptant purement sur « nous réinitialiserons
+  la base de données éventuellement ».** Mène à des environnements de test lents et
+  encombrés, et, éventuellement, à des tests qui réussissent localement contre des débris
+  accumulés mais échouent contre un environnement propre.
+
+## Points clés
+
+- Amorcez une base stable une fois ; créez des données spécifiques au test fraîches par
+  test pour tout ce sur quoi le test affirme réellement.
+- L'isolation (données uniques, tenants/comptes cantonnés) est ce qui empêche les tests
+  parallèles de se disputer un état partagé — c'est la cause racine réelle la plus
+  courante cachée derrière les rapports de tests « instables ».
+- Décidez délibérément entre nettoyage au niveau du test et réinitialisation au niveau de
+  l'environnement (la plupart des suites matures utilisent les deux) — « nous
+  nettoierons éventuellement » n'est pas une stratégie.

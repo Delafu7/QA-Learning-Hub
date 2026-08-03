@@ -1,13 +1,71 @@
 ---
 title: 'La lista de verificación de candidatos a automatizar'
+sidebar_position: 3
+description: Una checklist práctica para convertir el pensamiento de ROI en una decisión concreta de sí/no.
 ---
 
 # La lista de verificación de candidatos a automatizar
 
-Una lista de verificación rápida y repetible, derivada del pensamiento de ROI, para decidir si un flujo concreto merece ser automatizado ahora.
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={10} />
 
-<Callout type="warning" title="Traducción en curso">
-  Esta página todavía no está traducida por completo al español. El resumen de arriba sí lo está;
-  para el contenido completo, cambia el idioma a inglés con el selector de idioma en la barra de
-  navegación.
+## Por qué importa en el trabajo real de QA
+
+El [marco de ROI](/automation-foundations/when-to-automate) es el modelo mental correcto,
+pero en medio de un sprint ocupado necesitas algo más rápido de aplicar que un ensayo de
+costo-beneficio. Esta checklist convierte ese modelo en una comprobación rápida y repetible
+que puedes aplicar a un elemento del backlog en menos de un minuto.
+
+## La checklist
+
+<Checklist
+  id="automation-candidate-checklist"
+  items={[
+    '¿Se probará esto más de un puñado de veces? (Las comprobaciones puntuales rara vez justifican la automatización.)',
+    '¿El flujo es estable, o al menos se espera que se estabilice pronto? (Una UI que cambia activamente es cara de mantener sincronizada.)',
+    '¿El resultado esperado es objetivo y verificable con precisión? (No "se ve bien".)',
+    '¿Un humano acertaría esto de forma realista cada vez, o es tedioso/propenso a errores a mano? (La automatización brilla exactamente donde los humanos se descuidan.)',
+    '¿Hay una forma estable de localizar los elementos/datos involucrados? (Ver locators en la ruta de Playwright — si todavía no existe nada confiable, eso es un bloqueo que arreglar primero, no algo para sortear con automatización.)',
+    '¿Puede la prueba configurar y limpiar sus propios datos de forma independiente? (Ver estrategia de datos de prueba — si no, espera inestabilidad.)',
+    '¿El costo de construir es proporcional a la frecuencia con la que se ejecutará esto? (Una configuración inicial compleja para una comprobación que se ejecuta raramente es un mal trato.)',
+  ]}
+/>
+
+Si la mayoría de estas son "sí", es un candidato fuerte a automatizar. Si varias son "no",
+o bien resuelve primero el bloqueo (p. ej. consigue que se añadan `data-testid` estables) o
+déjalo manual por ahora y revísalo después.
+
+## Aplicándola
+
+Toma un backlog de flujos candidatos y pasa cada uno por la checklist:
+
+| Flujo                                          | ¿Frecuente? | ¿Estable? |             ¿Resultado objetivo?             |    ¿Locators confiables?     | ¿Datos independientes? | Veredicto                                                                                           |
+| ---------------------------------------------- | :---------: | :-------: | :------------------------------------------: | :--------------------------: | :--------------------: | --------------------------------------------------------------------------------------------------- |
+| Registro de usuario                            |      ✓      |     ✓     |                      ✓                       |              ✓               |           ✓            | Automatizar                                                                                         |
+| Contenido del correo de restablecer contraseña |      ✓      |     ✓     | Parcial (la revisión del texto es subjetiva) |              ✓               |           ✓            | Automatizar el _flujo_ (se envía el correo, el enlace funciona); dejar la revisión del texto manual |
+| Nuevo dashboard, todavía en revisión de diseño |      ✗      |     ✗     |                      ✓                       | ✗ (elementos no finalizados) |           ✓            | Esperar                                                                                             |
+| Formato de exportación CSV                     |      ✓      |     ✓     |                      ✓                       |              ✓               |           ✓            | Automatizar                                                                                         |
+
+<Callout type="tip">
+  Fíjate en la fila de restablecer contraseña: la checklist no fuerza una respuesta de todo o nada.
+  Es común automatizar la parte objetivamente verificable de un flujo (¿llega el correo?, ¿funciona
+  el enlace?) mientras se deja la parte subjetiva (¿el texto se lee bien?) para revisión manual.
 </Callout>
+
+## Errores comunes
+
+- **Usar la checklist como una formalidad después de que la decisión ya se tomó.** Es más
+  útil _antes_ de haber invertido tiempo, como un filtro genuino — no como justificación
+  posterior para automatizar algo que ya querías automatizar.
+- **Tratar un solo "no" como descalificante.** Algunos elementos (como locators
+  confiables) son bloqueos que arreglar, no razones para rendirse — habla con los
+  desarrolladores sobre añadir `data-testid` en vez de abandonar un candidato de alto
+  valor.
+
+## Puntos clave
+
+- La checklist es una comprobación rápida y repetible derivada del marco de ROI — úsala
+  durante el grooming del backlog, no como justificación retrospectiva.
+- Un "no" en un elemento suele ser un bloqueo solucionable (IDs de prueba faltantes,
+  configuración de datos inestable), no una descalificación automática.
+- No todo flujo necesita una respuesta de todo o nada — puedes automatizar la parte
+  objetiva de un flujo mientras dejas el juicio subjetivo a un humano.

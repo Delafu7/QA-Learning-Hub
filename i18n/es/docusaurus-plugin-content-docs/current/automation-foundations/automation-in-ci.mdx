@@ -1,13 +1,120 @@
 ---
 title: 'Automatización en CI'
+sidebar_position: 8
+description: Paralelización, sharding, reportes, artefactos, y quality gates — lo que realmente requiere "ejecutarse en CI".
 ---
 
 # Automatización en CI
 
-Paralelización, sharding, reportes y puertas de calidad: lo que realmente hace falta para que una suite se ejecute de forma fiable en CI, no solo en tu máquina.
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={20} />
 
-<Callout type="warning" title="Traducción en curso">
-  Esta página todavía no está traducida por completo al español. El resumen de arriba sí lo está;
-  para el contenido completo, cambia el idioma a inglés con el selector de idioma en la barra de
-  navegación.
+## Por qué importa en el trabajo real de QA
+
+Una suite que solo se ejecuta de forma fiable en el portátil de un ingeniero no
+proporciona la red de seguridad que un equipo realmente necesita — todo el sentido de la
+automatización es que se ejecuta automáticamente, en cada cambio, para todos. Conseguir que
+una suite se comporte bien en CI es un conjunto de preocupaciones distinto de conseguir que
+pase localmente, y saltárselas es la razón por la que las suites que "funcionan bien para
+mí" resultan ser lentas, inestables, o ilegibles para todos los demás en cuanto llegan a un
+pipeline compartido. Esta página se mantiene conceptual; [Playwright en
+CI](/playwright/level-4-professional-practice/playwright-in-ci) y el [Hito
+M11](/milestones/m11-ci-sharding-and-reporting) cubren la configuración práctica de GitHub
+Actions.
+
+## Paralelización
+
+Ejecutar pruebas de forma concurrente en vez de una a la vez normalmente es la palanca
+individual más grande para el tiempo de ejecución de la suite. Requiere los fundamentos de
+la [estrategia de datos de prueba](/automation-foundations/test-data-strategy) — aislamiento
+real entre pruebas — porque las pruebas paralelas que comparten estado mutable fallarán
+intermitentemente de formas que se ven exactamente como flakiness (porque lo son). La
+paralelización es un multiplicador de qué tan bien aisladas ya están tus pruebas: las
+pruebas bien aisladas se vuelven más rápidas gratis; las mal aisladas se vuelven más
+inestables gratis.
+
+## Sharding
+
+Más allá de ejecutar pruebas en paralelo en una máquina, el **sharding** divide la suite
+entre varias máquinas/jobs de CI, cada uno ejecutando un subconjunto de las pruebas, todos
+en paralelo entre sí. Así es como las suites grandes mantienen razonable el tiempo total de
+reloj a medida que crece el número de pruebas — duplicar el número de shards
+aproximadamente reduce a la mitad el tiempo de reloj (hasta el punto en que otros cuellos de
+botella, como el arranque del entorno, dominan). Las ejecuciones con sharding necesitan que
+sus reportes se fusionen después en un solo resultado para obtener una señal clara de
+pasa/falla en vez de N señales separadas.
+
+## Reportes
+
+Los reportes de CI tienen necesidades distintas a los reportes de desarrollo local:
+
+- **Salida legible por máquina** (JUnit XML, JSON) para que la plataforma de CI pueda
+  analizar pasa/falla por prueba y mostrarlo en línea en un PR.
+- **Salida legible por humanos** (un reporte HTML) que una persona pueda abrir para
+  realmente entender _por qué_ algo falló, idealmente con suficiente detalle (capturas de
+  pantalla, traces) para que no necesiten reproducir el fallo localmente primero.
+- **Un solo reporte fusionado** cuando se usa sharding — nadie debería tener que revisar 8
+  logs de jobs separados para descubrir qué falló.
+
+## Artefactos
+
+Cualquier cosa producida durante una ejecución de CI que sea útil para depurar después —
+capturas de pantalla en fallo, videos, archivos de trace, logs — necesita guardarse
+explícitamente como un artefacto de build, porque los runners de CI son efímeros y todo lo
+que no se guarda desaparece cuando termina el job. Guarda los artefactos con una política de
+retención que equilibre la capacidad de depuración con el costo de almacenamiento (un valor
+por defecto común: mantener los artefactos de ejecuciones fallidas más tiempo que los de
+las exitosas, ya que ahí es donde realmente se necesitan).
+
+<Callout type="tip">
+  Si un fallo de CI no se puede diagnosticar sin volver a ejecutar la prueba localmente para
+  reproducirlo, la estrategia de artefactos tiene un hueco — el objetivo es diagnosticar un fallo de
+  CI completamente a partir de lo que CI ya capturó.
 </Callout>
+
+## Quality gates
+
+Un **quality gate** es una regla que bloquea un merge o un deploy a menos que se cumplan
+ciertas condiciones — las pruebas pasan, la cobertura no retrocede por debajo de un umbral,
+no hay nuevos hallazgos de análisis estático de severidad Crítica. Los gates convierten
+"realmente deberíamos arreglar esto eventualmente" en "esto literalmente no puede
+lanzarse hasta que se arregle", que es el mecanismo real por el cual cualquiera de las
+prácticas de este currículo (testing estático, cuarentena de flakiness, cobertura) tiene
+dientes.
+
+Diseñar buenos gates significa ser deliberado sobre qué bloquea y qué solo advierte:
+
+- **Bloqueante** — la suite que representa tu confianza principal (unitarias +
+  integración + E2E de rutas críticas) debería bloquear los merges. Si está en rojo, nada
+  se fusiona.
+- **No bloqueante / informativo** — comprobaciones más amplias o lentas (un barrido
+  completo de regresión visual, una suite larga adyacente a lo exploratorio) podrían
+  reportar resultados sin bloquear, especialmente mientras un equipo todavía está
+  construyendo confianza en ellas.
+- **Las pruebas en cuarentena nunca bloquean** — por definición (ver [Determinismo y
+  flakiness](/automation-foundations/determinism-and-flakiness)), que es exactamente por
+  qué la cuarentena necesita visibilidad en otro lugar, o se convierte en un agujero
+  silencioso en el gate.
+
+## Errores comunes
+
+- **Paralelizar una suite que no estaba aislada primero.** Esto no crea flakiness nueva —
+  expone flakiness que ya estaba latente, ahora ocurriendo mucho más a menudo porque las
+  pruebas en conflicto realmente se están ejecutando de forma concurrente en vez de
+  accidentalmente en secuencia.
+- **Un quality gate tan estricto (o tan ruidoso por pruebas flaky) que los
+  desarrolladores lo evitan habitualmente.** Un gate que la gente rodea no es un gate —
+  arregla el ruido (normalmente flakiness) en vez de aceptar el bypass como algo normal.
+- **Ningún artefacto guardado, así que cada fallo de CI requiere reproducción local.**
+  Esto convierte un fallo de CI de 30 segundos en un desvío de depuración de 15 minutos,
+  para cada fallo, para siempre.
+
+## Puntos clave
+
+- La paralelización es un multiplicador de la calidad de aislamiento que ya existe —
+  arregla el aislamiento primero, o paralelizar simplemente hace que la flakiness ocurra
+  más a menudo.
+- El sharding escala la paralelización entre máquinas para suites grandes, pero necesita
+  reportes fusionados para mantener legible la señal de pasa/falla.
+- Los quality gates son lo que da a cualquiera de estas prácticas aplicación real —
+  decide deliberadamente qué bloquea un merge frente a qué es informativo, y mantén el gate
+  lo bastante confiable como para que nadie lo evite habitualmente.

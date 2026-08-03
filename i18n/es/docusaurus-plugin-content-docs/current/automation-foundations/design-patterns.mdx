@@ -1,13 +1,207 @@
 ---
 title: 'Patrones de diseño para automatización'
+sidebar_position: 4
+description: Page Object Model, patrón screenplay, objetos de componente, fixtures, y factories/builders para datos de prueba.
 ---
 
 # Patrones de diseño para automatización
 
-Page Object Model, el patrón screenplay, objetos de componente, fixtures y factories/builders para datos de prueba, con una comparación honesta entre POM y fixtures.
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={25} />
 
-<Callout type="warning" title="Traducción en curso">
-  Esta página todavía no está traducida por completo al español. El resumen de arriba sí lo está;
-  para el contenido completo, cambia el idioma a inglés con el selector de idioma en la barra de
-  navegación.
-</Callout>
+## Por qué importa en el trabajo real de QA
+
+Una suite con 20 pruebas puede sobrevivir sin ninguna estructura. Una suite con 500 no
+puede — sin un patrón para organizar cómo las pruebas interactúan con la aplicación y con
+los datos de prueba, los pequeños cambios de UI se propagan en cascada en docenas de
+pruebas rotas, y la lógica de configuración duplicada se desincroniza entre archivos. Estos
+patrones existen para mantener mantenible una suite que _crece_, y la elección correcta
+depende de la escala y de cómo tu tooling la soporta — esta página se mantiene agnóstica de
+herramientas; ver [Hooks y fixtures](/playwright/level-2-structuring-a-suite/fixtures-and-hooks)
+para cómo Playwright específicamente implementa el enfoque basado en fixtures.
+
+## Page Object Model (POM)
+
+Encapsula los locators e interacciones de una página (o una sección significativa de ella)
+detrás de una clase, para que las pruebas describan _qué_ están haciendo en lenguaje de
+dominio, y el page object maneje _cómo_.
+
+```ts
+// pages/LoginPage.ts
+import type { Page } from '@playwright/test';
+
+export class LoginPage {
+  constructor(private page: Page) {}
+
+  async goto() {
+    await this.page.goto('/login');
+  }
+
+  async login(email: string, password: string) {
+    await this.page.getByLabel('Email').fill(email);
+    await this.page.getByLabel('Password').fill(password);
+    await this.page.getByRole('button', { name: 'Sign in' }).click();
+  }
+}
+```
+
+```ts
+test('valid login redirects to dashboard', async ({ page }) => {
+  const loginPage = new LoginPage(page);
+  await loginPage.goto();
+  await loginPage.login('user@example.com', 'correct-password');
+  await expect(page).toHaveURL('/dashboard');
+});
+```
+
+**Fortaleza:** cuando cambia el markup del formulario de login, actualizas `LoginPage` una
+vez, y cada prueba que lo usa sigue funcionando. **Debilidad:** las clases POM tienden a
+acumular cada método que alguien alguna vez necesitó ("objetos dios"), y componer varios
+page objects en una prueba (un flujo que abarca login → búsqueda → checkout) puede volverse
+incómodo con instanciación de clases simple.
+
+## El patrón screenplay
+
+Una alternativa más composicional: modela las pruebas alrededor de **actores** que realizan
+**tareas** usando **habilidades**, en vez de alrededor de páginas. En vez de
+`loginPage.login(...)`, escribes algo como
+`await actor.attemptsTo(Login.withCredentials(email, password))`. Las tareas son
+componibles y reutilizables entre distintos actores y contextos, lo que escala mejor que
+POM para escenarios complejos con múltiples roles (probar qué puede hacer un actor
+"comprador" y un actor "vendedor" respectivamente en un marketplace, por ejemplo) — a costa
+de más abstracción inicial y una curva de aprendizaje más pronunciada para un equipo nuevo
+en esto.
+
+**Cuándo vale la pena:** suites grandes con muchos roles de usuario y recorridos complejos
+entre roles. **Cuándo es excesivo:** la mayoría de las suites pequeñas a medianas, donde la
+capa adicional de abstracción añade ceremonia sin una recompensa correspondiente.
+
+## Objetos de componente
+
+La misma idea que POM, acotada a un componente de UI reutilizable en vez de una página
+completa — un selector de fecha, un menú de navegación, una tabla de datos — que aparece en
+muchas páginas. En vez de duplicar la lógica de "cómo usar el selector de fecha" en cada
+page object que lo incluye, la escribes una vez como un objeto de componente y la compones
+en cualquier page object que la necesite.
+
+```ts
+export class DatePicker {
+  constructor(private root: Locator) {}
+
+  async selectDate(day: number) {
+    await this.root.getByRole('button', { name: String(day) }).click();
+  }
+}
+
+// Usado dentro de un page object:
+export class BookingPage {
+  readonly checkInPicker: DatePicker;
+  constructor(private page: Page) {
+    this.checkInPicker = new DatePicker(page.getByTestId('check-in-picker'));
+  }
+}
+```
+
+## Fixtures
+
+En vez de (o además de) los page objects, el sistema de fixtures de Playwright te permite
+inyectar objetos listos para usar y preconfigurados directamente en la firma de una
+prueba — una página autenticada, un cliente de API sembrado, una instancia de page object —
+con configuración y limpieza automáticas, acotadas por prueba o por worker.
+
+```ts
+export const test = base.extend<{ loginPage: LoginPage }>({
+  loginPage: async ({ page }, use) => {
+    const loginPage = new LoginPage(page);
+    await loginPage.goto();
+    await use(loginPage);
+  },
+});
+```
+
+```ts
+test('valid login redirects to dashboard', async ({ loginPage, page }) => {
+  await loginPage.login('user@example.com', 'correct-password');
+  await expect(page).toHaveURL('/dashboard');
+});
+```
+
+## POM frente a fixtures: el compromiso honesto
+
+Este es un tema genuinamente debatido, no resuelto — ambos se usan ampliamente en suites de
+Playwright en producción.
+
+**El argumento a favor de POM como estructura principal:** familiar para equipos que
+vienen de Selenium/otras herramientas; un lugar claro y descubrible (la clase "LoginPage")
+para todas las interacciones con una página dada; fácil de explicar a los recién llegados.
+
+**El argumento a favor de fixtures como estructura principal:** elimina la configuración
+repetitiva de `beforeEach` y la instanciación manual; se compone limpiamente (una prueba
+puede depender de varias fixtures sin sopa de constructores); las fixtures de Playwright
+tienen resolución de dependencias integrada y limpieza automática, algo que un POM hecho a
+mano no obtiene gratis; el scoping (worker frente a prueba) da ganancias reales de
+rendimiento para configuraciones costosas como la autenticación.
+
+**Nuestra recomendación:** no son mutuamente excluyentes, y la mayoría de las suites
+maduras de Playwright usan ambos — page objects (u objetos de componente) para encapsular
+_cómo interactuar con la UI_, y fixtures para manejar _configuración, limpieza, e inyección
+de dependencias_, a menudo exponiendo los propios page objects como fixtures (exactamente
+como se muestra arriba). No trates esto como una decisión arquitectónica de todo o nada;
+trata POM como "cómo organizas el código de interacción" y las fixtures como "cómo llevas
+ese código, y cualquier otra configuración, a tus pruebas".
+
+## Factories y builders para datos de prueba
+
+Escribir datos de prueba a mano dentro de cada prueba duplica la configuración y hace poco
+clara la intención. Los **factories** generan objetos de prueba válidos con valores por
+defecto sensatos, que se pueden sobrescribir por prueba:
+
+```ts
+function buildUser(overrides: Partial<User> = {}): User {
+  return {
+    email: `user-${Date.now()}@example.com`,
+    role: 'member',
+    verified: true,
+    ...overrides,
+  };
+}
+
+// La mayoría de las pruebas: buildUser()
+// Una prueba sobre cuentas no verificadas: buildUser({verified: false})
+```
+
+Los **builders** son la misma idea con una API fluida y encadenable, útil cuando construir
+un objeto complejo necesita varios pasos opcionales:
+
+```ts
+const user = new UserBuilder().withRole('admin').unverified().build();
+```
+
+Cualquiera de los dos enfoques significa que cada prueba declara solo lo que es _relevante
+para esa prueba_ — una prueba sobre cuentas no verificadas no necesita especificar el rol
+del usuario, porque el valor por defecto del factory ya lo maneja, y la atención del
+lector va directo a lo que realmente importa para esa prueba.
+
+## Errores comunes
+
+- **Dejar que los page objects crezcan hasta ser "objetos dios" con cada método que alguien
+  alguna vez necesitó.** Divide páginas grandes en objetos de componente (ver arriba) una
+  vez que un page object se vuelve inmanejable.
+- **Escribir datos de prueba a mano en todas partes, "por claridad".** En la práctica esto
+  produce lo contrario: cincuenta objetos de usuario casi idénticos por toda la suite, cada
+  uno una instantánea ligeramente distinta de cómo se veía "un usuario válido" el día en
+  que se escribió, ninguno señalando claramente qué es realmente relevante para esa prueba
+  específica.
+- **Elegir screenplay para una suite pequeña porque es el patrón "más avanzado".** Ajusta
+  el patrón a la complejidad real de la suite; la abstracción añadida que no se justifica
+  es un costo, no una virtud.
+
+## Puntos clave
+
+- POM y los objetos de componente organizan _cómo las pruebas interactúan con la UI_; las
+  fixtures organizan _configuración, limpieza, e inyección de dependencias_ — son
+  complementarios, no competidores, y la mayoría de las suites maduras usan ambos juntos.
+- Screenplay es una alternativa composicional a POM, que vale la pena para suites grandes y
+  con múltiples roles; excesivo para la mayoría de las demás.
+- Los factories y builders mantienen DRY la configuración de datos de prueba y hacen
+  explícito lo que realmente es relevante en cada prueba en vez de enterrarlo en cincuenta
+  objetos casi duplicados.

@@ -1,13 +1,126 @@
 ---
 title: 'Dobles de prueba y entornos'
+sidebar_position: 7
+description: Mock frente a stub frente a fake, elegir el entorno correcto, y una introducción al testing de contratos.
 ---
 
 # Dobles de prueba y entornos
 
-La diferencia entre stub, mock y fake, cómo elegir el entorno correcto, y una introducción al testing de contratos.
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={20} />
 
-<Callout type="warning" title="Traducción en curso">
-  Esta página todavía no está traducida por completo al español. El resumen de arriba sí lo está;
-  para el contenido completo, cambia el idioma a inglés con el selector de idioma en la barra de
-  navegación.
+## Por qué importa en el trabajo real de QA
+
+"Simplemente mockéalo" es un consejo común que esconde tres técnicas genuinamente
+distintas con compromisos distintos. Elegir la equivocada te cuesta o bien confianza falsa
+(un mock tan laxo que nunca falla, incluso cuando la dependencia real habría fallado) o
+pruebas frágiles (un mock tan rígido que se rompe en cada refactor no relacionado). Conocer
+la diferencia es lo que te permite elegir deliberadamente en vez de por costumbre.
+
+## La familia de dobles de prueba
+
+Un **doble de prueba** es cualquier objeto que sustituye a una dependencia real durante una
+prueba — el término paraguas para mocks, stubs, y fakes.
+
+- **Stub** — devuelve respuestas predefinidas y prefabricadas; no rastrea cómo fue
+  llamado. Se usa cuando solo necesitas que una dependencia devuelva _algo_ para que la
+  prueba bajo ella pueda continuar — `getCurrentUser()` convertido en stub para devolver
+  siempre un objeto de usuario fijo, sin interés en si se llamó ni cuántas veces.
+- **Mock** — como un stub, pero la prueba afirma explícitamente sobre _cómo fue llamado_ —
+  cuántas veces, con qué argumentos. Se usa cuando la interacción en sí es lo que estás
+  verificando — "¿se llamó a `sendConfirmationEmail` exactamente una vez, con la dirección
+  de este usuario?"
+- **Fake** — una implementación funcional y simplificada de la cosa real — una base de
+  datos en memoria sustituyendo a una real, con comportamiento real (aunque simplificado) en
+  vez de respuestas guionizadas. Se usa cuando necesitas que la dependencia realmente _se
+  comporte_ correctamente a través de una secuencia de llamadas (escribir y luego leer), no
+  solo devolver un valor prefabricado.
+
+| Doble | Comportamiento            | Verifica                               | Ejemplo                                                 |
+| ----- | ------------------------- | -------------------------------------- | ------------------------------------------------------- |
+| Stub  | Respuesta prefabricada    | Nada sobre la llamada en sí            | Valor de retorno fijo de un servicio de config          |
+| Mock  | Respuesta prefabricada    | Conteo de llamadas/argumentos          | Afirmar que un evento de analítica se disparó una vez   |
+| Fake  | Lógica real, simplificada | Comportamiento real en varias llamadas | Repositorio en memoria en vez de una base de datos real |
+
+## Elegir entre ellos
+
+Pregúntate qué necesita saber realmente la prueba:
+
+- ¿Solo necesitas apartar la dependencia para poder probar otra cosa? **Stub.**
+- ¿Necesitas demostrar que ocurrió una interacción específica? **Mock.**
+- ¿Necesitas comportamiento realista a través de varias llamadas (estado que persiste,
+  cambia, se vuelve a leer)? **Fake.**
+
+En el testing E2E de navegador específicamente, el "doble de prueba" más común es una
+**respuesta de red** simulada vía la interceptación de rutas de Playwright — ver
+[interceptación y simulación de red](/playwright/level-3-advanced/network-interception)
+para la versión práctica de esta misma idea, usada para probar estados de error y casos
+límite difíciles de disparar contra un backend real.
+
+## Entornos
+
+Dónde se ejecuta una prueba cambia lo que puede (y debería) verificar:
+
+- **Local** — feedback rápido para el desarrollador/tester que escribe la prueba, pero
+  puede no coincidir con la configuración de producción (feature flags, volumen de datos,
+  integraciones de terceros).
+- **CI (efímero o compartido)** — la puerta principal antes del merge; debería estar lo más
+  cerca posible de la configuración de producción, mientras se mantiene rápido y aislado.
+- **Staging** — un entorno compartido, parecido a producción, a menudo la última
+  comprobación antes del release; valioso para detectar problemas de integración que las
+  dependencias reales de producción expondrían, pero el estado compartido entre equipos
+  puede convertirse en sí mismo en una fuente de flakiness (ver [estrategia de datos de
+  prueba](/automation-foundations/test-data-strategy)).
+- **Producción (monitoreo sintético)** — un pequeño número de comprobaciones de solo
+  lectura o cuidadosamente aisladas ejecutadas continuamente contra lo real, para detectar
+  problemas que ningún entorno de pre-producción podría (caídas reales de integraciones de
+  terceros, casos límite de datos del mundo real).
+
+<Callout type="qa-insight">
+  La elección del entorno es en sí misma una decisión parecida a la de los dobles de prueba: las
+  dependencias reales dan mayor confianza pero más variabilidad y feedback más lento; los entornos
+  más mockeados/locales dan feedback más rápido y determinista pero a costa de la confianza en que
+  producción se comportará igual. La mayoría de las suites mezclan niveles deliberadamente —
+  mockeado/rápido para la mayoría de las pruebas, un conjunto más pequeño contra dependencias reales
+  de staging para los flujos de mayor riesgo.
 </Callout>
+
+## Testing de contratos, brevemente
+
+Cuando dos servicios pertenecen a equipos distintos, probar su integración vía un entorno
+E2E completo es lento y crea una dependencia entre los cronogramas de release de los
+equipos. **El testing de contratos** verifica que las expectativas de un consumidor sobre
+un proveedor coinciden con lo que el proveedor realmente devuelve — sin levantar ambos
+servicios juntos. El consumidor registra qué espera del proveedor (un "contrato"); el
+proveedor verifica contra ese contrato en su propio CI, independientemente del ciclo de
+release del consumidor. Este es un tema más profundo cubierto desde el ángulo del testing
+de API en [Validación de contrato frente a
+esquema](/api-testing/contract-and-schema-validation) — la idea clave aquí es dónde encaja
+en el panorama más amplio: un punto intermedio entre el testing de integración E2E completo
+(real, lento, fuertemente acoplado) y el testing unitario puro con una API mockeada a mano
+(rápido, pero no prueba nada sobre si la API real realmente coincide con el mock).
+
+## Errores comunes
+
+- **Recurrir a un mock cuando un stub bastaría.** Afirmar sobre conteos de llamadas/
+  argumentos en una dependencia que a la prueba no le importa realmente cómo fue llamada
+  añade fragilidad (la prueba se rompe con refactors no relacionados) sin añadir ningún
+  valor real de verificación.
+- **Sobre-mockear hasta el punto en que la prueba no verifica nada real.** Si cada
+  dependencia se mockea con exactamente la respuesta necesaria para que la prueba pase, la
+  prueba puede pasar incluso cuando la integración real está completamente rota.
+- **Probar completamente contra mocks sin ninguna comprobación de contrato o integración en
+  ningún lugar.** Los mocks se desvían de la realidad con el tiempo a medida que cambia el
+  comportamiento de la dependencia real — sin algo (una prueba de contrato, una prueba de
+  integración periódica) que mantenga el mock honesto, esta desviación pasa desapercibida
+  hasta que se rompe en producción.
+
+## Puntos clave
+
+- Los stubs devuelven datos prefabricados; los mocks además verifican cómo fueron
+  llamados; los fakes proporcionan comportamiento real y simplificado — elige según lo que
+  la prueba realmente necesita saber.
+- La elección de entorno intercambia confianza por velocidad y determinismo; la mayoría de
+  las suites mezclan deliberadamente niveles de entorno en vez de elegir uno para todo.
+- El testing de contratos se sitúa entre el testing de integración E2E completo y las
+  pruebas unitarias mockeadas a mano, útil específicamente cuando dos servicios
+  desplegados de forma independiente necesitan mantenerse sincronizados.

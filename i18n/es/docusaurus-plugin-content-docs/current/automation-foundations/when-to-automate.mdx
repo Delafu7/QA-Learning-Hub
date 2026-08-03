@@ -1,13 +1,104 @@
 ---
 title: 'Cuándo automatizar (y cuándo no)'
+sidebar_position: 2
+description: Pensamiento de ROI — la automatización es una inversión con un costo continuo, no una mejora gratuita sobre el testing manual.
 ---
 
 # Cuándo automatizar (y cuándo no)
 
-La automatización tiene un costo continuo real de mantenimiento. Un marco de retorno de inversión (ROI) para decidir deliberadamente qué vale la pena automatizar.
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={15} />
 
-<Callout type="warning" title="Traducción en curso">
-  Esta página todavía no está traducida por completo al español. El resumen de arriba sí lo está;
-  para el contenido completo, cambia el idioma a inglés con el selector de idioma en la barra de
-  navegación.
+## Por qué importa en el trabajo real de QA
+
+La automatización tiene un costo real y recurrente: cada prueba automatizada necesita
+escribirse, revisarse, ejecutarse, y — de forma crítica — mantenerse cada vez que cambia lo
+que prueba. Una prueba que es más barata de ejecutar manualmente un puñado de veces que de
+escribir, depurar y mantener como un script automatizado es una pérdida neta, aunque "lo
+automatizamos" suene a progreso. La habilidad no es automatizar _más_ — es automatizar las
+cosas _correctas_.
+
+## El marco de ROI
+
+Trata cada candidato a automatización como una decisión de inversión:
+
+```text
+ROI ≈ (costo de ejecución manual × frecuencia necesaria) − (costo de construir + costo de mantener)
+```
+
+No necesitas calcular esto con precisión — el punto es razonar explícitamente sobre los
+cuatro términos en vez de recurrir por defecto a "automatizar todo" o "no automatizar
+nada".
+
+- **Costo de ejecución manual** — ¿cuánto tarda una persona en hacer esto a mano, y qué tan
+  tedioso/propenso a errores es?
+- **Frecuencia necesaria** — ¿con qué frecuencia hay que comprobar esto? Una sola vez, para
+  siempre, es un caso muy distinto a cada build individual.
+- **Costo de construir** — ¿qué tan compleja es la interacción a automatizar (un formulario
+  de login frente a un lienzo de arrastrar y soltar con animaciones)?
+- **Costo de mantener** — ¿con qué frecuencia cambia lo que se está probando? Un flujo
+  principal estable es barato de mantener; una UI que todavía se está rediseñando
+  activamente es cara de mantener sincronizada.
+
+## Señales que favorecen la automatización
+
+- **Alta repetición.** Se prueba en regresión en cada build/release — el costo manual se
+  acumula cada vez.
+- **Estabilidad.** El flujo bajo prueba no cambia de forma a menudo, así que la prueba
+  automatizada no necesitará reescrituras constantes.
+- **Sensible a la precisión.** Salida numérica exacta, timing, o comparaciones de datos que
+  son tediosas y propensas a error para que un humano las verifique a simple vista.
+- **Necesidad de cobertura amplia.** La misma comprobación lógica en muchas variaciones de
+  datos (muchas monedas, muchos locales, muchas combinaciones de navegador/SO) — un humano
+  haciendo esto a mano es lento y propenso a saltarse repeticiones "aburridas".
+
+## Señales que favorecen el testing manual (o exploratorio)
+
+- **Baja frecuencia.** La salida de un script de migración único, comprobada una sola vez.
+- **Alta volatilidad.** Una funcionalidad que todavía se está diseñando y remodelando
+  activamente semana a semana — la prueba automatizada necesitaría reescribirse casi tan a
+  menudo como se ejecuta.
+- **Se requiere juicio subjetivo.** "¿Se ve bien?", "¿esta animación es fluida?", "¿este
+  texto es claro?" — estas necesitan a un humano, no una aserción.
+- **Alta complejidad de automatización relativa al valor.** Una funcionalidad de admin poco
+  usada con una interacción de UI compleja y frágil (p. ej. un editor de arrastrar y soltar
+  basado en canvas) podría costar mucho más automatizar de forma fiable de lo que ahorra.
+
+<Callout type="qa-insight">
+  "¿Se puede automatizar esto?" y "¿deberíamos automatizar esto?" son preguntas distintas.
+  Playwright técnicamente puede manejar casi cualquier interacción de navegador — esa capacidad no
+  significa que cada interacción valga el costo continuo de mantenimiento de una prueba
+  automatizada.
 </Callout>
+
+## Una comparación resuelta
+
+| Escenario                                                     | ¿Automatizar?       | Por qué                                                                    |
+| ------------------------------------------------------------- | ------------------- | -------------------------------------------------------------------------- |
+| Flujo de login, se ejecuta en cada PR                         | Sí                  | Alta frecuencia, estable, fundamental para casi todo lo demás              |
+| Checkout con 12 combinaciones de moneda/impuestos             | Sí                  | Cobertura amplia y tediosa, propensa a errores, que un humano se saltaría  |
+| Un nuevo flujo de onboarding todavía en pruebas A/B semanales | Todavía no          | Alta volatilidad — espera a que el diseño se estabilice                    |
+| Acabado visual de una landing page de marketing               | Manual/exploratorio | Juicio subjetivo, bajo riesgo de regresión                                 |
+| Un script complejo de migración de datos ejecutado una vez    | Manual              | Ejecución única; el costo de automatizar supera el costo manual de una vez |
+
+## Errores comunes
+
+- **Automatizar un flujo de UI que todavía se está rediseñando semanalmente.** El costo de
+  mantenimiento durante ese periodo suele superar todo el valor de la prueba — espera a que
+  el diseño se estabilice, o automatiza en un nivel más bajo y estable (API) mientras tanto.
+- **Tratar "tenemos tiempo este sprint" como justificación suficiente.** Tener tiempo
+  disponible no es lo mismo que ROI positivo — gástalo en los candidatos de mayor ROI de la
+  [lista de verificación de candidatos a
+  automatizar](/automation-foundations/automation-candidate-checklist), no en lo que sea
+  más fácil de escribir.
+- **Nunca revisar la decisión.** Una funcionalidad que no valía la pena automatizar hace un
+  año podría valerla ahora (se estabilizó, o su frecuencia de uso creció) — y viceversa.
+
+## Puntos clave
+
+- La automatización tiene un costo continuo (mantenimiento), no solo uno inicial —
+  considera ambos en la decisión, no solo el costo de construir.
+- Favorece automatizar cosas que son frecuentes, estables, y sensibles a la precisión;
+  favorece el testing manual o exploratorio para comprobaciones volátiles, poco frecuentes,
+  o subjetivas.
+- "Se puede automatizar" y "se debería automatizar" son preguntas distintas — la capacidad
+  no implica ROI positivo.

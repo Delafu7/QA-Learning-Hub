@@ -1,12 +1,137 @@
 ---
 title: 'Déterminisme et flakiness'
+sidebar_position: 6
+description: Causes racines des tests instables, comment les détecter, politique de quarantaine, et pourquoi les nouvelles tentatives sont un outil à double tranchant.
 ---
 
 # Déterminisme et flakiness
 
-Les causes racines des tests instables (flaky), comment les détecter, une politique de mise en quarantaine, et pourquoi les nouvelles tentatives automatiques sont un outil à double tranchant.
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={20} />
 
-<Callout type="warning" title="Traduction en cours">
-  Cette page n'est pas encore entièrement traduite en français. Le résumé ci-dessus l'est ; pour le
-  contenu complet, passez à l'anglais avec le sélecteur de langue dans la barre de navigation.
+## Pourquoi c'est important dans le travail QA réel
+
+Un test flaky — un qui réussit et échoue sans aucun changement dans le code testé — est
+pire que pas de test du tout. Un test manquant est une lacune connue ; un test flaky est un
+faux signal qui entraîne l'équipe à ignorer les exécutions CI rouges, ce qui est exactement
+le moment où une _vraie_ régression passe inaperçue. La flakiness est la plus grande
+menace individuelle pour la fiabilité d'une suite, et la fiabilité est tout l'intérêt
+d'avoir une suite. Le [Jalon M12](/milestones/m12-diagnose-flaky-trace-viewer) vous guide à
+travers le diagnostic d'un vrai cas.
+
+## Causes racines
+
+Presque toute l'instabilité remonte à l'une de celles-ci :
+
+- **Timing / courses** — le test affirme avant que l'application n'ait terminé une
+  opération asynchrone. La cause la plus courante de loin dans l'automatisation de
+  navigateur, et en grande partie évitable — voir [attente automatique et
+  actionnabilité](/playwright/level-1-core-mechanics/auto-waiting-and-actionability).
+- **État mutable partagé** — deux tests se disputant les mêmes données (voir [stratégie de
+  données de test](/automation-foundations/test-data-strategy)).
+- **Dépendance à l'ordre** — un test qui ne réussit que si un autre test spécifique s'est
+  exécuté avant et a laissé derrière un état dont il dépend silencieusement.
+- **Dépendances externes** — un service tiers, un appel réseau peu fiable, une API limitée
+  en débit — tout ce que le test ne contrôle pas introduit une variance dont le test ne peut
+  pas tenir compte.
+- **Différences d'environnement** — fuseau horaire, locale, taille de viewport, ou polices
+  installées différant entre la machine d'un développeur et le CI, causant des assertions
+  visuelles ou dépendantes de la date à se comporter différemment.
+- **Comportement non déterministe de l'application** — IDs aléatoires, animations sans
+  signal fiable de « terminé », ou véritables conditions de course dans l'application
+  elle-même (auquel cas le test flaky a en fait trouvé un vrai bug).
+
+## Détecter l'instabilité
+
+- **Suivez le taux de flakiness par test**, pas seulement le taux de réussite global (voir
+  [métriques](/qa-process/metrics)) — un test qui échoue 1 exécution sur 20 a l'air bien
+  dans un seul rapport mais est un problème réel et mesurable dans le temps.
+  - **Relancez les tests suspects isolément et dans une boucle serrée** (par ex. exécutez
+    le même test 20 fois d'affilée) — un test qui échoue de manière intermittente isolément
+    confirme que le problème est dans le test ou l'app, pas juste dans la contention
+    parallèle.
+  - **Relancez la suite complète sans le test suspect** pour vérifier si le retirer change
+    le taux de réussite des autres tests — cela fait émerger les problèmes d'état partagé
+    qui ne se manifestent que sous exécution parallèle.
+- **Utilisez le tracing** (voir [le Trace Viewer de
+  Playwright](/playwright/level-0-orientation/codegen-ui-mode-trace-viewer)) pour capturer
+  ce qui s'est réellement passé lors d'une exécution en échec, puisque par définition vous
+  ne pouvez pas simplement reproduire un échec instable à la demande en le relançant.
+
+## Politique de quarantaine
+
+Quand un test instable est identifié et ne peut pas être corrigé immédiatement, mettez-le
+en **quarantaine** — marquez-le explicitement comme instable connu (excluez-le de la suite
+requise/bloquante, mais continuez à l'exécuter et à suivre ses résultats séparément)
+plutôt que de le laisser dans la suite principale où il érode la confiance, ou de le
+supprimer silencieusement et de perdre la couverture réelle qu'il fournissait.
+
+Une politique de quarantaine fonctionnelle a :
+
+- Une **convention de marquage claire** (un tag, un job CI séparé) pour que les tests en
+  quarantaine soient visiblement différents des sains, pas mélangés silencieusement.
+- Un **responsable et une échéance** — la quarantaine est un état d'attente, pas un foyer
+  permanent. Un test en quarantaine depuis six mois sans responsable est en réalité juste
+  un test supprimé qui consomme encore du temps CI.
+- **Une visibilité** — un tableau de bord ou rapport régulier de ce qui est actuellement en
+  quarantaine, pour que ça ne devienne pas une dette technique invisible.
+
+<Callout type="best-practice">
+  La quarantaine est pour les tests que vous avez l'intention de corriger. Si un test est instable
+  depuis des mois, que personne ne l'investigue, et qu'il continue à être remis en quarantaine après
+  chaque tentative de correction, les options honnêtes sont : investir du vrai temps maintenant, ou
+  le supprimer et compter sur une autre couverture. La quarantaine indéfinie est une version au
+  ralenti de la suppression du test, avec une pire comptabilité.
 </Callout>
+
+## Politique de nouvelles tentatives — et ses dangers
+
+Playwright (et la plupart des runners de test modernes) supporte de relancer
+automatiquement un test échoué avant de le rapporter comme échoué. C'est utile pour
+_tolérer_ une instabilité environnementale rare et authentique (un pépin réseau
+transitoire) — mais c'est dangereux quand c'est mal utilisé comme substitut à la
+correction réelle des tests instables.
+
+**Usage légitime :** un petit nombre de nouvelles tentatives (1-2) en CI spécifiquement
+pour absorber du bruit environnemental authentiquement rare, combiné à un rapport qui
+signale clairement « réussi après nouvelle tentative » pour que vous puissiez toujours voir
+et suivre à quelle fréquence cela se produit.
+
+**Mauvais usage :** augmenter les nouvelles tentatives parce que la suite est largement
+instable, traiter « réussi après nouvelle tentative » comme « réussi du premier coup » sans
+visibilité sur la différence, et ne jamais revenir corriger la cause sous-jacente. Cela ne
+corrige pas l'instabilité — cela la cache, au prix d'exécutions CI plus longues et de la
+perte par l'équipe du signal qui lui aurait dit qu'un test avait besoin d'attention.
+
+<Callout type="pitfall">
+  Un taux croissant de « réussi après nouvelle tentative » est fonctionnellement le même signal
+  qu'un taux de flakiness croissant — il est juste caché du taux de réussite global. Si des
+  nouvelles tentatives sont configurées, suivez et rapportez le taux de nouvelles tentatives comme
+  sa propre métrique, pas seulement le résultat final de réussite/échec.
+</Callout>
+
+## Erreurs courantes
+
+- **Augmenter les nouvelles tentatives chaque fois que la suite devient plus instable, au
+  lieu d'enquêter.** C'est la façon la plus courante dont les équipes accumulent de la
+  dette de tests instables sans jamais le remarquer, parce que le taux de réussite global
+  reste vert tout du long.
+- **Supprimer un test instable au lieu de le corriger ou de le mettre correctement en
+  quarantaine.** La suppression retire silencieusement toute couverture réelle que le test
+  fournissait — parfois c'est la bonne décision, mais cela devrait être une décision
+  délibérée, pas une façon de faire disparaître un agaçant X rouge.
+- **Blâmer « l'outil » pour une instabilité qui est en fait un problème d'isolation de
+  données ou de timing dans le test lui-même.** L'instabilité réelle au niveau de l'outil
+  existe, mais elle est plus rare que l'instabilité créée par le test — écartez d'abord les
+  causes racines courantes ci-dessus.
+
+## Points clés
+
+- La plupart de l'instabilité vient du timing/des courses, de l'état partagé, de la
+  dépendance à l'ordre, ou des dépendances externes — diagnostiquez par rapport à cette
+  liste avant de supposer que l'outil est en faute.
+- Mettez les tests instables en quarantaine explicitement, avec un responsable et une
+  échéance, au lieu de les laisser dans la suite principale ou de les supprimer
+  silencieusement.
+- Les nouvelles tentatives peuvent légitimement absorber du bruit environnemental rare,
+  mais suivez « réussi après nouvelle tentative » comme son propre signal — sinon les
+  nouvelles tentatives cachent juste un taux de flakiness croissant au lieu de le corriger.

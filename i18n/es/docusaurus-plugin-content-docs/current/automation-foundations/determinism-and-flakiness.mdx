@@ -1,13 +1,136 @@
 ---
 title: 'Determinismo y flakiness'
+sidebar_position: 6
+description: Causas raíz de las pruebas inestables, cómo detectarlas, política de cuarentena, y por qué los reintentos son una herramienta de doble filo.
 ---
 
 # Determinismo y flakiness
 
-Las causas raíz de los tests inestables (flaky), cómo detectarlos, una política de cuarentena, y por qué los reintentos automáticos son una herramienta de doble filo.
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={20} />
 
-<Callout type="warning" title="Traducción en curso">
-  Esta página todavía no está traducida por completo al español. El resumen de arriba sí lo está;
-  para el contenido completo, cambia el idioma a inglés con el selector de idioma en la barra de
-  navegación.
+## Por qué importa en el trabajo real de QA
+
+Una prueba flaky — una que pasa y falla sin ningún cambio en el código bajo prueba — es
+peor que ninguna prueba en absoluto. Una prueba faltante es un hueco conocido; una prueba
+flaky es una señal falsa que entrena al equipo a ignorar las ejecuciones de CI en rojo, que
+es exactamente el momento en que una regresión _real_ se cuela sin ser notada. La
+flakiness es la mayor amenaza individual a la confiabilidad de una suite, y la
+confiabilidad es todo el sentido de tener una suite. El [Hito
+M12](/milestones/m12-diagnose-flaky-trace-viewer) te guía a través del diagnóstico de una
+real.
+
+## Causas raíz
+
+Casi toda la flakiness se remonta a una de estas:
+
+- **Timing / carreras** — la prueba afirma antes de que la aplicación haya terminado una
+  operación asíncrona. La causa más común con diferencia en la automatización de
+  navegadores, y en su mayoría prevenible — ver [auto-espera y
+  accionabilidad](/playwright/level-1-core-mechanics/auto-waiting-and-actionability).
+- **Estado mutable compartido** — dos pruebas compitiendo por los mismos datos (ver
+  [estrategia de datos de prueba](/automation-foundations/test-data-strategy)).
+- **Dependencia de orden** — una prueba que solo pasa si otra prueba específica se ejecutó
+  antes y dejó atrás un estado del que depende silenciosamente.
+- **Dependencias externas** — un servicio de terceros, una llamada de red poco confiable,
+  una API con límite de tasa — cualquier cosa que la prueba no controle introduce
+  variabilidad que la prueba no puede tener en cuenta.
+- **Diferencias de entorno** — zona horaria, locale, tamaño de viewport, o fuentes
+  instaladas que difieren entre la máquina de un desarrollador y CI, causando que las
+  aserciones visuales o dependientes de fecha se comporten de forma distinta.
+- **Comportamiento no determinista de la aplicación** — IDs aleatorios, animaciones sin una
+  señal confiable de "terminado", o condiciones de carrera genuinas en la propia
+  aplicación (en cuyo caso la prueba flaky en realidad ha encontrado un bug real).
+
+## Detectar la flakiness
+
+- **Rastrea la tasa de flakiness por prueba**, no solo la tasa de éxito general (ver
+  [métricas](/qa-process/metrics)) — una prueba que falla 1 ejecución de cada 20 se ve bien
+  en un solo reporte pero es un problema real y medible con el tiempo.
+  - **Vuelve a ejecutar las pruebas sospechosas de forma aislada y en un bucle
+    ajustado** (p. ej. ejecuta la misma prueba 20 veces seguidas) — una prueba que falla
+    intermitentemente en aislamiento confirma que el problema está en la prueba o en la
+    app, no solo en la contención paralela.
+  - **Vuelve a ejecutar la suite completa sin la prueba sospechosa** para comprobar si
+    quitarla cambia la tasa de éxito de otras pruebas — esto saca a la luz problemas de
+    estado compartido que solo se manifiestan bajo ejecución paralela.
+- **Usa el tracing** (ver [el Trace Viewer de
+  Playwright](/playwright/level-0-orientation/codegen-ui-mode-trace-viewer)) para capturar
+  lo que realmente pasó en una ejecución fallida, ya que por definición no puedes
+  simplemente reproducir un fallo flaky a demanda volviendo a ejecutarlo.
+
+## Política de cuarentena
+
+Cuando se identifica una prueba flaky y no se puede arreglar de inmediato, ponla en
+**cuarentena** — márcala explícitamente como conocida-inestable (sáltala de la suite
+requerida/bloqueante, pero sigue ejecutándola y rastreando sus resultados por separado) en
+vez de dejarla en la suite principal donde erosiona la confianza, o eliminarla
+silenciosamente y perder la cobertura real que proporcionaba.
+
+Una política de cuarentena funcional tiene:
+
+- Una **convención de marcado clara** (una etiqueta, un job de CI separado) para que las
+  pruebas en cuarentena sean visiblemente distintas de las sanas, no mezcladas
+  silenciosamente.
+- Un **responsable y una fecha límite** — la cuarentena es un estado de espera, no un hogar
+  permanente. Una prueba que ha estado en cuarentena seis meses sin responsable es
+  realmente solo una prueba eliminada que todavía consume tiempo de CI.
+- **Visibilidad** — un dashboard o reporte regular de qué está actualmente en cuarentena,
+  para que no se convierta en deuda técnica invisible.
+
+<Callout type="best-practice">
+  La cuarentena es para pruebas que tienes intención de arreglar. Si una prueba ha sido flaky
+  durante meses, nadie la está investigando, y sigue volviendo a cuarentena después de cada intento
+  de arreglo, las opciones honestas son: invertir tiempo real ahora, o eliminarla y depender de otra
+  cobertura. La cuarentena indefinida es una versión en cámara lenta de eliminar la prueba, con peor
+  contabilidad.
 </Callout>
+
+## Política de reintentos — y sus peligros
+
+Playwright (y la mayoría de los test runners modernos) soporta reintentar
+automáticamente una prueba fallida antes de reportarla como fallida. Esto es útil para
+_tolerar_ flakiness ambiental genuina y rara (un fallo transitorio de red) — pero es
+peligroso cuando se usa mal como sustituto de realmente arreglar las pruebas flaky.
+
+**Uso legítimo:** un número pequeño de reintentos (1-2) en CI específicamente para
+absorber ruido ambiental genuinamente raro, combinado con reportes que marquen claramente
+"pasó en reintento" para que sigas pudiendo ver y rastrear con qué frecuencia ocurre.
+
+**Mal uso:** subir los reintentos porque la suite es ampliamente inestable, tratar "pasó en
+reintento" igual que "pasó al primer intento" sin visibilidad de la diferencia, y nunca
+volver a arreglar la causa subyacente. Esto no arregla la flakiness — la oculta, a costa de
+que las ejecuciones de CI tarden más y de que el equipo pierda la señal que le habría dicho
+que una prueba necesitaba atención.
+
+<Callout type="pitfall">
+  Una tasa creciente de "pasó en reintento" es funcionalmente la misma señal que una tasa de
+  flakiness creciente — simplemente se oculta de la tasa de éxito general. Si los reintentos están
+  configurados, rastrea y reporta la tasa de reintentos como su propia métrica, no solo el resultado
+  final de pasa/falla.
+</Callout>
+
+## Errores comunes
+
+- **Aumentar los reintentos cada vez que la suite se vuelve más inestable, en vez de
+  investigar.** Esta es la forma más común en que los equipos acumulan deuda de pruebas
+  flaky sin darse cuenta nunca, porque la tasa de éxito general se mantiene en verde todo el
+  tiempo.
+- **Eliminar una prueba flaky en vez de arreglarla o ponerla en cuarentena
+  correctamente.** Eliminarla quita silenciosamente cualquier cobertura real que la prueba
+  proporcionaba — a veces es la decisión correcta, pero debería ser una decisión
+  deliberada, no una forma de hacer desaparecer una molesta X roja.
+- **Culpar "a la herramienta" por flakiness que en realidad es un problema de aislamiento
+  de datos o de timing en la propia prueba.** La flakiness real a nivel de herramienta
+  existe, pero es más rara que la flakiness generada por la prueba — descarta primero las
+  causas raíz comunes de arriba.
+
+## Puntos clave
+
+- La mayoría de la flakiness viene de timing/carreras, estado compartido, dependencia de
+  orden, o dependencias externas — diagnostica contra esta lista antes de asumir que la
+  herramienta tiene la culpa.
+- Pon en cuarentena las pruebas flaky explícitamente, con un responsable y una fecha
+  límite, en vez de dejarlas en la suite principal o eliminarlas silenciosamente.
+- Los reintentos pueden absorber legítimamente ruido ambiental raro, pero rastrea "pasó en
+  reintento" como su propia señal — de lo contrario los reintentos solo ocultan una tasa de
+  flakiness creciente en vez de arreglarla.

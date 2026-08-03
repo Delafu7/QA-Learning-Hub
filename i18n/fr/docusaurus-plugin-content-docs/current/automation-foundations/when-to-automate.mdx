@@ -1,12 +1,109 @@
 ---
 title: 'Quand automatiser (et quand ne pas le faire)'
+sidebar_position: 2
+description: Réflexion sur le ROI — l'automatisation est un investissement avec un coût continu, pas une mise à niveau gratuite du test manuel.
 ---
 
 # Quand automatiser (et quand ne pas le faire)
 
-L'automatisation a un véritable coût de maintenance continu. Un cadre de retour sur investissement (ROI) pour décider délibérément ce qui mérite d'être automatisé.
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={15} />
 
-<Callout type="warning" title="Traduction en cours">
-  Cette page n'est pas encore entièrement traduite en français. Le résumé ci-dessus l'est ; pour le
-  contenu complet, passez à l'anglais avec le sélecteur de langue dans la barre de navigation.
+## Pourquoi c'est important dans le travail QA réel
+
+L'automatisation a un coût réel et récurrent : chaque test automatisé doit être écrit,
+revu, exécuté, et — de manière critique — maintenu à chaque fois que ce qu'il teste
+change. Un test qui est moins cher à exécuter manuellement une poignée de fois qu'à
+écrire, déboguer et maintenir en tant que script automatisé est une perte nette, même si
+« nous l'avons automatisé » sonne comme un progrès. La compétence n'est pas d'automatiser
+_plus_ — c'est d'automatiser les _bonnes_ choses.
+
+## Le cadre du ROI
+
+Traitez chaque candidat à l'automatisation comme une décision d'investissement :
+
+```text
+ROI ≈ (coût d'exécution manuelle × fréquence nécessaire) − (coût de construction + coût de maintenance)
+```
+
+Vous n'avez pas besoin de calculer cela précisément — le but est de raisonner
+explicitement sur les quatre termes au lieu de basculer par défaut vers « tout
+automatiser » ou « rien automatiser ».
+
+- **Coût d'exécution manuelle** — combien de temps une personne met-elle à faire cela à la
+  main, et est-ce fastidieux/sujet à erreur ?
+- **Fréquence nécessaire** — à quelle fréquence cela doit-il être vérifié ? Une fois, pour
+  toujours, est un cas très différent de chaque build individuel.
+- **Coût de construction** — quelle est la complexité de l'interaction à automatiser (un
+  formulaire de connexion vs. un canvas de glisser-déposer avec des animations) ?
+- **Coût de maintenance** — à quelle fréquence ce qui est testé change-t-il ? Un flux
+  central stable est bon marché à maintenir ; une UI encore en cours de refonte active est
+  coûteuse à garder synchronisée.
+
+## Signaux favorisant l'automatisation
+
+- **Forte répétition.** Testé en régression à chaque build/release — le coût manuel
+  s'accumule à chaque fois.
+- **Stabilité.** Le flux testé ne change pas souvent de forme, donc le test automatisé
+  n'aura pas besoin de réécritures constantes.
+- **Sensible à la précision.** Sortie numérique exacte, timing, ou comparaisons de données
+  fastidieuses et sujettes à erreur pour qu'un humain les vérifie à l'œil.
+- **Besoin de large couverture.** La même vérification logique à travers de nombreuses
+  variations de données (nombreuses devises, nombreuses locales, nombreuses combinaisons
+  navigateur/OS) — un humain faisant cela à la main est lent et enclin à sauter les
+  répétitions « ennuyeuses ».
+
+## Signaux favorisant le test manuel (ou exploratoire)
+
+- **Faible fréquence.** La sortie d'un script de migration ponctuel, vérifiée une fois.
+- **Forte volatilité.** Une fonctionnalité encore en cours de conception et remodelée
+  semaine après semaine — le test automatisé aurait besoin d'être réécrit presque aussi
+  souvent qu'il s'exécute.
+- **Jugement subjectif requis.** « Est-ce que ça a l'air correct », « cette animation
+  est-elle fluide », « ce texte est-il clair » — cela nécessite un humain, pas une
+  assertion.
+- **Complexité d'automatisation élevée par rapport à la valeur.** Une fonctionnalité
+  d'administration rarement utilisée avec une interaction UI complexe et fragile (par ex. un
+  éditeur de glisser-déposer basé sur canvas) pourrait coûter bien plus cher à automatiser
+  de manière fiable que ce qu'elle économise.
+
+<Callout type="qa-insight">
+  « Peut-on automatiser ceci » et « devrait-on automatiser ceci » sont des questions différentes.
+  Playwright peut techniquement piloter presque n'importe quelle interaction de navigateur — cette
+  capacité ne signifie pas que chaque interaction vaut le coût de maintenance continu d'un test
+  automatisé.
 </Callout>
+
+## Une comparaison travaillée
+
+| Scénario                                                        | Automatiser ?       | Pourquoi                                                                    |
+| --------------------------------------------------------------- | ------------------- | --------------------------------------------------------------------------- |
+| Flux de connexion, exécuté à chaque PR                          | Oui                 | Haute fréquence, stable, fondamental pour presque tout le reste             |
+| Checkout avec 12 combinaisons devise/taxe                       | Oui                 | Couverture large, fastidieuse, sujette à erreur qu'un humain bâclerait      |
+| Un nouveau flux d'onboarding encore testé en A/B chaque semaine | Pas encore          | Haute volatilité — attendre que la conception se stabilise                  |
+| Finition visuelle d'une landing page marketing                  | Manuel/exploratoire | Jugement subjectif, faible risque de régression                             |
+| Un script complexe de migration de données exécuté une fois     | Manuel              | Exécution unique ; le coût d'automatisation dépasse le coût manuel ponctuel |
+
+## Erreurs courantes
+
+- **Automatiser un flux d'UI encore en cours de refonte chaque semaine.** Le coût de
+  maintenance pendant cette période dépasse souvent toute la valeur du test — attendez que
+  la conception se stabilise, ou automatisez à un niveau plus bas et plus stable (API) en
+  attendant.
+- **Traiter « nous avons le temps ce sprint » comme une justification suffisante.** Le
+  temps disponible n'est pas la même chose qu'un ROI positif — dépensez-le sur les
+  candidats à plus fort ROI de la [liste de contrôle des candidats à
+  l'automatisation](/automation-foundations/automation-candidate-checklist), pas sur ce
+  qui est le plus facile à écrire.
+- **Ne jamais revoir la décision.** Une fonctionnalité qui ne valait pas la peine d'être
+  automatisée il y a un an pourrait le valoir maintenant (elle s'est stabilisée, ou sa
+  fréquence d'utilisation a augmenté) — et vice versa.
+
+## Points clés
+
+- L'automatisation a un coût continu (maintenance), pas seulement initial — intégrez les
+  deux dans la décision, pas seulement le coût de construction.
+- Favorisez l'automatisation des choses fréquentes, stables, et sensibles à la précision ;
+  favorisez le test manuel ou exploratoire pour les vérifications volatiles, peu
+  fréquentes, ou subjectives.
+- « Peut être automatisé » et « devrait être automatisé » sont des questions différentes —
+  la capacité n'implique pas un ROI positif.

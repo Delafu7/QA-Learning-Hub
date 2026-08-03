@@ -1,13 +1,152 @@
 ---
 title: 'Estrategia de datos de prueba'
+sidebar_position: 5
+description: Sembrado, aislamiento, limpieza, y cómo evitar el estado mutable compartido — la causa raíz habitual de las pruebas flaky.
 ---
 
 # Estrategia de datos de prueba
 
-Sembrado, aislamiento y limpieza de datos de prueba, y por qué el estado mutable compartido es la causa raíz más común detrás de los tests inestables.
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={20} />
 
-<Callout type="warning" title="Traducción en curso">
-  Esta página todavía no está traducida por completo al español. El resumen de arriba sí lo está;
-  para el contenido completo, cambia el idioma a inglés con el selector de idioma en la barra de
-  navegación.
+## Por qué importa en el trabajo real de QA
+
+Más causas raíz de pruebas flaky se remontan a los datos de prueba que a casi cualquier
+otra cosa: dos pruebas compitiendo por modificar el mismo registro, una prueba que asume
+una base de datos limpia y falla la segunda vez que se ejecuta, una prueba que pasó
+localmente pero falla en CI porque los datos sembrados difieren. La estrategia de datos de
+prueba no es una preocupación secundaria — normalmente es el mecanismo real detrás de los
+fallos de pruebas "flaky" que se le echan la culpa a la herramienta.
+
+## Sembrado
+
+**Sembrar** significa poblar el entorno con datos conocidos antes de que se ejecuten las
+pruebas, en vez de depender de cualquier estado que ya esté ahí. Dos enfoques comunes:
+
+- **Datos de fixture cargados una vez** — un dataset base conocido cargado en una base de
+  datos/entorno nuevo antes de una ejecución de pruebas. Rápido, pero compartido entre
+  todas las pruebas de esa ejecución, lo que reintroduce el problema de aislamiento de abajo
+  a menos que se combine con configuración por prueba.
+- **Sembrado por prueba vía llamadas de API/base de datos** — cada prueba crea exactamente
+  los datos que necesita al principio (a menudo vía una llamada de API rápida en vez de la
+  UI lenta — ver [testing híbrido API+UI](/milestones/m09-hybrid-api-ui-test)) y nada más.
+  Más lento en conjunto pero mucho más aislado y más fácil de razonar por prueba.
+
+La mayoría de las suites maduras usan ambos: una línea base estable (datos de referencia
+como países, monedas, niveles de plan) sembrada una vez, y datos específicos de la prueba
+(el usuario/pedido/lo que sea sobre lo que trata la prueba) creados frescos por prueba.
+
+## Aislamiento
+
+**El aislamiento** significa que los datos y acciones de una prueba no pueden afectar el
+resultado de otra prueba. Esta es la propiedad individual más importante para evitar la
+flakiness en una suite paralelizada (ver [Determinismo y
+flakiness](/automation-foundations/determinism-and-flakiness)) — cuando las pruebas se
+ejecutan en paralelo (como hace Playwright por defecto), dos pruebas tocando el mismo
+registro al mismo tiempo producen una condición de carrera disfrazada de un fallo
+misterioso e intermitente.
+
+Estrategias prácticas de aislamiento:
+
+- **Datos únicos por prueba** — genera correos, nombres de usuario, e identificadores
+  únicos por ejecución de prueba (una marca de tiempo o sufijo aleatorio) en vez de
+  hardcodear `"test@example.com"` en todas partes, que cada prueba paralela entonces
+  competiría por usar.
+- **Cuentas/tenants acotados** — si el sistema soporta multi-tenancy, dale a cada prueba (o
+  worker) su propio tenant/organización para que nada se cruce.
+- **Transacciones de base de datos por prueba** (donde sea factible) — envuelve cada prueba
+  en una transacción que se revierte al final, para que nada persista y afecte a la
+  siguiente prueba. Más común a nivel de prueba de integración que E2E, ya que requiere
+  acceso directo a la base de datos.
+
+<Callout type="pitfall">
+  Una prueba que pasa de forma confiable sola pero falla intermitentemente en la ejecución completa
+  de la suite es una de las señales más fuertes de un problema de aislamiento de datos —
+  específicamente, dos pruebas compitiendo por el mismo registro. Antes de asumir "la herramienta es
+  inestable", comprueba si los datos de prueba son realmente independientes.
 </Callout>
+
+## Limpieza
+
+Decide, deliberadamente, si las pruebas se limpian a sí mismas o dependen del reinicio del
+entorno:
+
+- **Limpieza a nivel de prueba** — cada prueba elimina/reinicia lo que creó, normalmente en
+  la fase de limpieza de una fixture (`use()` en una fixture de Playwright, o un
+  `afterEach`). Mantiene el entorno ordenado pero añade sobrecarga por prueba y un modo de
+  fallo: una prueba que falla y nunca llega a su paso de limpieza deja datos huérfanos
+  atrás.
+- **Reinicio a nivel de entorno** — periódicamente (cada noche, o antes de cada ejecución
+  de CI) reinicia todo el entorno a una línea base conocida, y no te preocupes por la
+  limpieza de pruebas individuales. Más simple de razonar, pero significa que las pruebas
+  dentro de una sola ejecución todavía necesitan aislamiento propio entre ellas (el reinicio
+  no ayuda a mitad de la ejecución).
+
+La mayoría de los equipos terminan haciendo ambos: reinicio a nivel de entorno como red de
+seguridad, más limpieza a nivel de prueba o aislamiento por datos únicos para evitar
+contención dentro de una ejecución.
+
+## Evitar el estado mutable compartido
+
+El patrón de fallo contra el que hay que diseñar: dos pruebas, ejecutadas en paralelo,
+ambas leyendo y escribiendo la misma pieza de estado (un registro de configuración global,
+un único usuario "admin", un carrito de compras compartido). Síntomas: pruebas que pasan
+individualmente pero fallan cuando se ejecutan juntas, o fallan de forma distinta según el
+orden de ejecución.
+
+<GoodBad>
+<GoodExample title="Cada prueba crea sus propios datos">
+
+```ts
+test('applying a discount code reduces the total', async ({ request, page }) => {
+  const order = await createOrderViaApi(request, { items: [testProduct] });
+  await page.goto(`/orders/${order.id}`);
+  await page.getByLabel('Discount code').fill('SAVE10');
+  await page.getByRole('button', { name: 'Apply' }).click();
+  await expect(page.getByTestId('total')).toHaveText('$90.00');
+});
+```
+
+</GoodExample>
+<BadExample title="Las pruebas comparten un pedido hardcodeado">
+
+```ts
+test('applying a discount code reduces the total', async ({ page }) => {
+  // ORDER_ID_123 is also used by three other tests in this file
+  await page.goto('/orders/ORDER_ID_123');
+  await page.getByLabel('Discount code').fill('SAVE10');
+  await page.getByRole('button', { name: 'Apply' }).click();
+  await expect(page.getByTestId('total')).toHaveText('$90.00');
+});
+```
+
+</BadExample>
+</GoodBad>
+
+El ejemplo malo funciona bien hasta que esta prueba se ejecuta en paralelo con otra prueba
+que también modifica `ORDER_ID_123` — momento en el cual el resultado depende de qué
+cambios de qué prueba se aplican al final, que es exactamente la definición de una
+condición de carrera.
+
+## Errores comunes
+
+- **Reutilizar una "cuenta de prueba" en toda la suite.** Conveniente al principio, luego
+  se convierte en la mayor fuente individual de contaminación entre pruebas a medida que la
+  suite crece y se ejecuta en paralelo.
+- **Depender de datos que quedaron de una ejecución de prueba anterior "porque normalmente
+  están ahí".** Funciona hasta que alguien ejecuta la suite contra un entorno nuevo, o una
+  prueba anterior que se suponía que creaba esos datos falla o se salta.
+- **Ninguna estrategia de limpieza en absoluto, dependiendo puramente de "eventualmente
+  reiniciaremos la base de datos".** Lleva a entornos de prueba lentos y desordenados, y,
+  eventualmente, a pruebas que pasan localmente contra desorden acumulado pero fallan
+  contra un entorno limpio.
+
+## Puntos clave
+
+- Siembra una línea base estable una vez; crea datos específicos de la prueba frescos por
+  prueba para cualquier cosa sobre la que la prueba realmente afirme.
+- El aislamiento (datos únicos, tenants/cuentas acotados) es lo que evita que las pruebas
+  paralelas compitan por estado compartido — esta es la causa raíz real más común
+  escondida detrás de los reportes de pruebas "flaky".
+- Decide deliberadamente entre limpieza a nivel de prueba y reinicio a nivel de entorno (la
+  mayoría de las suites maduras usan ambos) — "eventualmente lo limpiaremos" no es una
+  estrategia.

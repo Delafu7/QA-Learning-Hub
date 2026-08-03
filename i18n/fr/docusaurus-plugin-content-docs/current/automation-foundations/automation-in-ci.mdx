@@ -1,12 +1,125 @@
 ---
 title: 'Automatisation en CI'
+sidebar_position: 8
+description: Parallélisation, sharding, rapports, artefacts, et quality gates — ce que "s'exécuter en CI" requiert réellement.
 ---
 
 # Automatisation en CI
 
-Parallélisation, sharding, rapports et portes qualité : ce qu'il faut vraiment pour qu'une suite s'exécute de manière fiable en CI, pas seulement sur votre machine.
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={20} />
 
-<Callout type="warning" title="Traduction en cours">
-  Cette page n'est pas encore entièrement traduite en français. Le résumé ci-dessus l'est ; pour le
-  contenu complet, passez à l'anglais avec le sélecteur de langue dans la barre de navigation.
+## Pourquoi c'est important dans le travail QA réel
+
+Une suite qui ne s'exécute de manière fiable que sur l'ordinateur portable d'un ingénieur
+ne fournit pas le filet de sécurité dont une équipe a réellement besoin — tout l'intérêt de
+l'automatisation est qu'elle s'exécute automatiquement, à chaque changement, pour tout le
+monde. Faire en sorte qu'une suite se comporte bien en CI est un ensemble de
+préoccupations distinct de la faire réussir localement, et les ignorer est la raison pour
+laquelle les suites qui « marchent bien pour moi » se révèlent lentes, instables, ou
+illisibles pour tous les autres dès qu'elles atteignent un pipeline partagé. Cette page
+reste conceptuelle ; [Playwright en CI](/playwright/level-4-professional-practice/playwright-in-ci)
+et le [Jalon M11](/milestones/m11-ci-sharding-and-reporting) couvrent la configuration
+pratique de GitHub Actions.
+
+## Parallélisation
+
+Exécuter les tests de manière concurrente au lieu d'un par un est généralement le plus
+grand levier unique pour le temps d'exécution de la suite. Cela requiert les fondamentaux
+de la [stratégie de données de test](/automation-foundations/test-data-strategy) — une
+vraie isolation entre les tests — parce que des tests parallèles qui partagent un état
+mutable échoueront de manière intermittente d'une façon qui ressemble exactement à de
+l'instabilité (parce que c'en est). La parallélisation est un multiplicateur de la qualité
+d'isolation que vos tests ont déjà : les tests bien isolés deviennent plus rapides
+gratuitement ; ceux mal isolés deviennent plus instables gratuitement.
+
+## Sharding
+
+Au-delà de l'exécution des tests en parallèle sur une machine, le **sharding** divise la
+suite entre plusieurs machines/jobs CI, chacun exécutant un sous-ensemble des tests, tous
+en parallèle les uns des autres. C'est ainsi que les grandes suites gardent le temps
+d'horloge total raisonnable à mesure que le nombre de tests augmente — doubler le nombre de
+shards divise à peu près par deux le temps d'horloge (jusqu'au point où d'autres goulots
+d'étranglement, comme le démarrage de l'environnement, dominent). Les exécutions shardées
+ont besoin que leurs rapports soient fusionnés ensuite en un seul résultat pour obtenir un
+signal réussite/échec clair au lieu de N signaux séparés.
+
+## Rapports
+
+Les rapports CI ont des besoins différents des rapports de développement local :
+
+- **Sortie lisible par machine** (JUnit XML, JSON) pour que la plateforme CI puisse
+  analyser réussite/échec par test et l'afficher en ligne sur une PR.
+- **Sortie lisible par humain** (un rapport HTML) qu'une personne peut ouvrir pour
+  réellement comprendre _pourquoi_ quelque chose a échoué, idéalement avec assez de
+  détails (captures d'écran, traces) pour qu'elle n'ait pas besoin de reproduire l'échec
+  localement d'abord.
+- **Un seul rapport fusionné** quand le sharding est utilisé — personne ne devrait avoir à
+  vérifier 8 logs de jobs séparés pour découvrir ce qui a échoué.
+
+## Artefacts
+
+Tout ce qui est produit pendant une exécution CI et utile pour déboguer après coup —
+captures d'écran en cas d'échec, vidéos, fichiers de trace, logs — doit être explicitement
+sauvegardé en tant qu'artefact de build, parce que les runners CI sont éphémères et tout ce
+qui n'est pas sauvegardé disparaît quand le job se termine. Stockez les artefacts avec une
+politique de rétention qui équilibre la capacité de débogage contre le coût de stockage
+(un défaut courant : garder les artefacts des exécutions échouées plus longtemps que ceux
+des réussies, puisque c'est là qu'ils sont réellement nécessaires).
+
+<Callout type="tip">
+  Si un échec CI ne peut pas être diagnostiqué sans réexécuter le test localement pour le
+  reproduire, la stratégie d'artefacts a une lacune — l'objectif est de diagnostiquer un échec CI
+  entièrement à partir de ce que le CI a déjà capturé.
 </Callout>
+
+## Quality gates
+
+Une **quality gate** est une règle qui bloque un merge ou un déploiement à moins que
+certaines conditions soient remplies — les tests réussissent, la couverture ne régresse
+pas sous un seuil, aucune nouvelle découverte d'analyse statique de sévérité Critique. Les
+gates transforment « nous devrions vraiment corriger ça un jour » en « ceci ne peut
+littéralement pas être livré tant que ce n'est pas corrigé », ce qui est le mécanisme réel
+par lequel n'importe laquelle des pratiques de ce cursus (test statique, quarantaine
+d'instabilité, couverture) a des dents.
+
+Bien concevoir les gates signifie être délibéré sur ce qui bloque et ce qui avertit
+seulement :
+
+- **Bloquant** — la suite qui représente votre confiance principale (unitaire +
+  intégration + E2E des chemins critiques) devrait bloquer les merges. Si elle est rouge,
+  rien ne fusionne.
+- **Non bloquant / informatif** — des vérifications plus larges ou plus lentes (un balayage
+  complet de régression visuelle, une suite longue adjacente à l'exploratoire) pourraient
+  rapporter des résultats sans bloquer, particulièrement pendant qu'une équipe construit
+  encore sa confiance en elles.
+- **Les tests en quarantaine ne bloquent jamais** — par définition (voir [Déterminisme et
+  instabilité](/automation-foundations/determinism-and-flakiness)), ce qui est exactement
+  pourquoi la quarantaine a besoin de visibilité ailleurs, sinon elle devient un trou
+  silencieux dans la gate.
+
+## Erreurs courantes
+
+- **Paralléliser une suite qui n'était pas isolée d'abord.** Cela ne crée pas de nouvelle
+  instabilité — cela expose une instabilité déjà latente, se produisant maintenant bien
+  plus souvent parce que des tests en compétition s'exécutent réellement de manière
+  concurrente au lieu d'accidentellement en séquence.
+- **Une quality gate si stricte (ou si bruyante à cause de tests instables) que les
+  développeurs la contournent habituellement.** Une gate que les gens contournent n'est pas
+  une gate — corrigez le bruit (généralement l'instabilité) plutôt que d'accepter le
+  contournement comme normal.
+- **Aucun artefact sauvegardé, donc chaque échec CI nécessite une reproduction locale.**
+  Cela transforme un échec CI de 30 secondes en un détour de débogage de 15 minutes, pour
+  chaque échec, pour toujours.
+
+## Points clés
+
+- La parallélisation est un multiplicateur de la qualité d'isolation déjà existante —
+  corrigez l'isolation d'abord, sinon paralléliser fait juste que l'instabilité se produit
+  plus souvent.
+- Le sharding fait passer à l'échelle la parallélisation à travers les machines pour les
+  grandes suites, mais nécessite des rapports fusionnés pour garder le signal
+  réussite/échec lisible.
+- Les quality gates sont ce qui donne à n'importe laquelle de ces pratiques une vraie
+  application — décidez délibérément ce qui bloque un merge par rapport à ce qui est
+  informatif, et gardez la gate suffisamment fiable pour que personne ne la contourne
+  habituellement.
