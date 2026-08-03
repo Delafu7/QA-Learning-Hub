@@ -1,13 +1,112 @@
 ---
 title: 'Cómo escribir buenos casos de prueba'
+sidebar_position: 4
+description: Qué hace bueno a un caso de prueba — atomicidad, independencia, y nombres que sobreviven al contacto con un backlog real.
 ---
 
 # Cómo escribir buenos casos de prueba
 
-Qué hace que un caso de prueba sea bueno: atómico, independiente, determinista y con un nombre que dice qué se rompió sin necesidad de abrirlo.
+<LevelBadge level="beginner" /> <TimeEstimate minutes={15} />
 
-<Callout type="warning" title="Traducción en curso">
-  Esta página todavía no está traducida por completo al español. El resumen de arriba sí lo está;
-  para el contenido completo, cambia el idioma a inglés con el selector de idioma en la barra de
-  navegación.
-</Callout>
+## Por qué importa en el trabajo real de QA
+
+Un caso de prueba mal escrito cuesta tiempo cada vez que se lee, no solo cuando se escribe.
+Los pasos ambiguos se ejecutan de forma inconsistente por personas distintas; los casos de
+prueba agrupados fallan como un bloque cuando en realidad solo se rompió una parte,
+ocultando información en vez de revelarla. Esto aplica sin importar si el "caso de prueba"
+es una línea en una hoja de cálculo, una herramienta manual de gestión de pruebas, o — como
+verás en toda la [ruta de Playwright](/playwright) — una función de prueba automatizada; las
+propiedades de abajo aplican a ambas.
+
+## Qué hace bueno a un caso de prueba
+
+**Atómico** — verifica una sola cosa. "Verificar que el login tiene éxito con credenciales
+válidas y que el dashboard carga y que se envía el correo de bienvenida" son tres casos de
+prueba disfrazados de uno. Cuando falla, no sabes cuál de los tres se rompió sin volver a
+investigar desde cero. Divídelo: una prueba por comportamiento.
+
+**Independiente** — no depende de que otro caso de prueba se haya ejecutado antes, ni del
+orden de ejecución. Un caso de prueba que dice "usando la cuenta creada en TC-014" es
+frágil: si TC-014 se salta, cambia, o se ejecuta fuera de orden, este falla por una razón
+que no tiene nada que ver con el comportamiento que se supone que debe verificar.
+
+**Determinista** — misma entrada, mismo entorno, mismo resultado, cada vez. Una prueba que a
+veces pasa y a veces falla sin ninguna razón relacionada con el código erosiona la confianza
+en toda la suite (esto es "flakiness", cubierto en profundidad en [Determinismo y
+flakiness](/automation-foundations/determinism-and-flakiness)).
+
+**Con un nombre claro** — el nombre por sí solo debería decirte qué se está verificando y,
+idealmente, el resultado esperado. Compara:
+
+<GoodBad>
+<GoodExample title="Nombres específicos, orientados al comportamiento">
+
+```text
+"El login es rechazado cuando la contraseña está vacía"
+"El login redirige a /dashboard con credenciales válidas"
+"El login bloquea la cuenta tras 3 intentos fallidos"
+```
+
+</GoodExample>
+<BadExample title="Nombres vagos, orientados a la implementación">
+
+```text
+"Prueba login 1"
+"Prueba login - caso límite"
+"TC_LOGIN_003"
+```
+
+</BadExample>
+</GoodBad>
+
+Los ejemplos buenos te dicen qué falló sin abrir el caso de prueba. Los ejemplos malos te
+obligan a abrir cada uno para averiguarlo, que es exactamente el costo que intentas evitar
+a escala — una suite con unas pocas docenas de pruebas puede tolerar nombres malos; una
+suite con unos pocos miles no puede.
+
+**Trazable** — se vincula al requisito o criterio de aceptación que verifica, de forma que
+los huecos de cobertura (un criterio de aceptación sin caso de prueba) y las pruebas
+huérfanas (un caso de prueba que verifica un requisito que ya no existe) sean fáciles de
+detectar.
+
+## Anatomía de un caso de prueba bien escrito
+
+```text
+ID: LOGIN-003
+Título: El login bloquea la cuenta tras 3 intentos fallidos
+Precondiciones: Existe una cuenta registrada y desbloqueada con una contraseña conocida
+Pasos:
+  1. Navegar a la página de login
+  2. Introducir el correo correcto y una contraseña incorrecta
+  3. Enviar el formulario
+  4. Repetir los pasos 2-3 dos veces más (3 intentos en total)
+Resultado esperado: En el 3er intento fallido, la cuenta se bloquea y un
+  mensaje indica que se desbloqueará en 15 minutos
+Traza a: AC-2 en TICKET-482
+```
+
+Cada paso es una acción concreta; el resultado esperado es lo bastante específico como para
+que dos personas distintas ejecutando esto estén de acuerdo en si pasó o no.
+
+## Errores comunes
+
+- **Escribir los pasos como objetivos en vez de acciones.** "Verificar que el usuario puede
+  iniciar sesión" es un objetivo, no un paso — no dice qué hacer realmente. "Introducir
+  credenciales válidas y hacer clic en Iniciar sesión" es un paso.
+- **Agrupar varias aserciones en una sola prueba "por eficiencia".** Esto intercambia una
+  pequeña cantidad de tiempo de escritura por una cantidad mucho mayor de tiempo de
+  depuración cada vez que falla, porque un solo fallo ya no te dice qué expectativa
+  específica se rompió.
+- **Copiar y pegar un caso de prueba y olvidar actualizar el nombre.** Una fuente muy común
+  de suites de pruebas donde el nombre y las aserciones reales se han distanciado — confía
+  en el contenido, no en la etiqueta, cuando esto pase, y corrige el nombre.
+
+## Puntos clave
+
+- Los buenos casos de prueba son atómicos, independientes, deterministas, con nombres
+  claros, y trazables hasta un requisito.
+- El nombre de un caso de prueba debería decirte qué se rompió sin abrirlo — esto importa
+  más a medida que crece la suite.
+- Estas propiedades aplican igual a los casos de prueba manuales y a las pruebas
+  automatizadas; verás los mismos principios de nuevo (la independencia especialmente) a lo
+  largo de la ruta de Playwright.

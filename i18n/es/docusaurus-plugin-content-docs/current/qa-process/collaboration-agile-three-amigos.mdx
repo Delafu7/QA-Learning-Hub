@@ -1,13 +1,103 @@
 ---
 title: 'Colaboración, ceremonias ágiles y los tres amigos'
+sidebar_position: 7
+description: Trabajar con desarrollo, producto y diseño; dónde encaja el testing en las ceremonias ágiles.
 ---
 
 # Colaboración, ceremonias ágiles y los tres amigos
 
-Cómo trabajar con desarrollo, producto y diseño, dónde encaja el testing en las ceremonias ágiles, y la práctica de los tres amigos para refinar requisitos antes de escribir código.
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={15} />
 
-<Callout type="warning" title="Traducción en curso">
-  Esta página todavía no está traducida por completo al español. El resumen de arriba sí lo está;
-  para el contenido completo, cambia el idioma a inglés con el selector de idioma en la barra de
-  navegación.
+## Por qué importa en el trabajo real de QA
+
+Todo lo de esta ruta — requisitos, planes de prueba, reportes de bugs, métricas — ocurre _a
+través de_ relaciones con desarrollo, producto y diseño. Un tester excelente en su oficio
+pero desconectado del flujo de trabajo real del equipo aún tendrá dificultades, porque la
+mayoría de las decisiones de calidad se toman en conversaciones, no en herramientas de
+gestión de pruebas.
+
+## Trabajar con desarrollo
+
+La dinámica más sana trata a testers y desarrolladores como responsables conjuntos de la
+calidad, no como una tubería donde los desarrolladores "lanzan código por encima del muro" y
+los testers atrapan los defectos. En concreto:
+
+- Trabaja en pareja en escenarios de prueba complicados en vez de probar en aislamiento
+  después de los hechos — un desarrollador que entiende los modos de fallo que preocupan a
+  un tester a menudo escribirá mejor código la primera vez.
+- Comparte reportes de bugs de la forma en que te gustaría recibir uno (ver [reporte de
+  bugs](/qa-process/bug-reporting)) — un buen reporte es en sí mismo una forma de respeto
+  por el tiempo del desarrollador.
+- Pregunta "cómo romperías esto" durante la revisión de código, no solo después de que un
+  build esté listo — esto es adivinación de errores informal, hecha antes de lo que
+  ocurriría en una pasada de testing formal.
+
+## Trabajar con producto y diseño
+
+Producto posee _qué_ construir y _por qué_; los testers están bien posicionados para sacar a
+la luz _qué podría salir mal_ con ese plan antes de que se construya, porque pensar en
+modos de fallo es fundamental para el trabajo. Esto funciona mejor cuando los testers están
+en la sala durante el refinamiento, no solo cuando reciben un ticket terminado — ver
+[requisitos y criterios de aceptación](/qa-process/requirements-acceptance-criteria) para lo
+que esa conversación debería cubrir. Los diseñadores se benefician del mismo aporte sobre
+casos límite en la propia UI: ¿cómo se ve esta pantalla con una lista vacía, un nombre muy
+largo, o un estado de carga que tarda ocho segundos?
+
+## QA en las ceremonias ágiles
+
+| Ceremonia                           | Qué aportan los testers                                                                                                                            |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Refinamiento / grooming del backlog | Cuestionar requisitos, detectar criterios de aceptación faltantes, evaluación temprana de riesgo                                                   |
+| Planificación del sprint            | Estimación realista del esfuerzo de testing, señalar trabajo que necesita un entorno de pruebas o configuración de datos                           |
+| Daily standup                       | Sacar a la luz bloqueos temprano (un entorno de staging roto bloquea el testing para todos)                                                        |
+| Sprint review / demo                | Verificar que lo demostrado realmente cumple los criterios de aceptación, no solo que "parece que funciona"                                        |
+| Retrospectiva                       | Plantear problemas de proceso (defectos escapados recurrentes, CI inestable, requisitos poco claros) como problemas de equipo, no culpa individual |
+
+<Callout type="qa-insight">
+  Si la única participación de un tester en las ceremonias es recibir un ticket "listo para QA"
+  después de que el desarrollo está completo, la mayor parte del valor de shift-left descrito en
+  toda esta ruta no está disponible para él por construcción — no queda ningún punto más temprano
+  para intervenir.
 </Callout>
+
+## Los tres amigos
+
+Una práctica, no una reunión fija: antes de (o al principio de) desarrollar un trabajo, un
+desarrollador, un tester, y un product owner se reúnen — las tres perspectivas — para mirar
+el requisito desde sus distintos ángulos antes de que se escriba código.
+
+- **Producto** pregunta: ¿es esto lo correcto para construir?, ¿resuelve el problema real?
+- **Desarrollo** pregunta: ¿es esto técnicamente factible tal como se describe?, ¿qué es
+  ambiguo desde el punto de vista de la implementación?
+- **Testing** pregunta: ¿cuáles son los casos límite, las rutas infelices, las formas en que
+  esto podría fallar?
+
+El resultado suele ser un conjunto de criterios de aceptación refinado y más concreto — a
+menudo escrito de forma colaborativa en la misma sesión. Esto es deliberadamente ligero:
+para un ticket pequeño y bien entendido puede ser una conversación de 10 minutos, no una
+reunión programada con invitación de calendario.
+
+## Errores comunes
+
+- **Hacer sesiones de tres amigos como una formalidad después de que el ticket ya está
+  "listo".** El valor viene de detectar huecos _antes_ de que el ticket se considere listo,
+  no de darle el visto bueno después.
+- **Los testers permanecen callados en las ceremonias porque "esa no es mi parte".** El
+  refinamiento y la planificación son exactamente donde la perspectiva de un tester (qué
+  podría salir mal) tiene más influencia — el silencio ahí es una oportunidad perdida, no
+  neutralidad.
+- **Tratar el feedback de la retro sobre problemas de calidad como un fallo personal en vez
+  de un hueco de proceso.** "Tuvimos 6 defectos escapados este sprint" es una señal a nivel
+  de equipo para investigar un proceso (ver [métricas](/qa-process/metrics)), no una pista
+  para encontrar a quién culpar.
+
+## Puntos clave
+
+- La calidad es responsabilidad de todo el equipo; los testers añaden más valor cuando
+  participan temprano (refinamiento, tres amigos), no solo al final (una entrega "listo
+  para QA").
+- La práctica de los tres amigos combina las perspectivas de producto, desarrollo y testing
+  antes de que se escriba código — es una conversación ligera, no necesariamente una
+  reunión formal.
+- Los testers tienen un rol en cada ceremonia ágil, no solo en la ejecución del sprint —
+  presentarse al refinamiento y a la retro es parte del trabajo, no crédito extra opcional.

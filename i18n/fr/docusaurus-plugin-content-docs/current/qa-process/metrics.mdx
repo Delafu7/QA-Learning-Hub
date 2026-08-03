@@ -1,12 +1,120 @@
 ---
 title: 'Métriques qui aident et métriques qui trompent'
+sidebar_position: 6
+description: Couverture, taux de réussite, défauts échappés, taux de flakiness et MTTR — ce que chacune mesure réellement.
 ---
 
 # Métriques qui aident et métriques qui trompent
 
-Couverture, taux de réussite, défauts échappés, taux de flakiness et MTTR : ce que chacune mesure vraiment, et pourquoi les métriques d'activité sont plus faciles à manipuler que celles de résultat.
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={20} />
 
-<Callout type="warning" title="Traduction en cours">
-  Cette page n'est pas encore entièrement traduite en français. Le résumé ci-dessus l'est ; pour le
-  contenu complet, passez à l'anglais avec le sélecteur de langue dans la barre de navigation.
+## Pourquoi c'est important dans le travail QA réel
+
+Les métriques sont présentées à la direction et utilisées pour prendre de vraies
+décisions — sur les effectifs, sur si une release sort, sur si « la qualité s'améliore ».
+Une métrique facile à truquer ou qui mesure la mauvaise chose ne se contente pas de ne pas
+aider — elle induit activement en erreur les décisions. Savoir ce que chaque métrique
+courante mesure réellement, et ce qu'elle ne mesure pas, c'est comment vous évitez de
+rapporter un chiffre qui a l'air bon et qui ne signifie rien.
+
+## Couverture
+
+**Ce qu'elle mesure :** le pourcentage de code (lignes, branches) exécuté par votre suite
+de tests.
+
+**Ce qu'elle ne mesure pas :** si les assertions dans ces tests valent quelque chose. Un
+test qui exécute une fonction mais n'affirme rien de significatif (ou affirme quelque chose
+de trivialement vrai) gonfle la couverture sans ajouter aucune vérification réelle.
+
+<Callout type="pitfall">
+  Une couverture de 100% est atteignable par une suite qui n'échoue jamais et ne vérifie jamais
+  réellement rien. La couverture vous dit quel code a *tourné*, pas ce qui a été *vérifié*.
+  Utilisez-la pour trouver du code non testé (un plancher), jamais comme preuve de qualité (un
+  plafond).
 </Callout>
+
+## Taux de réussite
+
+**Ce qu'il mesure :** le pourcentage de tests qui ont réussi lors d'une exécution donnée.
+
+**Ce qu'il ne mesure pas :** si la suite teste les bonnes choses, ou si les tests en échec
+sont mis en quarantaine/sautés pour garder le chiffre élevé. Un taux de réussite de 99% sur
+une suite où le 1% de tests en échec couvre votre flux le plus critique est une bien pire
+nouvelle qu'un taux de réussite de 95% où tous les échecs sont dans des zones à faible
+risque — le chiffre agrégé seul ne peut pas vous dire dans quelle situation vous êtes.
+
+## Défauts échappés
+
+**Ce qu'ils mesurent :** les bugs trouvés en production que le test aurait dû détecter
+avant la release — généralement suivi comme un décompte ou un taux par release.
+
+**Ce qu'ils vous disent :** c'est l'une des métriques les plus honnêtes, car elle mesure un
+résultat (un bug a-t-il atteint un vrai utilisateur) plutôt qu'une activité (avons-nous
+exécuté des tests). Un taux croissant de défauts échappés est un signal fort et difficile à
+truquer qu'il y a une vraie lacune dans le processus de test.
+
+**Mise en garde :** nécessite une définition cohérente de « aurait dû détecter » — sinon
+les équipes sont en désaccord après coup sur si un bug de production donné compte, ce qui
+mine la confiance dans la tendance.
+
+## Taux de flakiness
+
+**Ce qu'il mesure :** le pourcentage d'exécutions de tests qui échouent pour des raisons
+sans rapport avec un vrai défaut (voir [Déterminisme et
+instabilité](/automation-foundations/determinism-and-flakiness)) — généralement suivi par
+test ou par suite sur une fenêtre glissante.
+
+**Pourquoi c'est important :** une suite avec un taux de flakiness élevé est ignorée — les
+échecs cessent d'être étudiés parce que « c'est probablement juste instable », ce qui est
+exactement le moment où une vraie régression passe inaperçue. Le taux de flakiness est un
+indicateur avancé de la fiabilité de la suite, et la fiabilité est ce qui détermine si une
+exécution CI rouge bloque réellement un merge.
+
+## MTTR (temps moyen de résolution)
+
+**Ce qu'il mesure :** le temps moyen entre le signalement d'un défaut et sa résolution.
+
+**Ce qu'il ne mesure pas :** l'urgence pondérée par la gravité. Faire la moyenne d'un
+correctif de faute de frappe de 5 minutes et d'un correctif architectural de 3 semaines
+produit un chiffre qui ne représente bien ni l'un ni l'autre. Le MTTR est plus utile
+segmenté par gravité (MTTR pour les bugs Critiques vs. MTTR pour les bugs de gravité Basse)
+qu'en une seule moyenne mélangée.
+
+## Assembler le tout
+
+| Métrique          | Bonne pour                         | Mauvaise pour                                        | Difficile à truquer ?                                       |
+| ----------------- | ---------------------------------- | ---------------------------------------------------- | ----------------------------------------------------------- |
+| Couverture        | Trouver du code non testé          | Prouver la qualité                                   | Non — trivialement gonflable                                |
+| Taux de réussite  | Un signal rapide de santé du build | Juger la valeur de la suite seule                    | Non — mettre en quarantaine les échecs le gonfle            |
+| Défauts échappés  | Mesurer les vraies lacunes de test | Feedback rapide (elle est intrinsèquement en retard) | Un peu — nécessite une définition partagée                  |
+| Taux de flakiness | Fiabilité de la suite              | —                                                    | Plus difficile à truquer ; nécessite un suivi dans le temps |
+| MTTR (segmenté)   | Vitesse de réponse par gravité     | Mélangé sans segmentation                            | Un peu — dépriorisier les bugs « difficiles » le fausse     |
+
+<Callout type="best-practice">
+  Aucune métrique ne raconte toute l'histoire. Un tableau de bord qualité sain associe une métrique
+  d'*activité* (couverture, taux de réussite) avec au moins une métrique de *résultat* (défauts
+  échappés, taux de flakiness) — les métriques d'activité sont faciles à truquer isolément ; les
+  métriques de résultat sont bien plus difficiles à truquer sans réellement améliorer quelque chose.
+</Callout>
+
+## Erreurs courantes
+
+- **Définir un objectif de couverture comme un but en soi** (par ex. « 80% de couverture ou
+  la PR est bloquée »). Cela produit de manière fiable des tests écrits pour atteindre le
+  chiffre, pas des tests qui vérifient un comportement significatif.
+- **Rapporter le taux de réussite sans contexte sur ce qui est exclu.** Un taux de réussite
+  calculé après avoir silencieusement sauté les tests en échec n'est pas le chiffre que
+  quiconque lisant le tableau de bord pense regarder.
+- **Utiliser le MTTR (non segmenté) pour comparer des équipes ou des individus.** Il est
+  fortement biaisé par le mélange de complexité de bugs que chacun a eu, ce qui n'a
+  généralement rien à voir avec la vitesse réelle de travail de qui que ce soit.
+
+## Points clés
+
+- La couverture et le taux de réussite sont des métriques d'activité — faciles à mesurer,
+  faciles à truquer, et ne mesurent pas directement la qualité.
+- Les défauts échappés et le taux de flakiness sont des métriques de résultat — plus
+  difficiles à truquer et plus honnêtes, mais plus lentes à bouger et nécessitent une
+  définition cohérente pour être fiables.
+- Associez au moins une métrique d'activité à une métrique de résultat ; aucune seule ne
+  raconte toute l'histoire.

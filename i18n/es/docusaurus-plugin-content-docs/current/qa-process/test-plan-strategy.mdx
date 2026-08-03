@@ -1,13 +1,153 @@
 ---
 title: 'Planes de prueba y estrategia de prueba'
+sidebar_position: 3
+description: La diferencia entre una estrategia de pruebas y un plan de pruebas, y una plantilla reutilizable para cada uno.
 ---
 
 # Planes de prueba y estrategia de prueba
 
-La diferencia entre estrategia (el enfoque general, escrito una vez) y plan (aplicado a una funcionalidad específica), con una plantilla reutilizable para este último.
+<LevelBadge level="beginner" /> <TimeEstimate minutes={25} />
 
-<Callout type="warning" title="Traducción en curso">
-  Esta página todavía no está traducida por completo al español. El resumen de arriba sí lo está;
-  para el contenido completo, cambia el idioma a inglés con el selector de idioma en la barra de
-  navegación.
+## Por qué importa en el trabajo real de QA
+
+Sin un plan escrito, el alcance del testing vive en la cabeza de una sola persona, lo que
+significa que no se puede revisar, cuestionar, ni traspasar. Un plan de pruebas es lo que
+convierte "voy a probar esto" en algo que un líder de equipo, un desarrollador, o un nuevo
+miembro del equipo puede leer y entender exactamente qué se comprobará y qué no, y por qué.
+
+## Estrategia frente a plan
+
+Estos términos se usan indistintamente, pero responden preguntas distintas en alcances
+distintos:
+
+- **Estrategia de pruebas** — a nivel de organización o producto. ¿Cómo abordamos el
+  testing en general? ¿En qué niveles y tipos invertimos? ¿Cuál es nuestro tooling? ¿Cuál es
+  nuestra tolerancia al riesgo? Se escribe una vez, se revisa ocasionalmente, aplica a
+  muchas funcionalidades y releases.
+- **Plan de pruebas** — a nivel de funcionalidad o release. Dada la estrategia, ¿qué se
+  probará específicamente para _este_ trabajo, por quién, con qué entorno y datos, y cuál es
+  el criterio de salida? Se escribe por funcionalidad o release.
+
+Piensa en la estrategia como la constitución y en el plan como una ley específica escrita
+bajo ella — el plan debería ser consistente con la estrategia, no reinventarla cada vez.
+
+## Plantilla de plan de pruebas
+
+Usa esto como punto de partida; recorta secciones que no apliquen a una funcionalidad
+pequeña en vez de dejarlas como relleno.
+
+```markdown
+# Plan de Pruebas: [Nombre de la Funcionalidad/Release]
+
+## Alcance
+
+Qué se está probando. Qué está explícitamente fuera de alcance, y por qué.
+
+## Objetivos
+
+En qué está intentando establecer confianza este esfuerzo de testing — vincúlalo a los
+criterios de aceptación y a las áreas de riesgo conocidas.
+
+## Enfoque de pruebas
+
+Qué niveles y tipos aplican (unitario/integración/E2E; funcional/regresión/exploratorio/
+no funcional). Qué técnicas de diseño de pruebas se usarán para qué áreas.
+
+## Entorno y datos de prueba
+
+Dónde se probará esto (staging, una porción de producción con feature flag, un entorno
+local) y qué datos/cuentas de prueba se necesitan. Anota cualquier dato que necesite
+sembrado o limpieza.
+
+## Criterios de entrada
+
+Qué debe ser cierto antes de que empiece el testing (p. ej. código desplegado en staging,
+DoR cumplida).
+
+## Criterios de salida
+
+Qué debe ser cierto para considerar el testing completo (p. ej. todos los criterios de
+aceptación verificados, ningún defecto abierto de severidad Crítica/Alta, X% de los casos
+de prueba planificados ejecutados).
+
+## Riesgos y suposiciones
+
+Áreas de riesgo conocidas (ver testing basado en riesgo) y qué estás suponiendo que es
+cierto que, si fuera falso, cambiaría el plan.
+
+## Roles y responsabilidades
+
+Quién hace qué — especialmente relevante si hay más de una persona involucrada.
+
+## Cronograma
+
+Cronograma aproximado, especialmente si el testing necesita completarse para una fecha
+específica.
+```
+
+## Ejemplo resuelto: una funcionalidad pequeña
+
+Para una funcionalidad pequeña (un nuevo botón de "exportar a CSV"), la mayor parte de la
+plantilla anterior se comprime a unas pocas líneas:
+
+```markdown
+# Plan de Pruebas: Exportación a CSV
+
+## Alcance
+
+Exportar la vista de tabla filtrada actual a CSV. Excluye: exportación a PDF/XLSX (tickets
+separados), exportación del dataset completo sin filtrar (no en este release).
+
+## Objetivos
+
+Verificar que los datos exportados coinciden con lo mostrado en pantalla, incluyendo
+filtros activos; verificar el comportamiento correcto en los límites de tamaño de datos.
+
+## Enfoque de pruebas
+
+Testing funcional contra los criterios de aceptación (particionamiento de equivalencia
+sobre el número de filas: 0, 1, muchas, > límite de paginación). Pasada exploratoria
+manual sobre caracteres especiales en los campos exportados (comas, comillas, unicode) ya
+que el escape de CSV es una clase de bug conocida.
+
+## Entorno y datos de prueba
+
+Staging, usando el dataset de demostración sembrado más un registro creado manualmente con
+valores de coma/comilla/unicode en sus campos.
+
+## Criterios de salida
+
+Todos los criterios de aceptación verificados; el CSV exportado se abre correctamente en
+Excel, Google Sheets, y un editor de texto plano; ningún defecto abierto de severidad
+Crítica/Alta.
+```
+
+Nota cuánto más pequeño es esto que la plantilla completa — eso es correcto. Un plan de
+pruebas debería ser proporcional al riesgo y la complejidad del trabajo, no un documento de
+tamaño fijo sin importar el alcance.
+
+<Callout type="best-practice">
+  Si te encuentras rellenando una sección con "N/A" para cada funcionalidad, esa sección
+  probablemente pertenece a tu *estrategia* de pruebas (escrita una vez) en vez de repetirse en cada
+  *plan* de pruebas.
 </Callout>
+
+## Errores comunes
+
+- **Escribir un plan de pruebas que nadie lee.** Un plan que existe solo para archivarse no
+  cumple su propósito — compártelo donde las personas que lo necesitan (desarrolladores,
+  producto, otros testers) realmente lo vean antes de que empiece el testing.
+- **Confundir "detallado" con "útil".** Un plan de pruebas de diez páginas para una
+  funcionalidad de un día añade sobrecarga sin añadir confianza. Ajusta el tamaño del plan
+  al riesgo.
+- **Sin criterios de salida.** Sin un "hecho" definido, el testing se alarga indefinidamente
+  o se detiene arbitrariamente — ninguna de las dos es una decisión deliberada.
+
+## Puntos clave
+
+- La estrategia es el enfoque duradero a nivel de producto; un plan la aplica a un trabajo
+  específico — no reinventes la estrategia en cada plan.
+- Ajusta la profundidad del plan al riesgo del trabajo; una plantilla es una checklist de lo
+  que _considerar_, no un formulario cuyas secciones deban rellenarse todas.
+- Los criterios de entrada y salida convierten "cuándo hemos terminado de probar" de un
+  sentimiento vago en una decisión explícita y acordada.

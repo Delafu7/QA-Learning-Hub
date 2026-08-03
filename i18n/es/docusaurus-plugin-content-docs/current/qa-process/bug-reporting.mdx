@@ -1,13 +1,163 @@
 ---
 title: 'Reporte de bugs'
+sidebar_position: 5
+description: Anatomía de un reporte de bug excelente, severidad frente a prioridad, pasos de reproducción, evidencia, y el ciclo de vida del defecto.
 ---
 
 # Reporte de bugs
 
-La anatomía de un reporte de bug excelente, la diferencia entre severidad y prioridad, y el ciclo de vida de un defecto, con un ejemplo de reporte bueno frente a uno malo.
+<LevelBadge level="beginner" /> <TimeEstimate minutes={20} />
 
-<Callout type="warning" title="Traducción en curso">
-  Esta página todavía no está traducida por completo al español. El resumen de arriba sí lo está;
-  para el contenido completo, cambia el idioma a inglés con el selector de idioma en la barra de
-  navegación.
+## Por qué importa en el trabajo real de QA
+
+Un bug que encuentras pero no puedes comunicar con claridad es como si no existiera — no se
+corregirá, o se corregirá lentamente porque un desarrollador tiene que dedicar tiempo a
+reproducir lo que tú ya sabías. Reportar bugs es una habilidad de comunicación tanto como de
+testing, y es una de las formas más rápidas de construir (o perder) credibilidad con un
+equipo de desarrollo. El [Hito M02](/milestones/m02-excellent-bug-report) te hace reescribir
+desde cero un reporte de bug genuinamente malo.
+
+## Anatomía de un reporte de bug excelente
+
+- **Título** — lo bastante específico para entenderse sin abrir el ticket: qué está roto,
+  dónde, bajo qué condición.
+- **Entorno** — navegador/SO/versión de la app, entorno (staging/producción), cuenta/rol
+  usado. Muchos bugs son específicos del entorno; omitir esto es una razón común por la que
+  un desarrollador no puede reproducir un bug real.
+- **Precondiciones** — en qué estado necesita estar el sistema antes de empezar (iniciar
+  sesión con un rol específico, un carrito con artículos, un feature flag específico
+  activado).
+- **Pasos para reproducir** — numerados, específicos, mínimos. Elimina cada paso que no sea
+  necesario para disparar el bug.
+- **Resultado esperado** — qué debería haber pasado.
+- **Resultado real** — qué pasó realmente, descrito con precisión (no "está roto" — qué,
+  exactamente, es diferente de lo esperado).
+- **Evidencia** — captura de pantalla, grabación de pantalla, log de consola, petición/
+  respuesta de red, o un archivo de trace de Playwright. La evidencia convierte "confía en
+  mí" en "compruébalo tú mismo".
+- **Severidad y prioridad** — ver abajo.
+- **Alcance** — ¿es reproducible siempre, o intermitente? ¿Afecta a todos los usuarios o a
+  un subconjunto?
+
+## Ejemplo bueno frente a malo
+
+<GoodBad>
+<GoodExample title="Reproducible, respaldado por evidencia, accionable">
+
+```text
+Título: El checkout falla con "Pago rechazado" para tarjetas válidas
+  cuando la dirección de facturación contiene un apóstrofe (p. ej. "O'Brien")
+
+Entorno: Staging, Chrome 128, con sesión iniciada como test-user-42
+
+Precondiciones: El carrito contiene 1 artículo, tarjeta de prueba válida
+  4242 4242 4242 4242
+
+Pasos para reproducir:
+  1. Ir a checkout
+  2. Introducir dirección de facturación con apellido "O'Brien"
+  3. Enviar el pago
+Esperado: El pago se realiza con éxito, se muestra la confirmación del pedido
+Real: Se muestra el error "Pago rechazado"; la consola muestra un 500 desde
+  POST /api/checkout (ver log de red adjunto)
+
+Evidencia: [captura de pantalla], [log de red], [trace de Playwright]
+
+Severidad: Alta (bloquea la compra para toda una clase de nombres
+  legítimos) / Prioridad: Alta
+
+Alcance: Reproducible en 5/5 intentos. Solo afecta a direcciones que
+  contienen un apóstrofe u otro carácter especial de SQL — se probó con
+  coma y comilla, ambos fallan de la misma forma, lo que sugiere que
+  una entrada sin escapar llega a la capa de base de datos.
+```
+
+</GoodExample>
+<BadExample title="Vago, no reproducible, no accionable">
+
+```text
+Título: El checkout está roto
+
+A veces cuando intento comprar algo dice que el pago fue rechazado
+aunque la tarjeta está bien. Pasó un par de veces. Por favor
+arréglenlo, ¡¡es urgente!!
+```
+
+</BadExample>
+</GoodBad>
+
+El ejemplo malo obliga al desarrollador a hacer todo el trabajo de investigación que el
+tester ya hizo (o no hizo) — encontrar un entorno, adivinar los pasos de reproducción,
+averiguar si es consistente. El ejemplo bueno entrega una pista que un desarrollador puede
+usar en minutos.
+
+## Severidad frente a prioridad
+
+Estos son dos ejes independientes, habitualmente confundidos:
+
+- **Severidad** — ¿qué tan malo es el impacto, objetivamente? ¿Bloquea la app, pierde
+  datos, bloquea un flujo principal, o es cosmético? La severidad es una propiedad del bug
+  en sí y no debería cambiar según la planificación.
+- **Prioridad** — ¿qué tan pronto debería corregirse esto, dado todo lo demás que tiene el
+  equipo entre manos? La prioridad es una decisión de negocio/planificación y puede verse
+  influida por la severidad, pero no es lo mismo.
+
+Un bug de **severidad baja, prioridad alta** es real: un error tipográfico en un aviso legal
+puede ser cosmético en severidad pero necesita corregirse antes de una fecha límite de
+cumplimiento normativo. Un bug de **severidad alta, prioridad más baja** también es real: un
+fallo en una herramienta de administración poco usada puede ser grave cuando ocurre pero
+afecta a tan pocas personas que se programa detrás de trabajo con más impacto general.
+
+<Callout type="pitfall">
+  Los testers normalmente establecen la severidad (es una observación sobre el bug); la prioridad
+  normalmente es una decisión del líder de producto/ingeniería (es una decisión de planificación
+  informada por más contexto que el bug en sí — otro trabajo en curso, quién se ve afectado,
+  obligaciones contractuales). Si en tu equipo los testers establecen ambas sin aporte de
+  producto/ingeniería sobre la prioridad, vale la pena plantearlo.
 </Callout>
+
+## El ciclo de vida del defecto
+
+```mermaid
+stateDiagram-v2
+    [*] --> Nuevo
+    Nuevo --> Triado: revisado, severidad/prioridad establecidas
+    Triado --> Rechazado: no es un bug / no se corregirá
+    Triado --> EnProgreso: asignado, empieza el trabajo
+    EnProgreso --> EnRevision: corrección enviada
+    EnRevision --> EnProgreso: se piden cambios
+    EnRevision --> Resuelto: corrección fusionada
+    Resuelto --> Verificado: QA confirma la corrección en el entorno objetivo
+    Verificado --> Cerrado
+    Verificado --> Reabierto: la corrección no funcionó realmente
+    Reabierto --> EnProgreso
+    Rechazado --> [*]
+    Cerrado --> [*]
+```
+
+Los dos estados que la mayoría de los rastreadores de bugs confunden en la práctica:
+**Resuelto** (el desarrollador cree que está corregido) y **Verificado** (QA lo ha
+confirmado, en el entorno donde importa) son estados distintos, y saltar directamente de
+Resuelto a Cerrado significa que nadie fuera del desarrollador original confirmó realmente
+que la corrección funcionó.
+
+## Errores comunes
+
+- **Registrar un bug sin intentar reproducirlo una segunda vez.** Un bug intermitente
+  reportado como si fuera determinista desperdicia el tiempo de un desarrollador cuando no
+  puede reproducirlo en el primer (y único) intento descrito.
+- **Establecer la severidad según cuánto te molesta, no el impacto real.** La inflación de
+  severidad ("todo es Crítico") hace que la etiqueta pierda sentido y erosiona la confianza
+  en reportes futuros.
+- **Cerrar en vez de verificar.** Confiar en "debería estar corregido ahora" sin comprobarlo
+  crea un goteo constante de bugs que regresan silenciosamente.
+
+## Puntos clave
+
+- Un gran reporte de bug incluye entorno, pasos exactos de reproducción, resultado esperado
+  frente a real, y evidencia — suficiente para que alguien que no estuvo allí pueda actuar
+  de inmediato.
+- Severidad (impacto) y prioridad (planificación) son ejes distintos establecidos por
+  personas distintas por razones distintas.
+- "Resuelto" y "Verificado" son estados distintos — cerrar un bug sin verificación deja que
+  los bugs resurjan silenciosamente.

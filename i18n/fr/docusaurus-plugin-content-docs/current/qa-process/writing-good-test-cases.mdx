@@ -1,12 +1,114 @@
 ---
 title: 'Rédiger de bons cas de test'
+sidebar_position: 4
+description: Ce qui rend un cas de test bon — atomicité, indépendance, et un nommage qui survit au contact avec un vrai backlog.
 ---
 
 # Rédiger de bons cas de test
 
-Ce qui rend un cas de test bon : atomique, indépendant, déterministe, et nommé de manière à indiquer ce qui a échoué sans avoir besoin de l'ouvrir.
+<LevelBadge level="beginner" /> <TimeEstimate minutes={15} />
 
-<Callout type="warning" title="Traduction en cours">
-  Cette page n'est pas encore entièrement traduite en français. Le résumé ci-dessus l'est ; pour le
-  contenu complet, passez à l'anglais avec le sélecteur de langue dans la barre de navigation.
-</Callout>
+## Pourquoi c'est important dans le travail QA réel
+
+Un cas de test mal écrit coûte du temps à chaque lecture, pas seulement à l'écriture. Des
+étapes ambiguës sont exécutées de manière incohérente par différentes personnes ; des cas de
+test regroupés échouent en bloc quand une seule partie a réellement cassé, cachant
+l'information au lieu de la révéler. Cela s'applique que le « cas de test » soit une ligne
+dans un tableur, un outil de gestion de tests manuel, ou — comme vous le verrez tout au
+long du [parcours Playwright](/playwright) — une fonction de test automatisée ; les
+propriétés ci-dessous s'appliquent aux deux.
+
+## Ce qui rend un cas de test bon
+
+**Atomique** — vérifie une seule chose. « Vérifier que la connexion réussit avec des
+identifiants valides et que le tableau de bord se charge et que l'e-mail de bienvenue est
+envoyé » sont trois cas de test déguisés en un seul. Quand ça échoue, vous ne savez pas
+lequel des trois a cassé sans réenquêter depuis le début. Séparez-le : un test par
+comportement.
+
+**Indépendant** — ne dépend pas d'un autre cas de test qui aurait dû s'exécuter avant, ni de
+l'ordre d'exécution. Un cas de test qui dit « en utilisant le compte créé dans TC-014 » est
+fragile : si TC-014 est sauté, modifié, ou exécuté dans un ordre différent, celui-ci échoue
+pour une raison qui n'a rien à voir avec le comportement qu'il est censé vérifier.
+
+**Déterministe** — même entrée, même environnement, même résultat, à chaque fois. Un test
+qui réussit parfois et échoue parfois sans raison liée au code érode la confiance dans
+toute la suite (c'est l'« instabilité », couverte en profondeur dans [Déterminisme et
+instabilité](/automation-foundations/determinism-and-flakiness)).
+
+**Nommé clairement** — le nom seul devrait vous dire ce qui est vérifié et, idéalement, le
+résultat attendu. Comparez :
+
+<GoodBad>
+<GoodExample title="Nommage spécifique, orienté comportement">
+
+```text
+"La connexion est rejetée quand le mot de passe est vide"
+"La connexion redirige vers /dashboard avec des identifiants valides"
+"La connexion verrouille le compte après 3 tentatives échouées"
+```
+
+</GoodExample>
+<BadExample title="Nommage vague, orienté implémentation">
+
+```text
+"Test connexion 1"
+"Test connexion - cas limite"
+"TC_LOGIN_003"
+```
+
+</BadExample>
+</GoodBad>
+
+Les bons exemples vous disent ce qui a échoué sans ouvrir le cas de test. Les mauvais
+exemples vous forcent à ouvrir chacun d'eux pour le découvrir, ce qui est exactement le coût
+que vous essayez d'éviter à grande échelle — une suite avec quelques dizaines de tests peut
+tolérer de mauvais noms ; une suite avec quelques milliers ne le peut pas.
+
+**Traçable** — se relie à l'exigence ou au critère d'acceptation qu'il vérifie, de sorte
+que les lacunes de couverture (un critère d'acceptation sans cas de test) et les tests
+orphelins (un cas de test vérifiant une exigence qui n'existe plus) soient tous deux
+faciles à repérer.
+
+## Anatomie d'un cas de test bien écrit
+
+```text
+ID : LOGIN-003
+Titre : La connexion verrouille le compte après 3 tentatives échouées
+Préconditions : Un compte enregistré et déverrouillé existe avec un mot de passe connu
+Étapes :
+  1. Naviguer vers la page de connexion
+  2. Entrer l'e-mail correct et un mot de passe incorrect
+  3. Soumettre le formulaire
+  4. Répéter les étapes 2-3 deux fois de plus (3 tentatives au total)
+Résultat attendu : À la 3e tentative échouée, le compte est verrouillé et un
+  message indique qu'il se déverrouillera dans 15 minutes
+Trace vers : AC-2 sur TICKET-482
+```
+
+Chaque étape est une action concrète ; le résultat attendu est assez spécifique pour que
+deux personnes différentes exécutant ceci soient d'accord sur si ça a réussi ou non.
+
+## Erreurs courantes
+
+- **Écrire les étapes comme des objectifs plutôt que des actions.** « Vérifier que
+  l'utilisateur peut se connecter » est un objectif, pas une étape — cela ne dit pas quoi
+  faire concrètement. « Entrer des identifiants valides et cliquer sur Se connecter » est
+  une étape.
+- **Regrouper plusieurs assertions dans un seul test « pour l'efficacité ».** Cela échange
+  une petite quantité de temps d'écriture contre une quantité bien plus grande de temps de
+  débogage à chaque échec, parce qu'un échec unique ne vous dit plus quelle attente
+  spécifique a été rompue.
+- **Copier-coller un cas de test et oublier de mettre à jour le nom.** Une source très
+  courante de suites de tests où le nom et les assertions réelles ont divergé — faites
+  confiance au contenu, pas à l'étiquette, quand cela arrive, et corrigez le nom.
+
+## Points clés
+
+- Les bons cas de test sont atomiques, indépendants, déterministes, nommés clairement, et
+  traçables jusqu'à une exigence.
+- Le nom d'un cas de test devrait vous dire ce qui a cassé sans l'ouvrir — cela compte de
+  plus en plus à mesure que la suite grandit.
+- Ces propriétés s'appliquent également aux cas de test manuels et aux tests automatisés ;
+  vous reverrez les mêmes principes (l'indépendance en particulier) tout au long du
+  parcours Playwright.

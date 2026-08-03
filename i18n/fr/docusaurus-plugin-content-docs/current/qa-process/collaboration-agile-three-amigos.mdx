@@ -1,12 +1,106 @@
 ---
 title: 'Collaboration, cérémonies agiles et les trois amigos'
+sidebar_position: 7
+description: Travailler avec les développeurs, le produit et le design ; où le test s'inscrit dans les cérémonies agiles.
 ---
 
 # Collaboration, cérémonies agiles et les trois amigos
 
-Comment travailler avec le développement, le produit et le design, où le test s'inscrit dans les cérémonies agiles, et la pratique des trois amigos pour affiner les exigences avant d'écrire du code.
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={15} />
 
-<Callout type="warning" title="Traduction en cours">
-  Cette page n'est pas encore entièrement traduite en français. Le résumé ci-dessus l'est ; pour le
-  contenu complet, passez à l'anglais avec le sélecteur de langue dans la barre de navigation.
+## Pourquoi c'est important dans le travail QA réel
+
+Tout ce qui se trouve dans ce parcours — exigences, plans de test, rapports de bugs,
+métriques — se produit _à travers_ des relations avec les développeurs, le produit et le
+design. Un testeur excellent dans son métier mais déconnecté du flux de travail réel de
+l'équipe rencontrera quand même des difficultés, car la plupart des décisions qualité se
+prennent dans des conversations, pas dans des outils de gestion de tests.
+
+## Travailler avec les développeurs
+
+La dynamique la plus saine traite les testeurs et les développeurs comme conjointement
+responsables de la qualité, pas comme un pipeline où les développeurs « lancent le code
+par-dessus le mur » et les testeurs attrapent les défauts. Concrètement :
+
+- Faites du pair testing sur des scénarios de test délicats au lieu de tester isolément
+  après coup — un développeur qui comprend les modes de défaillance qui inquiètent un
+  testeur écrira souvent un meilleur code du premier coup.
+- Partagez les rapports de bugs de la façon dont vous aimeriez en recevoir un (voir
+  [rapport de bugs](/qa-process/bug-reporting)) — un bon rapport est en soi une forme de
+  respect pour le temps du développeur.
+- Demandez « comment casserais-tu ça » pendant la revue de code, pas seulement après qu'un
+  build soit livré — c'est de la devination d'erreurs informelle, faite plus tôt qu'un
+  passage de test formel ne le ferait.
+
+## Travailler avec le produit et le design
+
+Le produit possède _quoi_ construire et _pourquoi_ ; les testeurs sont bien placés pour
+faire émerger _ce qui pourrait mal tourner_ avec ce plan avant qu'il ne soit construit,
+parce que penser aux modes de défaillance est au cœur du métier. Cela fonctionne mieux
+quand les testeurs sont dans la salle pendant le refinement, pas seulement quand on leur
+remet un ticket terminé — voir [exigences et critères
+d'acceptation](/qa-process/requirements-acceptance-criteria) pour ce que cette conversation
+devrait couvrir. Les designers bénéficient de la même contribution sur les cas limites de
+l'UI elle-même : à quoi ressemble cet écran avec une liste vide, un nom très long, ou un
+état de chargement qui prend huit secondes ?
+
+## La QA dans les cérémonies agiles
+
+| Cérémonie                        | Ce que les testeurs apportent                                                                                                                                     |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Refinement / grooming du backlog | Remettre en question les exigences, repérer les critères d'acceptation manquants, évaluation précoce des risques                                                  |
+| Planification de sprint          | Estimation réaliste de l'effort de test, signaler le travail nécessitant un environnement de test ou une configuration de données                                 |
+| Daily standup                    | Faire émerger les blocages tôt (un environnement de staging cassé bloque le test pour tout le monde)                                                              |
+| Sprint review / démo             | Vérifier que ce qui est démontré répond réellement aux critères d'acceptation, pas juste qu'il « semble fonctionner »                                             |
+| Rétrospective                    | Soulever les problèmes de processus (défauts échappés récurrents, CI instable, exigences peu claires) comme des problèmes d'équipe, pas des reproches individuels |
+
+<Callout type="qa-insight">
+  Si la seule implication d'un testeur dans les cérémonies est de recevoir un ticket « prêt pour la
+  QA » une fois le développement terminé, la majeure partie de la valeur du shift-left décrite dans
+  tout ce parcours lui est inaccessible par construction — il ne reste aucun point plus tôt pour
+  intervenir.
 </Callout>
+
+## Les trois amigos
+
+Une pratique, pas une réunion fixe : avant (ou tôt dans) le développement d'un travail, un
+développeur, un testeur, et un product owner se réunissent — les trois perspectives — pour
+regarder l'exigence sous leurs angles différents avant que le code ne soit écrit.
+
+- **Le produit** demande : est-ce la bonne chose à construire ; résout-elle le problème
+  réel ?
+- **Le développement** demande : est-ce techniquement faisable tel que décrit ; qu'est-ce
+  qui est ambigu du point de vue de l'implémentation ?
+- **Le test** demande : quels sont les cas limites, les chemins malheureux, les façons dont
+  cela pourrait échouer ?
+
+Le résultat est généralement un ensemble de critères d'acceptation affiné et plus concret —
+souvent rédigé de manière collaborative pendant la session elle-même. C'est délibérément
+léger : pour un petit ticket bien compris, cela peut être une conversation de 10 minutes,
+pas une réunion planifiée avec invitation calendrier.
+
+## Erreurs courantes
+
+- **Faire des sessions trois amigos comme une formalité après que le ticket est déjà
+  « prêt ».** La valeur vient de détecter les lacunes _avant_ que le ticket ne soit
+  considéré comme prêt, pas de l'approuver après coup.
+- **Les testeurs restent silencieux dans les cérémonies parce que « ce n'est pas ma
+  partie ».** Le refinement et la planification sont exactement là où la perspective d'un
+  testeur (ce qui pourrait mal tourner) a le plus de levier — le silence là est une
+  opportunité manquée, pas de la neutralité.
+- **Traiter les retours de rétro sur les problèmes de qualité comme un échec personnel
+  plutôt qu'une lacune de processus.** « Nous avons eu 6 défauts échappés ce sprint » est un
+  signal au niveau de l'équipe pour enquêter sur un processus (voir
+  [métriques](/qa-process/metrics)), pas un signal pour trouver un coupable.
+
+## Points clés
+
+- La qualité est une responsabilité de toute l'équipe ; les testeurs apportent le plus de
+  valeur quand ils sont impliqués tôt (refinement, trois amigos), pas seulement à la fin
+  (un transfert « prêt pour la QA »).
+- La pratique des trois amigos combine les perspectives produit, développement et test
+  avant que le code ne soit écrit — c'est une conversation légère, pas nécessairement une
+  réunion formelle.
+- Les testeurs ont un rôle dans chaque cérémonie agile, pas seulement dans l'exécution du
+  sprint — se présenter au refinement et à la rétro fait partie du travail, pas un bonus
+  optionnel.

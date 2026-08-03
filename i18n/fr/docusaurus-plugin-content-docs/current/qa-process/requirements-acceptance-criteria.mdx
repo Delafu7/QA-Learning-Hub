@@ -1,12 +1,121 @@
 ---
 title: "Exigences, critères d'acceptation et DoR/DoD"
+sidebar_position: 2
+description: Lire et remettre en question les exigences, rédiger des critères d'acceptation, et utiliser la Definition of Ready/Done comme portes qualité.
 ---
 
 # Exigences, critères d'acceptation et DoR/DoD
 
-Lire et remettre en question les exigences, rédiger des critères d'acceptation vérifiables, et utiliser la Definition of Ready (DoR) et la Definition of Done (DoD) comme de véritables portes qualité, non décoratives.
+<LevelBadge level="beginner" /> <TimeEstimate minutes={20} />
 
-<Callout type="warning" title="Traduction en cours">
-  Cette page n'est pas encore entièrement traduite en français. Le résumé ci-dessus l'est ; pour le
-  contenu complet, passez à l'anglais avec le sélecteur de langue dans la barre de navigation.
+## Pourquoi c'est important dans le travail QA réel
+
+C'est le point le plus tôt et le moins coûteux pour prévenir un défaut — voir [le coût des
+défauts et le shift-left](/testing-fundamentals/quality-qa-qc-testing). Un testeur qui ne
+commence à penser de manière critique à une fonctionnalité qu'une fois qu'elle est
+construite a déjà manqué le moment à plus fort levier pour influencer sa qualité : quand
+l'exigence elle-même n'est encore que des mots sur un ticket.
+
+## Lire les exigences de manière critique
+
+Ne lisez pas une exigence pour la comprendre — lisez-la pour trouver ce qu'elle _ne dit
+pas_. Chaque exigence a des hypothèses implicites ; votre travail est de les rendre
+explicites avant que du code ne soit écrit autour de la mauvaise hypothèse. Questions utiles
+à poser sur n'importe quelle exigence :
+
+- **Que se passe-t-il sur le chemin malheureux ?** Le ticket dit « l'utilisateur soumet le
+  formulaire » — que se passe-t-il si la requête réseau échoue en cours de soumission ?
+- **Quelles sont les limites ?** « Les utilisateurs peuvent télécharger une photo de
+  profil » — n'importe quel type de fichier ? N'importe quelle taille ? Que se passe-t-il à
+  la limite ?
+- **Est-ce mesurable ?** « La page devrait se charger rapidement » n'est pas une exigence
+  que vous pouvez vérifier — « la page devrait se rendre en moins de 2 secondes sur une
+  connexion 3G limitée » l'est.
+- **Cela contredit-il une autre exigence ?** Particulièrement probable dans de grandes
+  fonctionnalités construites par plus d'une personne sur plus d'un sprint.
+- **Qu'est-ce qui est explicitement hors périmètre ?** Si ce n'est pas énoncé, quelqu'un
+  supposera différemment de quelqu'un d'autre.
+
+<Callout type="qa-insight">
+  « Remettre en question » une exigence ne signifie pas être obstructif — cela signifie poser la
+  question maintenant, dans une conversation de deux minutes, plutôt que le développeur ou le
+  testeur découvre l'ambiguïté indépendamment, de deux façons différentes, trois jours plus tard.
 </Callout>
+
+## Critères d'acceptation
+
+Les critères d'acceptation sont les conditions spécifiques et vérifiables qu'un travail
+doit satisfaire pour être considéré comme terminé — le pont entre une exigence (ce que
+nous voulons) et un cas de test (comment nous le vérifions). Les bons critères
+d'acceptation sont :
+
+- **Spécifiques** — pas de place pour « eh bien, ça dépend de comment tu le lis ».
+- **Vérifiables** — quelqu'un pourrait vérifier chacun en exécutant une action et en
+  contrôlant un résultat.
+- **Indépendants** — un critère ne repose pas sur l'interprétation ambiguë d'un autre.
+
+Un format courant et efficace est Étant donné/Quand/Alors :
+
+```text
+Étant donné un utilisateur déconnecté sur la page de connexion
+Quand il soumet des identifiants valides
+Alors il est redirigé vers son tableau de bord
+Et un cookie de session est défini avec une expiration de 24 heures
+
+Étant donné un utilisateur déconnecté sur la page de connexion
+Quand il soumet un mot de passe incorrect 3 fois de suite
+Alors le compte est verrouillé pendant 15 minutes
+Et une notification par e-mail est envoyée au propriétaire du compte
+```
+
+Remarquez que le second exemple encode une règle métier (3 tentatives, verrouillage de 15
+minutes) qui serait autrement invisible jusqu'à ce qu'un développeur la devine ou qu'un
+testeur découvre le comportement « incorrect » après coup. Rédiger les critères
+d'acceptation _avant_ que le développement ne commence est ce qui fait de ceci une activité
+de shift-left plutôt qu'un exercice de documentation.
+
+## Definition of Ready et Definition of Done
+
+Deux accords au niveau de l'équipe qui fonctionnent comme des portes qualité :
+
+**Definition of Ready (DoR)** — la checklist qu'un ticket doit satisfaire avant qu'une
+équipe ne le prenne en travail actif. Inclut typiquement : les critères d'acceptation sont
+écrits, les dépendances sont identifiées, le ticket est estimé, les designs (si nécessaire)
+sont joints. Un ticket qui n'est pas prêt est affiné davantage, pas commencé — cela évite le
+mode d'échec courant de commencer un travail sur quelque chose que personne n'a réellement
+pensé jusqu'au bout.
+
+**Definition of Done (DoD)** — la checklist qu'un travail doit satisfaire avant d'être
+considéré comme complet. Inclut typiquement : le code est revu et fusionné, les tests sont
+écrits et passent, les critères d'acceptation sont vérifiés, la documentation est à jour.
+Une DoD partagée est ce qui empêche « terminé » de signifier quelque chose de différent
+pour le développeur, le testeur, et le product owner.
+
+<Callout type="best-practice">
+  La DoR et la DoD devraient toutes deux être courtes, convenues par l'équipe, et visibles
+  (épinglées dans l'outil de tickets ou le wiki de l'équipe) — pas une connaissance tribale dans la
+  tête d'une seule personne. Si « terminé » est contesté au moment de la démo, c'est un signe que la
+  DoD n'existe pas ou n'est pas réellement appliquée.
+</Callout>
+
+## Erreurs courantes
+
+- **Rédiger les critères d'acceptation après que le code est écrit.** À ce stade, ce sont
+  une checklist de ce qui a été construit, pas une spécification de ce qui devrait être
+  construit — ils ne peuvent plus détecter un malentendu avant qu'il ne soit implémenté.
+- **Des critères vagues qui reformulent le titre du ticket.** « Étant donné un utilisateur,
+  quand il se connecte, alors ça marche » n'est pas vérifiable — cela ne dit pas ce que
+  « marche » signifie.
+- **Une DoD qui est aspirationnelle mais jamais appliquée.** Si « les tests sont écrits et
+  passent » figure dans la DoD mais que le travail est régulièrement livré sans cela, la DoD
+  est décorative, pas une porte.
+
+## Points clés
+
+- Lire les exigences de manière critique — en sondant les chemins malheureux, les limites,
+  et les contradictions — est l'un des travaux de test à plus fort levier, et cela se
+  produit avant qu'aucun code n'existe.
+- Les bons critères d'acceptation sont spécifiques, vérifiables, et indépendants ; Étant
+  donné/Quand/Alors est un format fiable pour les rédiger.
+- La DoR et la DoD sont des portes qualité que toute l'équipe convient et applique — pas de
+  la documentation qui existe mais ne bloque en réalité rien.

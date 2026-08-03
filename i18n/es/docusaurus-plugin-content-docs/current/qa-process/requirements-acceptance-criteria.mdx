@@ -1,13 +1,117 @@
 ---
 title: 'Requisitos, criterios de aceptación y DoR/DoD'
+sidebar_position: 2
+description: Leer y cuestionar requisitos, escribir criterios de aceptación, y usar la Definición de Listo/Hecho como puertas de calidad.
 ---
 
 # Requisitos, criterios de aceptación y DoR/DoD
 
-Leer y cuestionar los requisitos, escribir criterios de aceptación verificables, y usar la Definición de Listo (DoR) y la Definición de Hecho (DoD) como puertas de calidad reales, no decorativas.
+<LevelBadge level="beginner" /> <TimeEstimate minutes={20} />
 
-<Callout type="warning" title="Traducción en curso">
-  Esta página todavía no está traducida por completo al español. El resumen de arriba sí lo está;
-  para el contenido completo, cambia el idioma a inglés con el selector de idioma en la barra de
-  navegación.
+## Por qué importa en el trabajo real de QA
+
+Este es el punto más temprano y barato para prevenir un defecto — ver [el costo de los
+defectos y el shift-left](/testing-fundamentals/quality-qa-qc-testing). Un tester que solo
+empieza a pensar críticamente sobre una funcionalidad una vez que está construida ya se ha
+perdido el momento de mayor influencia para afectar su calidad: cuando el requisito en sí
+todavía son solo palabras en un ticket.
+
+## Leer los requisitos críticamente
+
+No leas un requisito para entenderlo — léelo para encontrar lo que _no_ dice. Todo requisito
+tiene suposiciones implícitas; tu trabajo es hacerlas explícitas antes de que se escriba
+código alrededor de la suposición equivocada. Preguntas útiles para hacer sobre cualquier
+requisito:
+
+- **¿Qué pasa en la ruta infeliz?** El ticket dice "el usuario envía el formulario" — ¿qué
+  pasa si la petición de red falla a mitad del envío?
+- **¿Cuáles son los límites?** "Los usuarios pueden subir una foto de perfil" — ¿cualquier
+  tipo de archivo? ¿cualquier tamaño? ¿qué pasa en el límite?
+- **¿Es esto medible?** "La página debería cargar rápido" no es un requisito que puedas
+  verificar — "la página debería renderizarse en menos de 2 segundos con una conexión 3G
+  limitada" sí lo es.
+- **¿Esto contradice otro requisito?** Especialmente probable en funcionalidades grandes
+  construidas por más de una persona a lo largo de más de un sprint.
+- **¿Qué está explícitamente fuera de alcance?** Si no está establecido, alguien asumirá algo
+  distinto de lo que asume otra persona.
+
+<Callout type="qa-insight">
+  "Cuestionar" un requisito no significa ser obstructivo — significa hacer la pregunta ahora, en una
+  conversación de dos minutos, en vez de que el desarrollador o el tester descubran la ambigüedad de
+  forma independiente, de dos formas distintas, tres días después.
 </Callout>
+
+## Criterios de aceptación
+
+Los criterios de aceptación son las condiciones específicas y verificables que un trabajo
+debe cumplir para considerarse hecho — el puente entre un requisito (lo que queremos) y un
+caso de prueba (cómo lo verificamos). Los buenos criterios de aceptación son:
+
+- **Específicos** — sin margen para "bueno, depende de cómo lo leas".
+- **Verificables** — alguien podría comprobar cada uno ejecutando una acción y revisando un
+  resultado.
+- **Independientes** — un criterio no depende de la interpretación ambigua de otro.
+
+Un formato común y efectivo es Dado/Cuando/Entonces:
+
+```text
+Dado un usuario sin sesión iniciada en la página de login
+Cuando envía credenciales válidas
+Entonces es redirigido a su dashboard
+Y se establece una cookie de sesión con una expiración de 24 horas
+
+Dado un usuario sin sesión iniciada en la página de login
+Cuando envía una contraseña incorrecta 3 veces seguidas
+Entonces la cuenta se bloquea durante 15 minutos
+Y se envía una notificación por correo al propietario de la cuenta
+```
+
+Nota que el segundo ejemplo codifica una regla de negocio (3 intentos, bloqueo de 15
+minutos) que de otra forma sería invisible hasta que un desarrollador la adivine o un
+tester descubra el comportamiento "incorrecto" después de los hechos. Escribir criterios de
+aceptación _antes_ de que empiece el desarrollo es lo que convierte esto en una actividad de
+shift-left en vez de un ejercicio de documentación.
+
+## Definición de Listo y Definición de Hecho
+
+Dos acuerdos a nivel de equipo que funcionan como puertas de calidad:
+
+**Definición de Listo (DoR)** — la checklist que un ticket debe cumplir antes de que un
+equipo lo incorpore al trabajo activo. Típicamente incluye: los criterios de aceptación
+están escritos, las dependencias están identificadas, el ticket está estimado, los diseños
+(si son necesarios) están adjuntos. Un ticket que no está listo se refina más, no se
+empieza — esto previene el modo de fallo común de empezar trabajo sobre algo que nadie ha
+pensado realmente todavía.
+
+**Definición de Hecho (DoD)** — la checklist que un trabajo debe cumplir antes de
+considerarse completo. Típicamente incluye: el código está revisado y fusionado, las
+pruebas están escritas y pasando, los criterios de aceptación están verificados, la
+documentación está actualizada. Una DoD compartida es lo que evita que "hecho" signifique
+algo distinto para el desarrollador, el tester, y el product owner.
+
+<Callout type="best-practice">
+  Tanto la DoR como la DoD deberían ser breves, acordadas por el equipo, y visibles (fijadas en la
+  herramienta de tickets o wiki del equipo) — no conocimiento tribal en la cabeza de una sola
+  persona. Si "hecho" se cuestiona en el momento de la demo, es una señal de que la DoD o bien no
+  existe o no se está aplicando realmente.
+</Callout>
+
+## Errores comunes
+
+- **Escribir criterios de aceptación después de que el código está escrito.** En ese punto
+  son una checklist de lo que se construyó, no una especificación de lo que debería
+  construirse — ya no pueden detectar un malentendido antes de que se implemente.
+- **Criterios vagos que repiten el título del ticket.** "Dado un usuario, cuando inicia
+  sesión, entonces funciona" no es verificable — no dice qué significa "funciona".
+- **Una DoD que es aspiracional pero nunca se aplica.** Si "las pruebas están escritas y
+  pasando" está en la DoD pero el trabajo se lanza regularmente sin eso, la DoD es
+  decorativa, no una puerta.
+
+## Puntos clave
+
+- Leer los requisitos críticamente — buscando rutas infelices, límites, y contradicciones —
+  es parte del trabajo de testing de mayor influencia, y ocurre antes de que exista código.
+- Los buenos criterios de aceptación son específicos, verificables e independientes;
+  Dado/Cuando/Entonces es un formato confiable para escribirlos.
+- La DoR y la DoD son puertas de calidad que todo el equipo acuerda y aplica — no
+  documentación que existe pero no bloquea nada en realidad.

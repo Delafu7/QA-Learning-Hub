@@ -1,13 +1,118 @@
 ---
 title: 'Métricas que ayudan y métricas que engañan'
+sidebar_position: 6
+description: Cobertura, tasa de éxito, defectos escapados, tasa de flakiness y MTTR — qué mide realmente cada una.
 ---
 
 # Métricas que ayudan y métricas que engañan
 
-Cobertura, tasa de éxito, defectos escapados, tasa de flakiness y MTTR: qué mide realmente cada una, y por qué las métricas de actividad son más fáciles de manipular que las de resultado.
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={20} />
 
-<Callout type="warning" title="Traducción en curso">
-  Esta página todavía no está traducida por completo al español. El resumen de arriba sí lo está;
-  para el contenido completo, cambia el idioma a inglés con el selector de idioma en la barra de
-  navegación.
+## Por qué importa en el trabajo real de QA
+
+Las métricas se presentan a los líderes y se usan para tomar decisiones reales — sobre
+plantilla, sobre si un release sale, sobre si "la calidad está mejorando". Una métrica fácil
+de manipular o que mide lo equivocado no solo deja de ayudar — activamente engaña las
+decisiones. Saber qué mide realmente cada métrica común, y qué no mide, es cómo evitas
+reportar un número que se ve bien y no significa nada.
+
+## Cobertura
+
+**Qué mide:** el porcentaje de código (líneas, ramas) ejecutado por tu suite de pruebas.
+
+**Qué no mide:** si las aserciones en esas pruebas son buenas. Una prueba que ejecuta una
+función pero no afirma nada significativo (o afirma algo trivialmente cierto) infla la
+cobertura sin añadir ninguna verificación real.
+
+<Callout type="pitfall">
+  Una cobertura del 100% es alcanzable con una suite que nunca falla y nunca comprueba nada
+  realmente. La cobertura te dice qué código *se ejecutó*, no qué se *verificó*. Úsala para
+  encontrar código sin probar (un piso), nunca como prueba de calidad (un techo).
 </Callout>
+
+## Tasa de éxito
+
+**Qué mide:** el porcentaje de pruebas que pasaron en una ejecución dada.
+
+**Qué no mide:** si la suite está probando las cosas correctas, o si las pruebas fallidas
+se están poniendo en cuarentena/saltando para mantener el número alto. Una tasa de éxito del
+99% en una suite donde el 1% de pruebas fallidas son las que cubren tu flujo más crítico es
+una noticia mucho peor que una tasa de éxito del 95% donde todos los fallos están en áreas
+de bajo riesgo — el número agregado por sí solo no puede decirte en cuál situación estás.
+
+## Defectos escapados
+
+**Qué mide:** bugs encontrados en producción que el testing debería haber detectado antes
+del release — normalmente se rastrea como un conteo o tasa por release.
+
+**Qué te dice:** esta es una de las métricas más honestas, porque mide un resultado (¿llegó
+un bug a un usuario real?) en vez de una actividad (¿ejecutamos pruebas?). Una tasa
+creciente de defectos escapados es una señal fuerte y difícil de manipular de que algo en el
+proceso de testing tiene un hueco real.
+
+**Advertencia:** necesita una definición consistente de "debería haberlo detectado" — de
+lo contrario los equipos discrepan después de los hechos sobre si un bug de producción dado
+cuenta, lo que socava la confianza en la tendencia.
+
+## Tasa de flakiness
+
+**Qué mide:** el porcentaje de ejecuciones de pruebas que fallan por razones no relacionadas
+con un defecto real (ver [Determinismo y
+flakiness](/automation-foundations/determinism-and-flakiness)) — normalmente se rastrea por
+prueba o por suite en una ventana móvil.
+
+**Por qué importa:** una suite con alta tasa de flakiness se ignora — los fallos dejan de
+investigarse porque "probablemente es solo flaky", que es exactamente cuando una regresión
+real se cuela sin ser notada. La tasa de flakiness es un indicador adelantado de la
+confiabilidad de la suite, y la confiabilidad es lo que determina si una ejecución de CI en
+rojo realmente bloquea un merge.
+
+## MTTR (tiempo medio de resolución)
+
+**Qué mide:** el tiempo promedio desde que se reporta un defecto hasta que se resuelve.
+
+**Qué no mide:** urgencia ponderada por severidad. Promediar juntos una corrección de un
+error tipográfico de 5 minutos y una corrección arquitectónica de 3 semanas produce un
+número que no representa bien a ninguno de los dos. El MTTR es más útil segmentado por
+severidad (MTTR para bugs Críticos frente a MTTR para bugs de severidad Baja) que como un
+único promedio mezclado.
+
+## Uniéndolo todo
+
+| Métrica            | Buena para                           | Mala para                                    | ¿Difícil de manipular?                                      |
+| ------------------ | ------------------------------------ | -------------------------------------------- | ----------------------------------------------------------- |
+| Cobertura          | Encontrar código sin probar          | Demostrar calidad                            | No — trivialmente inflable                                  |
+| Tasa de éxito      | Una señal rápida de salud del build  | Juzgar el valor de la suite por sí sola      | No — poner en cuarentena los fallos la infla                |
+| Defectos escapados | Medir huecos reales de testing       | Feedback rápido (es inherentemente rezagada) | Algo — necesita una definición compartida                   |
+| Tasa de flakiness  | Confiabilidad de la suite            | —                                            | Más difícil de manipular; requiere seguimiento en el tiempo |
+| MTTR (segmentado)  | Velocidad de respuesta por severidad | Mezclado sin segmentación                    | Algo — despriorizar bugs "difíciles" lo distorsiona         |
+
+<Callout type="best-practice">
+  Ninguna métrica cuenta toda la historia. Un dashboard de calidad saludable empareja una métrica de
+  *actividad* (cobertura, tasa de éxito) con al menos una métrica de *resultado* (defectos
+  escapados, tasa de flakiness) — las métricas de actividad son fáciles de manipular de forma
+  aislada; las métricas de resultado son mucho más difíciles de manipular sin mejorar realmente
+  algo.
+</Callout>
+
+## Errores comunes
+
+- **Establecer un objetivo de cobertura como una meta en sí misma** (p. ej. "80% de
+  cobertura o se bloquea el PR"). Esto produce de forma fiable pruebas escritas para
+  alcanzar el número, no pruebas que verifican comportamiento significativo.
+- **Reportar la tasa de éxito sin contexto sobre qué está excluido.** Una tasa de éxito
+  calculada después de saltarse silenciosamente las pruebas fallidas no es el número que
+  nadie que lea el dashboard cree que está viendo.
+- **Usar el MTTR (sin segmentar) para comparar equipos o individuos.** Está fuertemente
+  sesgado por la mezcla de complejidad de bugs que a cada uno le tocó, lo cual normalmente
+  no tiene nada que ver con qué tan rápido está trabajando realmente cada quien.
+
+## Puntos clave
+
+- La cobertura y la tasa de éxito son métricas de actividad — fáciles de medir, fáciles de
+  manipular, y no miden directamente la calidad.
+- Los defectos escapados y la tasa de flakiness son métricas de resultado — más difíciles
+  de manipular y más honestas, pero más lentas de mover y necesitan una definición
+  consistente para ser confiables.
+- Empareja al menos una métrica de actividad con una de resultado; ninguna por sí sola
+  cuenta toda la historia.

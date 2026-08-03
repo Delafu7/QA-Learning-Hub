@@ -1,12 +1,163 @@
 ---
 title: 'Rapport de bugs'
+sidebar_position: 5
+description: Anatomie d'un excellent rapport de bug, gravité vs. priorité, étapes de reproduction, preuves, et le cycle de vie du défaut.
 ---
 
 # Rapport de bugs
 
-L'anatomie d'un excellent rapport de bug, la différence entre gravité et priorité, et le cycle de vie d'un défaut, avec un exemple de bon rapport face à un mauvais.
+<LevelBadge level="beginner" /> <TimeEstimate minutes={20} />
 
-<Callout type="warning" title="Traduction en cours">
-  Cette page n'est pas encore entièrement traduite en français. Le résumé ci-dessus l'est ; pour le
-  contenu complet, passez à l'anglais avec le sélecteur de langue dans la barre de navigation.
+## Pourquoi c'est important dans le travail QA réel
+
+Un bug que vous trouvez mais ne pouvez pas communiquer clairement pourrait tout aussi bien
+ne pas exister — il ne sera pas corrigé, ou sera corrigé lentement parce qu'un développeur
+doit passer du temps à reproduire ce que vous saviez déjà. Le rapport de bugs est une
+compétence de communication autant qu'une compétence de test, et c'est l'un des moyens les
+plus rapides de construire (ou de perdre) de la crédibilité auprès d'une équipe de
+développement. Le [Jalon M02](/milestones/m02-excellent-bug-report) vous fait réécrire
+depuis zéro un rapport de bug véritablement mauvais.
+
+## Anatomie d'un excellent rapport de bug
+
+- **Titre** — assez spécifique pour être compris sans ouvrir le ticket : ce qui est cassé,
+  où, dans quelle condition.
+- **Environnement** — navigateur/OS/version de l'app, environnement (staging/prod),
+  compte/rôle utilisé. Beaucoup de bugs sont spécifiques à l'environnement ; omettre ceci
+  est une raison courante pour laquelle un développeur ne peut pas reproduire un vrai bug.
+- **Préconditions** — dans quel état le système doit être avant de commencer (connecté avec
+  un rôle spécifique, un panier avec des articles, un feature flag spécifique activé).
+- **Étapes pour reproduire** — numérotées, spécifiques, minimales. Coupez chaque étape qui
+  n'est pas nécessaire pour déclencher le bug.
+- **Résultat attendu** — ce qui aurait dû se passer.
+- **Résultat réel** — ce qui s'est réellement passé, décrit précisément (pas « c'est
+  cassé » — ce qui, exactement, diffère de ce qui était attendu).
+- **Preuve** — capture d'écran, enregistrement d'écran, log de console, requête/réponse
+  réseau, ou un fichier de trace Playwright. La preuve transforme « faites-moi confiance »
+  en « voyez par vous-même ».
+- **Gravité et priorité** — voir ci-dessous.
+- **Portée** — est-ce reproductible à chaque fois, ou intermittent ? Cela affecte-t-il tous
+  les utilisateurs ou un sous-ensemble ?
+
+## Exemple bon vs. mauvais
+
+<GoodBad>
+<GoodExample title="Reproductible, étayé par des preuves, actionnable">
+
+```text
+Titre : Le checkout échoue avec "Paiement refusé" pour des cartes valides
+  quand l'adresse de facturation contient une apostrophe (par ex. "O'Brien")
+
+Environnement : Staging, Chrome 128, connecté en tant que test-user-42
+
+Préconditions : Le panier contient 1 article, carte de test valide
+  4242 4242 4242 4242
+
+Étapes pour reproduire :
+  1. Aller au checkout
+  2. Entrer l'adresse de facturation avec le nom "O'Brien"
+  3. Soumettre le paiement
+Attendu : Le paiement réussit, la confirmation de commande s'affiche
+Réel : L'erreur "Paiement refusé" s'affiche ; la console montre un 500
+  depuis POST /api/checkout (voir le log réseau joint)
+
+Preuve : [capture d'écran], [log réseau], [trace Playwright]
+
+Gravité : Élevée (bloque l'achat pour toute une catégorie de noms
+  légitimes) / Priorité : Élevée
+
+Portée : Reproductible 5/5 tentatives. N'affecte que les adresses
+  contenant une apostrophe ou un autre caractère spécial SQL — testé
+  avec virgule et guillemet, les deux échouent de la même façon,
+  suggérant qu'une entrée non échappée atteint la couche base de données.
+```
+
+</GoodExample>
+<BadExample title="Vague, non reproductible, non actionnable">
+
+```text
+Titre : Le checkout est cassé
+
+Parfois quand j'essaie d'acheter quelque chose ça dit paiement refusé
+alors que la carte est bonne. C'est arrivé plusieurs fois. Merci de
+corriger, c'est urgent !!
+```
+
+</BadExample>
+</GoodBad>
+
+L'exemple mauvais force le développeur à faire tout le travail d'investigation que le
+testeur a déjà fait (ou n'a pas fait) — trouver un environnement, deviner les étapes de
+reproduction, déterminer si c'est cohérent. Le bon exemple fournit une piste qu'un
+développeur peut exploiter en quelques minutes.
+
+## Gravité vs. priorité
+
+Ce sont deux axes indépendants, régulièrement confondus :
+
+- **Gravité** — à quel point l'impact est-il grave, objectivement ? Est-ce que ça plante
+  l'app, fait perdre des données, bloque un flux central, ou est-ce cosmétique ? La gravité
+  est une propriété du bug lui-même et ne devrait pas changer selon la planification.
+- **Priorité** — dans combien de temps cela devrait-il être corrigé, compte tenu de tout ce
+  que l'équipe a d'autre sur son assiette ? La priorité est une décision métier/de
+  planification et peut être influencée par la gravité, mais ce n'est pas la même chose.
+
+Un bug à **gravité faible, priorité élevée** est réel : une faute de frappe dans une
+clause légale peut être cosmétique en gravité mais doit être corrigée avant une échéance de
+conformité. Un bug à **gravité élevée, priorité plus faible** est aussi réel : un plantage
+dans un outil d'administration rarement utilisé peut être grave quand il se produit mais
+affecte si peu de personnes qu'il est planifié derrière un travail à impact plus large.
+
+<Callout type="pitfall">
+  Les testeurs définissent généralement la gravité (c'est une observation sur le bug) ; la priorité
+  est généralement une décision du responsable produit/ingénierie (c'est une décision de
+  planification informée par plus de contexte que le bug seul — autres travaux en cours, qui est
+  affecté, obligations contractuelles). Si dans votre équipe les testeurs définissent les deux sans
+  apport produit/ingé sur la priorité, ça vaut la peine de le soulever.
 </Callout>
+
+## Le cycle de vie du défaut
+
+```mermaid
+stateDiagram-v2
+    [*] --> Nouveau
+    Nouveau --> Trié: revu, gravité/priorité définies
+    Trié --> Rejeté: pas un bug / ne sera pas corrigé
+    Trié --> EnCours: assigné, le travail commence
+    EnCours --> EnRevue: correctif soumis
+    EnRevue --> EnCours: changements demandés
+    EnRevue --> Résolu: correctif fusionné
+    Résolu --> Vérifié: la QA confirme le correctif dans l'environnement cible
+    Vérifié --> Fermé
+    Vérifié --> Rouvert: le correctif n'a en fait pas fonctionné
+    Rouvert --> EnCours
+    Rejeté --> [*]
+    Fermé --> [*]
+```
+
+Les deux états que la plupart des trackers de bugs confondent en pratique : **Résolu** (le
+développeur pense que c'est corrigé) et **Vérifié** (la QA l'a confirmé, dans
+l'environnement où cela compte) sont des états différents, et sauter directement de Résolu
+à Fermé signifie que personne en dehors du développeur original n'a réellement confirmé que
+le correctif fonctionnait.
+
+## Erreurs courantes
+
+- **Déposer un bug sans essayer de le reproduire une seconde fois.** Un bug intermittent
+  rapporté comme s'il était déterministe fait perdre du temps à un développeur quand il ne
+  peut pas le reproduire à la première (et unique) tentative décrite.
+- **Définir la gravité selon votre niveau d'agacement, pas l'impact réel.** L'inflation de
+  gravité (« tout est Critique ») rend l'étiquette sans signification et érode la confiance
+  dans les rapports futurs.
+- **Fermer au lieu de vérifier.** Faire confiance à « devrait être corrigé maintenant » sans
+  vérifier crée un flux constant de bugs qui reviennent silencieusement.
+
+## Points clés
+
+- Un excellent rapport de bug inclut l'environnement, les étapes de reproduction exactes, le
+  résultat attendu vs. réel, et des preuves — suffisamment pour que quelqu'un qui n'était pas
+  là puisse agir immédiatement.
+- Gravité (impact) et priorité (planification) sont des axes différents définis par des
+  personnes différentes pour des raisons différentes.
+- « Résolu » et « Vérifié » sont des états différents — fermer un bug sans vérification
+  laisse les bugs resurgir silencieusement.

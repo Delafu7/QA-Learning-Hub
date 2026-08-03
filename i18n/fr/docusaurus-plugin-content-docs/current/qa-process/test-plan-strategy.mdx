@@ -1,12 +1,158 @@
 ---
 title: 'Plans de test et stratégie de test'
+sidebar_position: 3
+description: La différence entre une stratégie de test et un plan de test, et un modèle réutilisable pour chacun.
 ---
 
 # Plans de test et stratégie de test
 
-La différence entre stratégie (l'approche générale, écrite une fois) et plan (appliqué à une fonctionnalité spécifique), avec un modèle réutilisable pour ce dernier.
+<LevelBadge level="beginner" /> <TimeEstimate minutes={25} />
 
-<Callout type="warning" title="Traduction en cours">
-  Cette page n'est pas encore entièrement traduite en français. Le résumé ci-dessus l'est ; pour le
-  contenu complet, passez à l'anglais avec le sélecteur de langue dans la barre de navigation.
+## Pourquoi c'est important dans le travail QA réel
+
+Sans plan écrit, la portée du test vit dans la tête d'une seule personne, ce qui signifie
+qu'elle ne peut pas être revue, remise en question, ou transmise. Un plan de test est ce qui
+transforme « je vais tester ça » en quelque chose qu'un lead d'équipe, un développeur, ou un
+nouveau membre de l'équipe peut lire et comprendre exactement ce qui sera et ne sera pas
+vérifié, et pourquoi.
+
+## Stratégie vs. plan
+
+Ces termes sont utilisés de manière interchangeable, mais ils répondent à des questions
+différentes à des échelles différentes :
+
+- **Stratégie de test** — au niveau de l'organisation ou du produit. Comment abordons-nous
+  le test en général ? Dans quels niveaux et types investissons-nous ? Quel est notre
+  outillage ? Quelle est notre tolérance au risque ? Écrite une fois, révisée
+  occasionnellement, s'applique à travers de nombreuses fonctionnalités et releases.
+- **Plan de test** — au niveau de la fonctionnalité ou de la release. Étant donné la
+  stratégie, qu'est-ce qui sera spécifiquement testé pour _ce_ travail, par qui, avec quel
+  environnement et quelles données, et quel est le critère de sortie ? Écrit par
+  fonctionnalité ou release.
+
+Pensez à la stratégie comme la constitution et au plan comme une loi spécifique écrite en
+vertu de celle-ci — le plan devrait être cohérent avec la stratégie, pas la réinventer à
+chaque fois.
+
+## Modèle de plan de test
+
+Utilisez ceci comme point de départ ; retirez les sections qui ne s'appliquent pas à une
+petite fonctionnalité plutôt que de les laisser comme du remplissage.
+
+```markdown
+# Plan de Test : [Nom de la Fonctionnalité/Release]
+
+## Périmètre
+
+Ce qui est testé. Ce qui est explicitement hors périmètre, et pourquoi.
+
+## Objectifs
+
+Sur quoi cet effort de test essaie-t-il d'établir la confiance — reliez-le aux critères
+d'acceptation et aux zones de risque connues.
+
+## Approche de test
+
+Quels niveaux et types s'appliquent (unitaire/intégration/E2E ;
+fonctionnel/régression/exploratoire/non fonctionnel). Quelles techniques de conception de
+test seront utilisées pour quelles zones.
+
+## Environnement et données de test
+
+Où cela sera testé (staging, une tranche de prod avec feature flag, un environnement local)
+et quelles données/comptes de test sont nécessaires. Notez toute donnée nécessitant un
+amorçage ou un nettoyage.
+
+## Critères d'entrée
+
+Ce qui doit être vrai avant que le test ne commence (par ex. code déployé en staging, DoR
+respectée).
+
+## Critères de sortie
+
+Ce qui doit être vrai pour considérer le test comme terminé (par ex. tous les critères
+d'acceptation vérifiés, aucun défaut ouvert de gravité Critique/Élevée, X% des cas de test
+prévus exécutés).
+
+## Risques et hypothèses
+
+Zones de risque connues (voir test basé sur le risque) et ce que vous supposez être vrai
+qui, si faux, changerait le plan.
+
+## Rôles et responsabilités
+
+Qui fait quoi — particulièrement pertinent si plus d'une personne est impliquée.
+
+## Calendrier
+
+Chronologie approximative, particulièrement si le test doit se terminer à une date
+spécifique.
+```
+
+## Exemple travaillé : une petite fonctionnalité
+
+Pour une petite fonctionnalité (un nouveau bouton « exporter en CSV »), la majeure partie
+du modèle ci-dessus se réduit à quelques lignes :
+
+```markdown
+# Plan de Test : Export CSV
+
+## Périmètre
+
+Exporter la vue de table filtrée actuelle en CSV. Exclut : export PDF/XLSX (tickets
+séparés), export du jeu de données complet non filtré (pas dans cette release).
+
+## Objectifs
+
+Vérifier que les données exportées correspondent à ce qui est affiché à l'écran, y compris
+les filtres actifs ; vérifier le comportement correct aux limites de taille de données.
+
+## Approche de test
+
+Test fonctionnel par rapport aux critères d'acceptation (partitionnement d'équivalence sur
+le nombre de lignes : 0, 1, plusieurs, > limite de pagination). Passage exploratoire manuel
+sur les caractères spéciaux dans les champs exportés (virgules, guillemets, unicode)
+puisque l'échappement CSV est une classe de bug connue.
+
+## Environnement et données de test
+
+Staging, en utilisant le jeu de données de démo amorcé plus un enregistrement créé
+manuellement avec des valeurs virgule/guillemet/unicode dans ses champs.
+
+## Critères de sortie
+
+Tous les critères d'acceptation vérifiés ; le CSV exporté s'ouvre correctement dans Excel,
+Google Sheets, et un éditeur de texte brut ; aucun défaut ouvert de gravité
+Critique/Élevée.
+```
+
+Remarquez à quel point c'est plus petit que le modèle complet — c'est correct. Un plan de
+test devrait être proportionnel au risque et à la complexité du travail, pas un document de
+taille fixe quelle que soit la portée.
+
+<Callout type="best-practice">
+  Si vous vous retrouvez à remplir une section avec « N/A » pour chaque fonctionnalité, cette
+  section appartient probablement à votre *stratégie* de test (écrite une fois) plutôt que d'être
+  répétée dans chaque *plan* de test.
 </Callout>
+
+## Erreurs courantes
+
+- **Écrire un plan de test que personne ne lit.** Un plan qui n'existe que pour être classé
+  ne remplit pas son objectif — partagez-le là où les personnes qui en ont besoin
+  (développeurs, produit, autres testeurs) le verront réellement avant que le test ne
+  commence.
+- **Confondre « détaillé » avec « utile ».** Un plan de test de dix pages pour une
+  fonctionnalité d'un jour ajoute de la charge sans ajouter de confiance. Adaptez la taille
+  du plan au risque.
+- **Aucun critère de sortie.** Sans un « terminé » défini, le test traîne indéfiniment ou
+  s'arrête arbitrairement — ni l'un ni l'autre n'est une décision délibérée.
+
+## Points clés
+
+- La stratégie est l'approche durable au niveau produit ; un plan l'applique à un travail
+  spécifique — ne réinventez pas la stratégie dans chaque plan.
+- Ajustez la profondeur du plan au risque du travail ; un modèle est une checklist de ce
+  qu'il faut _considérer_, pas un formulaire dont chaque section doit être remplie.
+- Les critères d'entrée et de sortie transforment « quand avons-nous fini de tester » d'un
+  sentiment vague en une décision explicite et convenue.
