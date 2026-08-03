@@ -1,13 +1,104 @@
 ---
 title: 'Los siete principios del testing'
+sidebar_position: 3
+description: Principios ampliamente citados (alineados con ISTQB) que explican los límites y la forma del testing.
 ---
 
 # Los siete principios del testing
 
-Siete principios ampliamente citados (alineados con ISTQB) que explican los límites y la forma del testing. No son trivia para memorizar: cada uno es un argumento directo contra una mala decisión habitual en los equipos.
+<LevelBadge level="beginner" /> <TimeEstimate minutes={15} />
 
-<Callout type="warning" title="Traducción en curso">
-  Esta página todavía no está traducida por completo al español. El resumen de arriba sí lo está;
-  para el contenido completo, cambia el idioma a inglés con el selector de idioma en la barra de
-  navegación.
+## Por qué importa en el trabajo real de QA
+
+Estos principios no son trivia para memorizar de cara a una certificación — cada uno es un
+argumento directo contra una decisión mala específica que los equipos toman todo el
+tiempo ("lo probamos, así que no tiene bugs"; "probemos todo"; "la misma suite de regresión
+no ha encontrado nada nuevo en meses, así que el producto debe estar sólido"). Conocerlos
+por su nombre te da lenguaje para rebatir esas decisiones en una reunión de planificación.
+
+## Los siete principios
+
+### 1. El testing muestra la presencia de defectos, no su ausencia
+
+Una suite de pruebas que pasa te dice que las pruebas que escribiste no encontraron un
+problema. No dice nada sobre las pruebas que no escribiste. "Todas las pruebas pasan" no es
+la misma afirmación que "el software es correcto" — es "el software se comporta como se
+esperaba para las entradas y rutas específicas que comprobamos".
+
+### 2. El testing exhaustivo es imposible
+
+Salvo en casos triviales, el espacio de entradas es demasiado grande para cubrirlo por
+completo. Un formulario con cinco campos, cada uno con un puñado de valores
+válidos/inválidos/límite, ya tiene más combinaciones de las que podrías probar en toda una
+carrera. Por _esto_ existen las [técnicas de diseño de
+pruebas](/testing-fundamentals/test-design-techniques) y el [testing basado en
+riesgo](/testing-fundamentals/risk-based-testing) — son cómo eliges un subconjunto pequeño
+y de alto valor en vez de intentar (y fallar en) cubrirlo todo.
+
+### 3. El testing temprano ahorra tiempo y dinero
+
+Cubierto en profundidad en la [página de calidad/shift-left](/testing-fundamentals/quality-qa-qc-testing)
+— los defectos encontrados antes cuestan menos de corregir. Este principio es la razón por
+la que las revisiones de requisitos y el análisis estático cuentan como actividades de
+testing que vale la pena invertir, no solo el testing "real" contra software en ejecución.
+
+### 4. Los defectos se concentran
+
+En la mayoría de las bases de código, un número reducido de módulos concentra una parte
+desproporcionada de los defectos — normalmente los que son antiguos, complejos, cambiados
+reciente e intensamente, o propiedad de un equipo bajo presión de tiempo. Esto está
+empíricamente bien respaldado (es una forma del principio de Pareto) y es accionable:
+cuando decides dónde invertir tu tiempo limitado de testing, revisa el historial de git y
+los informes de incidentes pasados en busca de puntos calientes antes de asumir un riesgo
+uniforme en toda la base de código.
+
+### 5. Las pruebas se desgastan (la paradoja del pesticida)
+
+Ejecutar exactamente las mismas pruebas repetidamente deja de encontrar bugs nuevos, de la
+misma forma que usar repetidamente el mismo pesticida deja de matar plagas que desarrollan
+resistencia — excepto que aquí no es que el software se adapte, es que una suite de
+regresión fija solo encuentra la misma clase de bug para la que fue escrita. Las rutas de
+código y las interacciones nuevas necesitan pruebas nuevas, y las pruebas existentes deben
+revisarse, no solo volver a ejecutarse para siempre.
+
+### 6. El testing depende del contexto
+
+No existe una cantidad o tipo de testing universalmente correcto. Un sistema de pagos, un
+prototipo de videojuego y un script de análisis científico justifican enfoques de testing
+completamente distintos — distinta tolerancia al riesgo, distinta presión regulatoria,
+distinto costo de equivocarse. La "mejor práctica" siempre hay que leerla contra el
+contexto del que viene.
+
+### 7. La ausencia de errores es una falacia
+
+Un producto con cero defectos conocidos aún puede fracasar por completo si resuelve el
+problema equivocado, o si técnicamente cumple la especificación pero la especificación era
+incorrecta. Encontrar y corregir cada bug que conoces no garantiza el éxito si nadie validó
+que lo que se está construyendo sea útil. Esta es la versión específica de testing de
+"lo construimos bien" frente a "construimos lo correcto".
+
+<Callout type="qa-insight">
+  Los principios 1 y 7 son dos caras de la misma advertencia: el testing no puede darte certeza
+  sobre la corrección, y la corrección no puede darte certeza sobre el valor. Ambos requieren un
+  juicio que el testing por sí solo no puede proporcionar.
 </Callout>
+
+## Errores comunes
+
+- **Citar el principio 2 para justificar probar muy poco.** "El testing exhaustivo es
+  imposible" es un argumento para _elegir bien_, no para elegir poco. El testing basado en
+  riesgo existe precisamente para llenar ese hueco.
+- **Ignorar la paradoja del pesticida en las suites de regresión.** Una suite de regresión
+  que no se ha revisado en un año, sobre una base de código que ha cambiado sustancialmente,
+  ofrece mucha menos protección de la que sugiere su marca de verificación verde.
+
+## Puntos clave
+
+- El testing muestra la presencia de defectos, nunca su ausencia — trata "todo en verde"
+  como "no encontramos un problema con lo que comprobamos", no como "no hay ningún
+  problema".
+- El testing exhaustivo es imposible, así que el testing es fundamentalmente un problema de
+  priorización.
+- Los defectos se concentran, las pruebas se desgastan, y la corrección por sí sola no
+  garantiza que valga la pena construir el producto — el contexto y el juicio hacen el
+  resto del trabajo.

@@ -1,13 +1,91 @@
 ---
 title: 'Caja negra, caja blanca, caja gris'
+sidebar_position: 7
+description: Cuánto conocimiento interno usa una prueba, y cómo eso determina qué puede encontrar.
 ---
 
 # Caja negra, caja blanca, caja gris
 
-Este eje es independiente del nivel y del tipo de prueba: se trata de cuánto conocimiento interno usas al diseñar una prueba, y eso cambia qué clase de bugs puedes encontrar.
+<LevelBadge level="beginner" /> <TimeEstimate minutes={10} />
 
-<Callout type="warning" title="Traducción en curso">
-  Esta página todavía no está traducida por completo al español. El resumen de arriba sí lo está;
-  para el contenido completo, cambia el idioma a inglés con el selector de idioma en la barra de
-  navegación.
+## Por qué importa en el trabajo real de QA
+
+Este eje es independiente tanto del [nivel](/testing-fundamentals/test-levels) como del
+[tipo](/testing-fundamentals/test-types) de prueba: se trata de _cuánto sabes sobre los
+internos_ cuando diseñas la prueba, y eso cambia qué clase de bugs puedes encontrar. Un
+equipo que solo prueba en caja negra pasará por alto sistemáticamente una categoría de bugs
+que las técnicas de caja blanca existen específicamente para detectar.
+
+## El concepto
+
+**El testing de caja negra** diseña casos de prueba solo a partir de especificaciones y
+requisitos, sin conocimiento de la implementación interna. Pruebas lo que el sistema debe
+hacer, desde fuera. La mayor parte de lo que hay en las
+[técnicas de diseño de pruebas](/testing-fundamentals/test-design-techniques) —
+particionamiento de equivalencia, valores límite, tablas de decisión — es caja negra por
+naturaleza. La mayoría del testing E2E y de aceptación es caja negra.
+
+**El testing de caja blanca** (también llamado testing estructural o de caja de cristal)
+usa el conocimiento de la estructura interna del código para diseñar pruebas — por ejemplo,
+asegurarse de que se ejercita cada rama de un `if/else`, o que se cubre cada línea. Esto es
+en gran parte lo que hacen las pruebas unitarias: puedes ver el código, así que puedes
+apuntar deliberadamente a las rutas que lo atraviesan.
+
+**El testing de caja gris** está en un punto intermedio: tienes conocimiento parcial de los
+internos — quizás conoces el esquema de la base de datos o el contrato de la API, pero no
+la implementación — y usas eso para diseñar pruebas de caja negra más inteligentes. Saber
+que un campo se mapea a una columna específica de base de datos con una restricción
+`VARCHAR(50)`, por ejemplo, te dice exactamente dónde va una prueba de valor límite, aunque
+sigas probando a través de la interfaz pública.
+
+| Enfoque     | Conocimiento usado                                          | Encuentra                                                                                         |
+| ----------- | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| Caja negra  | Solo requisitos/especificación                              | Comportamiento que no coincide con la especificación, cobertura de requisitos faltante            |
+| Caja blanca | Código fuente, ramas, rutas                                 | Código inalcanzable, ramas no probadas, errores de lógica invisibles desde fuera                  |
+| Caja gris   | Internos parciales (esquema, contrato de API, arquitectura) | Pruebas de caja negra dirigidas de forma más inteligente, problemas en los límites de integración |
+
+<Callout type="qa-insight">
+  La cobertura de código es un concepto de caja blanca: literalmente significa "qué líneas/ramas
+  ejecutaron las pruebas". Una suite de caja negra puede tener alta cobertura de código por
+  accidente, pero solo puedes *apuntar* deliberadamente a los huecos de cobertura si estás mirando
+  el código, lo que hace que cerrar huecos de cobertura sea inherentemente una actividad de caja
+  blanca.
 </Callout>
+
+## Ejemplo
+
+Probando una funcionalidad de "transferir fondos":
+
+- **Caja negra**: según la especificación, las transferencias deben fallar si el monto
+  supera el saldo — pruebas eso enviando un monto justo por encima del saldo y comprobando
+  el error esperado, sin saber cómo está implementada la comprobación.
+- **Caja blanca**: mirando el código, encuentras que la comprobación de saldo tiene dos
+  ramas separadas — una para cuando la moneda de la cuenta del remitente coincide con la
+  moneda de la transferencia, otra para una ruta de conversión de moneda. Una prueba de caja
+  negra que solo use transferencias en la misma moneda nunca ejercitaría la rama de
+  conversión.
+- **Caja gris**: sabes (por la documentación de la API, no por el código) que los montos se
+  almacenan como céntimos enteros. Eso te dice que pruebes con valores exactos frente a
+  valores con un error de un céntimo, aunque sigas llamando solo a la API pública.
+
+## Errores comunes
+
+- **Confiar en que QA haga el 100% del testing como caja negra, sin cobertura de caja
+  blanca por parte de desarrollo.** Algunos bugs (código muerto, ramas de error no probadas,
+  lógica técnicamente inalcanzable desde cualquier entrada documentada) solo se pueden
+  encontrar mirando el código — por eso las pruebas unitarias, que son inherentemente de
+  caja blanca, importan incluso cuando la cobertura de caja negra E2E parece exhaustiva.
+- **Confundir "caja blanca" con "prueba unitaria".** Se solapan mucho pero no son
+  sinónimos — puedes escribir una prueba de caja negra a nivel unitario (llamando a una
+  función usando solo su contrato documentado) y una prueba de caja blanca a un nivel más
+  alto (una prueba de integración escrita deliberadamente para llegar a una ruta de código
+  específica que viste en el código fuente).
+
+## Puntos clave
+
+- La caja negra usa solo la especificación; la caja blanca usa el código; la caja gris usa
+  conocimiento interno parcial para afinar las pruebas de caja negra.
+- La cobertura de código es inherentemente una medida de caja blanca — necesitas ver el
+  código para saber qué no está probado.
+- Los tres enfoques encuentran distintas clases de bugs; una estrategia de pruebas madura
+  usa los tres, no solo el que coincide con tu rol.

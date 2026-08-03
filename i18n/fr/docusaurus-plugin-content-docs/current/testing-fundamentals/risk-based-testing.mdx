@@ -1,12 +1,85 @@
 ---
 title: 'Test basé sur le risque et priorisation'
+sidebar_position: 9
+description: Investissez le temps de test limité là où il réduit le plus de risque, pas uniformément ni par habitude.
 ---
 
 # Test basé sur le risque et priorisation
 
-Il n'y a jamais assez de temps pour tout tester avec la même profondeur. Le test basé sur le risque (probabilité x impact) transforme la priorisation en une décision explicite et défendable plutôt qu'un accident.
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={15} />
 
-<Callout type="warning" title="Traduction en cours">
-  Cette page n'est pas encore entièrement traduite en français. Le résumé ci-dessus l'est ; pour le
-  contenu complet, passez à l'anglais avec le sélecteur de langue dans la barre de navigation.
+## Pourquoi c'est important dans le travail QA réel
+
+Vous n'avez jamais assez de temps pour tout tester avec la même profondeur — le principe 2,
+encore. Sans méthode de priorisation explicite, l'effort de test se porte par défaut sur ce
+qui est le plus familier, ce qui a changé le plus récemment, ou ce qui fait le plus de bruit
+dans la salle, ce qui n'est pas la même chose que ce qui est le plus risqué. Le test basé
+sur le risque transforme la priorisation en une décision explicite et défendable plutôt
+qu'implicite et accidentelle — et vous donne une vraie réponse quand quelqu'un demande
+« pourquoi as-tu passé trois jours sur le flux de paiement et vingt minutes sur la page de
+paramètres ».
+
+## Le concept
+
+**Risque = probabilité × impact.** Pour toute fonctionnalité ou zone :
+
+- **Probabilité** — quelle est la probabilité d'un défaut ici ? Considérez la complexité,
+  la récence et l'ampleur des changements, l'expérience de l'équipe avec ce type de code, et
+  son historique de défauts (rappelez-vous : [les défauts se
+  concentrent](/testing-fundamentals/seven-principles)).
+- **Impact** — à quel point est-ce grave si un défaut passe ? Considérez combien
+  d'utilisateurs sont affectés, si cela touche à l'argent ou à des obligations
+  légales/de conformité, si c'est réversible, et si cela nuit à la confiance (un bouton
+  « partager » cassé est mauvais ; un checkout cassé est très mauvais).
+
+Notez chaque zone sur les deux axes (même un Haut/Moyen/Bas approximatif est utile),
+multipliez-les ou combinez-les en un niveau de risque global, et laissez cela déterminer
+combien de temps de test et combien de techniques de test vous investissez — une
+couverture profonde et multi-technique pour les zones à haut risque ; un passage de smoke
+plus léger pour celles à faible risque.
+
+## Exemple travaillé : prioriser pour une release
+
+| Zone                                    | Probabilité                           | Impact                                   | Risque     | Investissement de test                                                                |
+| --------------------------------------- | ------------------------------------- | ---------------------------------------- | ---------- | ------------------------------------------------------------------------------------- |
+| Flux de paiement du checkout            | Moyenne (changements récents modérés) | Élevé (argent, légal)                    | **Élevé**  | Régression complète, toutes les techniques de conception, passage exploratoire manuel |
+| Nouvelle fonctionnalité « export PDF »  | Élevée (code entièrement nouveau)     | Moyen (utile mais pas critique)          | **Élevé**  | Couverture ciblée par techniques de conception, charte exploratoire                   |
+| Upload de photo de profil               | Faible (inchangé depuis des mois)     | Faible (cosmétique)                      | **Faible** | Smoke test uniquement                                                                 |
+| Tableau de bord de reporting admin seul | Moyenne                               | Faible (utilisateurs internes seulement) | **Moyen**  | Passage de régression léger                                                           |
+
+Remarquez que la fonctionnalité d'export et le flux de checkout atterrissent dans le même
+niveau de risque pour des raisons différentes — l'un parce qu'il est nouveau et non testé
+en production, l'autre parce que les conséquences d'un bug sont graves même si le code
+lui-même est stable. Le test basé sur le risque les traite de la même façon en termes
+d'investissement, alors qu'une heuristique naïve de « tester ce qui a le plus changé »
+aurait sous-investi dans le checkout, et qu'une heuristique naïve de « tester ce qui compte
+le plus pour l'entreprise » aurait sous-investi dans la nouvelle fonctionnalité d'export.
+
+<Callout type="best-practice">
+  Faites cet exercice de manière collaborative — avec les développeurs (qui connaissent le risque
+  technique) et le produit (qui connaît l'impact business) — plutôt que comme un jugement QA en
+  solo. Les évaluations de risque faites isolément ont tendance à être systématiquement biaisées
+  vers l'axe le plus proche de la personne qui les fait.
 </Callout>
+
+## Erreurs courantes
+
+- **Confondre « récemment changé » avec « haut risque ».** C'est un signal fort pour la
+  probabilité, mais ignorer l'impact peut vous amener à tester en profondeur une zone à
+  faible enjeu qui a été touchée par hasard, tandis qu'une zone stable et à fort enjeu reste
+  non vérifiée parce qu'« elle n'a pas changé ».
+- **Traiter l'évaluation des risques comme un exercice ponctuel.** Le risque évolue à mesure
+  que le code et l'entreprise changent — une zone qui était à faible risque à son
+  lancement peut devenir à haut risque une fois qu'elle traite de l'argent réel de clients
+  six mois plus tard.
+- **Utiliser la priorisation basée sur le risque pour justifier de sauter complètement le
+  test sur des zones à « faible risque ».** Faible risque signifie investissement plus
+  léger (un smoke test), pas investissement nul.
+
+## Points clés
+
+- Risque = probabilité × impact ; utilisez les deux axes, pas un seul.
+- Laissez le risque déterminer la profondeur et le choix de la technique, pas juste
+  « tester un peu de tout » ou « tester ce qui a le plus changé ».
+- Faites l'évaluation des risques de manière collaborative et révisez-la — le risque n'est
+  pas statique.

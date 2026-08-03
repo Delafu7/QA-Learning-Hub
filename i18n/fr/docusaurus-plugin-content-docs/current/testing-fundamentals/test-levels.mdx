@@ -1,12 +1,126 @@
 ---
 title: 'Niveaux de test'
+sidebar_position: 4
+description: Unitaire, intégration, composant, contrat, système, E2E et acceptation — ce que chacun vérifie réellement.
 ---
 
 # Niveaux de test
 
-Unitaire, intégration, composant, contrat, système, E2E et acceptation : chaque niveau décrit l'étendue du système qu'un test exerce. Choisir le niveau le moins coûteux capable de détecter le bon bug est la clé d'une suite de tests rapide et fiable.
+<LevelBadge level="beginner" /> <TimeEstimate minutes={15} />
 
-<Callout type="warning" title="Traduction en cours">
-  Cette page n'est pas encore entièrement traduite en français. Le résumé ci-dessus l'est ; pour le
-  contenu complet, passez à l'anglais avec le sélecteur de langue dans la barre de navigation.
+## Pourquoi c'est important dans le travail QA réel
+
+« Il nous faut plus de tests » ne veut rien dire sans préciser à quel niveau. Ajouter un
+test E2E pour un bug qu'un test unitaire aurait détecté en millisecondes est une erreur
+courante et coûteuse — c'est plus lent à écrire, plus lent à exécuter, et plus instable,
+sans confiance supplémentaire. Savoir à quoi sert chaque niveau, c'est comment vous
+choisissez le niveau le moins coûteux qui détecte réellement la classe de bug qui vous
+préoccupe.
+
+## Le concept
+
+Un niveau de test décrit **quelle étendue du système un test exerce**, d'une seule fonction
+au produit entier fonctionnant réellement.
+
+| Niveau             | Étendue                                                                                      | Propriétaire typique | Vitesse           |
+| ------------------ | -------------------------------------------------------------------------------------------- | -------------------- | ----------------- |
+| Unitaire           | Une seule fonction/classe/module, isolément                                                  | Développeurs         | Millisecondes     |
+| Intégration        | Deux unités ou plus travaillant ensemble (par ex. service + base de données)                 | Développeurs         | Rapide (secondes) |
+| Composant          | Un composant d'UI isolément, avec un moteur de rendu réel mais des dépendances simulées      | Développeurs / QA    | Rapide            |
+| Contrat            | L'interface entre deux services correspond à ce que les deux côtés attendent                 | Développeurs         | Rapide            |
+| Système            | L'application entière, généralement avec des dépendances réelles ou réalistes                | QA                   | Plus lent         |
+| Bout en bout (E2E) | Un parcours utilisateur complet à travers la pile réelle (ou quasi réelle), souvent via l'UI | QA                   | Lent              |
+| Acceptation        | Le système répond-il aux exigences métier/utilisateur convenues                              | QA / Produit         | Variable          |
+
+### Tests unitaires
+
+Testent une unité de code avec tout ce qui est externe remplacé par une doublure de test.
+Rapides, localisation précise de l'échec, peu coûteux à écrire et maintenir. Ne peuvent pas
+détecter les problèmes d'intégration — une calculatrice de paiement parfaitement testée
+unitairement et un service de commande parfaitement testé unitairement peuvent quand même
+échouer ensemble si leur contrat ne correspond pas.
+
+### Tests d'intégration
+
+Vérifient que deux unités réelles ou plus coopèrent correctement — un repository contre
+une base de données réelle (ou réaliste), un client contre un vrai serveur HTTP. Plus lents
+que les tests unitaires, mais ils détectent la classe de bug que les tests unitaires ne
+peuvent structurellement pas détecter : de mauvaises hypothèses sur la façon dont les
+pièces s'assemblent.
+
+### Tests de composants
+
+Courants dans le travail frontend : rendre un seul composant d'UI avec un vrai DOM/
+navigateur mais en simulant ses dépendances de données. Plus rapides et plus stables qu'un
+test E2E complet pour vérifier le comportement propre d'un composant (est-ce que ce menu
+déroulant s'ouvre, est-ce que ce formulaire affiche une erreur de validation), sans avoir
+besoin d'un backend en cours d'exécution. Playwright supporte cela — voir [le test de
+composants au Niveau 3](/playwright/level-3-advanced).
+
+### Tests de contrat
+
+Vérifient que les attentes d'un consommateur envers l'API d'un fournisseur correspondent à
+ce que le fournisseur retourne réellement, sans faire tourner les deux services ensemble.
+Utile quand les services appartiennent à des équipes différentes et que vous voulez
+détecter un changement d'API cassant avant qu'il n'atteigne un environnement partagé,
+plutôt que de le découvrir dans une suite E2E instable et coûteuse.
+
+### Tests système
+
+Testent l'application entière comme une boîte noire, généralement avec des dépendances
+réelles (ou réalistes), mais pas nécessairement via l'UI — cela pourrait être via des API.
+Plus large que les tests d'intégration, plus étroit qu'un parcours E2E complet via l'UI.
+
+### Tests de bout en bout
+
+Pilotent la vraie UI à travers un parcours utilisateur complet — se connecter, ajouter au
+panier, passer à la caisse — contre un environnement aussi proche que possible de la
+production. La plus grande confiance que le comportement _visible par l'utilisateur_
+fonctionne, mais aussi les plus lents, les plus coûteux à maintenir, et les plus sujets à
+l'instabilité, car ils dépendent du plus grand nombre de pièces mobiles.
+
+### Tests d'acceptation
+
+Vérifient que le système répond aux critères d'acceptation convenus pour un travail
+spécifique — il s'agit autant de _valider que la bonne chose a été construite_ que de
+vérifier qu'elle a été construite correctement. Souvent exprimés en langage métier
+(Étant donné/Quand/Alors) pour que des non-ingénieurs puissent les lire et les approuver.
+
+## Pourquoi la forme compte : la pyramide
+
+Parce que les niveaux inférieurs sont moins coûteux et plus rapides, et que les niveaux
+supérieurs détectent des bugs que les niveaux inférieurs ne peuvent structurellement pas
+détecter, la plupart des stratégies de test visent **beaucoup** de tests unitaires,
+**moins** de tests d'intégration, et un **petit nombre** de tests E2E couvrant les chemins
+critiques. Cette forme — et son mode d'échec bien connu — a sa propre page :
+[pyramide vs. trophée vs. cône de glace](/testing-fundamentals/test-pyramid-trophy-icecream).
+
+<Callout type="best-practice">
+  Avant d'ajouter un test au niveau E2E, demandez-vous : « un test au niveau unitaire ou
+  d'intégration aurait-il détecté ceci ? » Si oui, écrivez-le là plutôt — vous obtiendrez la même
+  confiance en une fraction du temps, s'exécutant en CI en quelques secondes au lieu de minutes.
 </Callout>
+
+## Erreurs courantes
+
+- **N'avoir que des tests E2E.** Parfois appelé le « cône de glace » — voir la page dédiée.
+  Cela arrive quand la QA possède tout le test et que les développeurs n'en possèdent
+  aucun ; la solution est organisationnelle, pas seulement technique.
+- **Confondre « test d'intégration » avec « tout test qui n'est pas un test unitaire ».**
+  Les tests de contrat, de composants et système sont tous distincts des tests
+  d'intégration et les uns des autres — les confondre rend difficile de raisonner sur ce
+  qui est réellement couvert.
+- **Sauter les tests de contrat entre services et compter sur l'E2E pour détecter la dérive
+  d'intégration.** Ça marche, mais lentement et à grand coût — vous découvrez qu'un contrat
+  est cassé seulement quand un parcours utilisateur complet échoue, souvent bien plus tard
+  que le moment où le changement cassant a été fait.
+
+## Points clés
+
+- Niveau de test = étendue (combien du système est exercé), indépendant du type de test
+  (ce que vous vérifiez) — voir [types de test](/testing-fundamentals/test-types).
+- Préférez le niveau le plus bas qui peut réellement détecter le bug qui vous intéresse ;
+  c'est moins coûteux, plus rapide, et plus stable.
+- Les tests E2E et d'acceptation sont essentiels pour la confiance dans le parcours
+  utilisateur mais sont le niveau le plus coûteux — réservez-les pour ce que seuls eux
+  peuvent vérifier.

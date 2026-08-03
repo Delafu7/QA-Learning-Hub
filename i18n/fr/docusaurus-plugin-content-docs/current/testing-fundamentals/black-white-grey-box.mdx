@@ -1,12 +1,94 @@
 ---
 title: 'Boîte noire, boîte blanche, boîte grise'
+sidebar_position: 7
+description: Quelle connaissance interne un test utilise, et comment cela détermine ce qu'il peut trouver.
 ---
 
 # Boîte noire, boîte blanche, boîte grise
 
-Cet axe est indépendant du niveau et du type de test : il s'agit de la connaissance interne utilisée pour concevoir un test, ce qui change la catégorie de bugs que vous pouvez trouver.
+<LevelBadge level="beginner" /> <TimeEstimate minutes={10} />
 
-<Callout type="warning" title="Traduction en cours">
-  Cette page n'est pas encore entièrement traduite en français. Le résumé ci-dessus l'est ; pour le
-  contenu complet, passez à l'anglais avec le sélecteur de langue dans la barre de navigation.
+## Pourquoi c'est important dans le travail QA réel
+
+Cet axe est indépendant à la fois du [niveau](/testing-fundamentals/test-levels) et du
+[type](/testing-fundamentals/test-types) de test — il s'agit de _combien vous en savez sur
+les internes_ quand vous concevez le test, et cela change quelles catégories de bugs vous
+êtes en mesure de trouver. Une équipe qui ne teste qu'en boîte noire manquera
+systématiquement une catégorie de bugs que les techniques de boîte blanche existent
+spécifiquement pour détecter.
+
+## Le concept
+
+**Le test en boîte noire** conçoit des cas de test uniquement à partir des spécifications
+et des exigences, sans connaissance de l'implémentation interne. Vous testez ce que le
+système est censé faire, depuis l'extérieur. La majeure partie de ce qui se trouve dans les
+[techniques de conception de tests](/testing-fundamentals/test-design-techniques) —
+partitionnement en classes d'équivalence, valeurs limites, tables de décision — est de la
+boîte noire par nature. La plupart des tests E2E et d'acceptation sont de la boîte noire.
+
+**Le test en boîte blanche** (aussi appelé test structurel ou boîte de verre) utilise la
+connaissance de la structure interne du code pour concevoir des tests — par exemple,
+s'assurer que chaque branche d'un `if/else` est exercée, ou que chaque ligne est couverte.
+C'est en grande partie ce que font les tests unitaires : vous pouvez voir le code, donc vous
+pouvez délibérément cibler les chemins qui le traversent.
+
+**Le test en boîte grise** se situe entre les deux : vous avez une connaissance partielle
+des internes — peut-être connaissez-vous le schéma de la base de données ou le contrat de
+l'API, mais pas l'implémentation — et vous l'utilisez pour concevoir des tests boîte noire
+plus intelligents. Savoir qu'un champ correspond à une colonne de base de données
+spécifique avec une contrainte `VARCHAR(50)`, par exemple, vous indique exactement où placer
+un test de valeur limite, même si vous testez toujours via l'interface publique.
+
+| Approche      | Connaissance utilisée                                   | Trouve                                                                                |
+| ------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| Boîte noire   | Exigences/spécification uniquement                      | Comportement ne correspondant pas à la spécification, exigences non couvertes         |
+| Boîte blanche | Code source, branches, chemins                          | Code inaccessible, branches non testées, erreurs de logique invisibles de l'extérieur |
+| Boîte grise   | Internes partiels (schéma, contrat d'API, architecture) | Tests boîte noire ciblés plus intelligemment, problèmes aux limites d'intégration     |
+
+<Callout type="qa-insight">
+  La couverture de code est un concept de boîte blanche — cela signifie littéralement « quelles
+  lignes/branches les tests ont-ils exécutées ». Une suite de boîte noire peut avoir une couverture
+  de code élevée par accident, mais vous ne pouvez *cibler* délibérément les lacunes de couverture
+  que si vous regardez le code, ce qui fait de la fermeture des lacunes de couverture une activité
+  intrinsèquement de boîte blanche.
 </Callout>
+
+## Exemple
+
+Tester une fonctionnalité de « transfert de fonds » :
+
+- **Boîte noire** : d'après la spécification, les transferts doivent échouer si le montant
+  dépasse le solde — vous testez cela en soumettant un montant juste au-dessus du solde et
+  en vérifiant l'erreur attendue, sans savoir comment la vérification est implémentée.
+- **Boîte blanche** : en regardant le code, vous trouvez que la vérification du solde a deux
+  branches séparées — une pour quand la devise du compte de l'expéditeur correspond à la
+  devise du transfert, une pour un chemin de conversion de devise. Un test boîte noire
+  n'utilisant que des transferts dans la même devise n'exercerait jamais la branche de
+  conversion.
+- **Boîte grise** : vous savez (grâce à la documentation de l'API, pas au code) que les
+  montants sont stockés en centimes entiers. Cela vous indique de tester avec des valeurs
+  exactes par rapport à des valeurs décalées d'un centime, même si vous n'appelez toujours
+  que l'API publique.
+
+## Erreurs courantes
+
+- **Compter sur QA pour faire 100% du test en boîte noire, sans couverture boîte blanche
+  de la part des développeurs.** Certains bugs (code mort, branches d'erreur non testées,
+  logique techniquement inaccessible depuis n'importe quelle entrée documentée) ne sont
+  détectables qu'en regardant le code — c'est pourquoi les tests unitaires, intrinsèquement
+  boîte blanche, comptent même quand la couverture boîte noire E2E semble complète.
+- **Confondre « boîte blanche » avec « test unitaire ».** Ils se chevauchent beaucoup mais
+  ne sont pas synonymes — vous pouvez écrire un test boîte noire au niveau unitaire (en
+  appelant une fonction en utilisant uniquement son contrat documenté) et un test boîte
+  blanche à un niveau supérieur (un test d'intégration délibérément écrit pour atteindre un
+  chemin de code spécifique vu dans le code source).
+
+## Points clés
+
+- La boîte noire utilise uniquement la spécification ; la boîte blanche utilise le code ;
+  la boîte grise utilise une connaissance interne partielle pour affiner les tests boîte
+  noire.
+- La couverture de code est intrinsèquement une mesure de boîte blanche — vous devez voir
+  le code pour savoir ce qui n'est pas testé.
+- Les trois approches trouvent des classes de bugs différentes ; une stratégie de test
+  mature utilise les trois, pas seulement celle qui correspond à votre rôle.

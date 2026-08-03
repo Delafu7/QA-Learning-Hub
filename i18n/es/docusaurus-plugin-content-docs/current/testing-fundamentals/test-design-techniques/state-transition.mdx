@@ -1,13 +1,99 @@
 ---
 title: 'Testing de transición de estados'
+sidebar_position: 5
+description: Para cualquier cosa con estados distintos y reglas sobre cómo puedes moverte entre ellos.
 ---
 
 # Testing de transición de estados
 
-Para cualquier cosa con estados definidos y reglas sobre cómo moverse entre ellos, esta técnica prueba las transiciones válidas, las inválidas y las secuencias de varios pasos.
+<LevelBadge level="beginner" /> <TimeEstimate minutes={15} />
 
-<Callout type="warning" title="Traducción en curso">
-  Esta página todavía no está traducida por completo al español. El resumen de arriba sí lo está;
-  para el contenido completo, cambia el idioma a inglés con el selector de idioma en la barra de
-  navegación.
+## Por qué importa en el trabajo real de QA
+
+Los estados de pedidos, los estados de suscripción, los pasos de un asistente, los estados
+de cuenta — cualquier cosa que se mueva a través de un conjunto definido de estados con
+reglas sobre qué transiciones son legales es una fuente común de bugs que otras técnicas no
+apuntan bien. La clase específica de bug que esto detecta: que se **permita una transición
+inválida** (cancelar un pedido que ya se envió) o que se **bloquee una transición válida**
+(no poder reactivar una suscripción pausada). Ninguno de los dos aparece al probar un solo
+estado de forma aislada.
+
+## El concepto
+
+Modela el sistema como un conjunto de **estados** y las **transiciones** permitidas entre
+ellos, y luego diseña pruebas para:
+
+- Cada transición válida (¿el sistema se mueve correctamente del estado A al estado B
+  cuando debería?)
+- Transiciones inválidas (¿el sistema se _rehúsa_ correctamente a moverse del estado A al
+  estado C cuando ese salto no está permitido?)
+- Secuencias de transición de varios pasos que podrían revelar estado que no se reinició o
+  se arrastró incorrectamente
+
+## Ejemplo resuelto: el ciclo de vida del estado de un pedido
+
+```mermaid
+stateDiagram-v2
+    [*] --> Realizado
+    Realizado --> Pagado
+    Realizado --> Cancelado
+    Pagado --> Enviado
+    Pagado --> Cancelado
+    Enviado --> Entregado
+    Enviado --> Devuelto
+    Entregado --> Devuelto
+    Cancelado --> [*]
+    Entregado --> [*]
+```
+
+De este diagrama, las transiciones válidas incluyen Realizado→Pagado, Pagado→Enviado,
+Enviado→Entregado. Las transiciones inválidas — las que **no tienen flecha** entre
+ellas — incluyen Realizado→Enviado (no se puede enviar antes de pagar), Entregado→Cancelado
+(no se puede cancelar después de la entrega; una devolución es la ruta correcta), y
+Cancelado→Pagado (un pedido cancelado es terminal).
+
+Una suite de pruebas basada en transición de estados incluye:
+
+| Prueba    | Transición                     | Esperado                                                                                  |
+| --------- | ------------------------------ | ----------------------------------------------------------------------------------------- |
+| Válida    | Realizado → Pagado             | Tiene éxito, el estado se actualiza                                                       |
+| Válida    | Pagado → Enviado               | Tiene éxito                                                                               |
+| Inválida  | Realizado → Enviado            | Rechazado — se requiere pago primero                                                      |
+| Inválida  | Entregado → Cancelado          | Rechazado — usar Devolución en su lugar                                                   |
+| Inválida  | Cancelado → Pagado             | Rechazado — cancelado es terminal                                                         |
+| Secuencia | Realizado → Pagado → Cancelado | La lógica de reembolso se dispara correctamente (el estado era Pagado, no solo Realizado) |
+
+Esa última fila importa: cancelar desde "Pagado" debería disparar un reembolso, mientras
+que cancelar desde "Realizado" (antes del pago) no debería. Una prueba que solo comprueba
+"se puede cancelar" sin comprobar _desde qué estado previo_ cancelaste pasaría por alto un
+bug donde la lógica de reembolso no se dispara correctamente.
+
+<Callout type="tip">
+  Si nadie ha dibujado este diagrama antes, dibujarlo es el trabajo de diseño de pruebas — y, como
+  las tablas de decisión, hacerlo normalmente revela estados o transiciones que los requisitos
+  originales nunca abordaron explícitamente (¿qué le pasa a un pedido Enviado que nunca se Entrega
+  ni se Devuelve?).
 </Callout>
+
+## Errores comunes
+
+- **Probar solo las transiciones válidas.** Las inválidas — demostrar que el sistema
+  correctamente rechaza un salto ilegal — son igual de importantes y son las que el testing
+  improvisado tiene más probabilidad de saltarse.
+- **Probar transiciones de forma aislada en vez de como secuencias.** Algunos bugs solo
+  aparecen cuando el estado se arrastra incorrectamente a través de varias transiciones
+  (como el ejemplo del reembolso arriba) — una prueba de una sola transición no puede
+  detectar eso.
+- **No dibujar el diagrama en absoluto y depender del conocimiento tribal de "qué estados
+  son válidos".** Si no está escrito, distintas personas no estarán de acuerdo sobre qué
+  transiciones deberían ser legales, y ese desacuerdo se manifestará después como un
+  triaje de bugs inconsistente.
+
+## Puntos clave
+
+- Modela estados y transiciones explícitamente (un diagrama, no solo un modelo mental)
+  antes de diseñar pruebas.
+- Prueba transiciones válidas, transiciones inválidas, y secuencias de varios pasos — cada
+  una detecta una clase distinta de bug.
+- Construir el diagrama de estados en sí a menudo saca a la luz estados y transiciones que
+  la especificación original nunca abordó.

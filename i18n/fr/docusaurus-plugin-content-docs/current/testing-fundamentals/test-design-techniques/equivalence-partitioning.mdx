@@ -1,12 +1,83 @@
 ---
 title: "Partitionnement en classes d'équivalence"
+sidebar_position: 2
+description: Regroupez les entrées en classes censées se comporter de la même façon, et testez un représentant par classe.
 ---
 
 # Partitionnement en classes d'équivalence
 
-Regroupez les entrées en classes censées se comporter de manière identique et testez un représentant par classe, plutôt que d'essayer de tester chaque valeur possible.
+<LevelBadge level="beginner" /> <TimeEstimate minutes={15} />
 
-<Callout type="warning" title="Traduction en cours">
-  Cette page n'est pas encore entièrement traduite en français. Le résumé ci-dessus l'est ; pour le
-  contenu complet, passez à l'anglais avec le sélecteur de langue dans la barre de navigation.
+## Pourquoi c'est important dans le travail QA réel
+
+Tester « chaque entrée possible » pour un champ qui accepte, disons, n'importe quel entier
+est impossible. Le partitionnement en classes d'équivalence est la technique qui rend
+possible le test d'un tel champ : au lieu de tester chaque valeur, vous testez une valeur
+de chaque groupe de valeurs que le système est _censé_ traiter de manière identique, selon
+la théorie que si le système gère correctement un représentant, il gère correctement le
+reste de ce groupe aussi — et sinon, vous avez trouvé un bug dans la façon dont le
+regroupement lui-même est implémenté.
+
+## Le concept
+
+Divisez l'espace des entrées en **partitions** (classes d'équivalence) où chaque valeur
+d'une partition devrait produire le même type de résultat. Testez une valeur de chaque
+partition plutôt que plusieurs valeurs de la même — tester trois âges valides
+supplémentaires entre 18 et 65 ne vous apprend rien que le premier ne vous ait déjà appris.
+
+Les partitions se déclinent en deux saveurs :
+
+- **Partitions valides** — entrées que le système devrait accepter et traiter normalement.
+- **Partitions invalides** — entrées que le système devrait rejeter, avec une erreur
+  appropriée.
+
+## Exemple travaillé : un champ d'âge pour une inscription de compte
+
+Règle : l'âge doit être un nombre entier de 18 à 120 inclus.
+
+| Partition                       | Valeur d'exemple | Résultat attendu                            |
+| ------------------------------- | ---------------- | ------------------------------------------- |
+| Invalide — trop bas             | -5               | Rejeté                                      |
+| Invalide — sous le minimum      | 17               | Rejeté                                      |
+| Valide                          | 45               | Accepté                                     |
+| Invalide — au-dessus du maximum | 121              | Rejeté                                      |
+| Invalide — non numérique        | "abc"            | Rejeté                                      |
+| Invalide — décimal              | 25.5             | Rejeté (si le champ exige un nombre entier) |
+
+Six cas de test, un par partition, au lieu de tester chaque entier de -100 à 200. Notez que
+cette table chevauche déjà l'[analyse des valeurs
+limites](/testing-fundamentals/test-design-techniques/boundary-value-analysis) — 17 et 121
+sont des valeurs limites en plus d'être des représentants de partition invalide. En
+pratique, les deux techniques sont presque toujours appliquées ensemble ; le
+partitionnement en classes d'équivalence vous dit _quels groupes_ existent, l'analyse des
+valeurs limites vous dit _exactement où_, dans et autour de chaque groupe, placer votre
+point de test.
+
+<Callout type="tip">
+  Une erreur courante est de n'identifier que les partitions valides et invalides « évidentes » et
+  de manquer celles comme l'entrée non numérique ou le mauvais type de donnée. Demandez « quels sont
+  tous les types fondamentalement différents d'entrée incorrecte ici », pas seulement « quel nombre
+  est hors de la plage ».
 </Callout>
+
+## Erreurs courantes
+
+- **Tester plusieurs valeurs de la même partition et appeler cela minutieux.** Trois âges
+  valides au milieu de la plage n'est pas plus minutieux qu'un seul — c'est le même test,
+  répété.
+- **Oublier complètement les partitions invalides.** Il est facile de se concentrer sur
+  « est-ce que ça marche avec une bonne entrée » et de sauter « est-ce que ça rejette
+  correctement une mauvaise entrée », qui est généralement là où vivent les bugs les plus
+  intéressants (et les problèmes de sécurité).
+- **Manquer des partitions qui ne concernent pas la valeur elle-même** — par ex., un champ
+  numérique qui accepte des nombres mais devrait aussi gérer une entrée vide/nulle comme sa
+  propre partition.
+
+## Points clés
+
+- Regroupez les entrées en classes censées être traitées de manière identique ; testez un
+  représentant par classe au lieu de tester exhaustivement.
+- Incluez toujours les partitions invalides, pas seulement les valides.
+- Le partitionnement en classes d'équivalence et l'analyse des valeurs limites sont presque
+  toujours utilisés ensemble — le partitionnement trouve les groupes, les limites trouvent
+  les bords exacts à l'intérieur de ceux-ci.

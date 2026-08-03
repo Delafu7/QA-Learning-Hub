@@ -1,12 +1,111 @@
 ---
 title: "Devination d'erreurs et chartes exploratoires"
+sidebar_position: 7
+description: Des moyens structurés d'exploiter l'intuition et l'expérience du testeur, plutôt que de les laisser sans structure.
 ---
 
 # Devination d'erreurs et chartes exploratoires
 
-Des moyens structurés d'exploiter l'intuition et l'expérience du testeur, plutôt que de les laisser sans structure : une liste de catégories d'erreurs courantes et des chartes exploratoires avec une mission et une limite de temps.
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={15} />
 
-<Callout type="warning" title="Traduction en cours">
-  Cette page n'est pas encore entièrement traduite en français. Le résumé ci-dessus l'est ; pour le
-  contenu complet, passez à l'anglais avec le sélecteur de langue dans la barre de navigation.
+## Pourquoi c'est important dans le travail QA réel
+
+Chaque technique formelle des pages précédentes fonctionne à partir d'un modèle explicite —
+une spécification, un ensemble de règles, un diagramme d'états. Mais les testeurs
+expérimentés trouvent régulièrement des bugs qu'aucun modèle formel n'aurait prédits, en
+utilisant une reconnaissance de motifs construite en ayant vu des bugs similaires
+auparavant. La devination d'erreurs et le test exploratoire sont comment vous transformez
+cette expérience en une pratique reproductible au lieu de la laisser comme un « tâtonnement »
+non structuré, difficile à planifier, difficile à limiter dans le temps, et difficile à
+transmettre à quelqu'un d'autre.
+
+## Devination d'erreurs
+
+La devination d'erreurs consiste à essayer délibérément des entrées et des actions que vous
+_prévoyez_ de casser le système, sur la base de motifs de bugs courants et d'expérience
+antérieure — pas parce qu'une spécification le dit, mais parce que vous avez déjà vu cette
+classe de bug auparavant.
+
+Catégories courantes à deviner, pour presque n'importe quelle fonctionnalité :
+
+- **Entrée vide/nulle/manquante** — chaînes vides, valeurs nulles, champs requis manquants
+- **Extrêmes** — chaînes très longues, très grands nombres, listes avec énormément
+  d'éléments
+- **Caractères spéciaux** — Unicode, emoji, métacaractères SQL/HTML, entrée uniquement
+  composée d'espaces
+- **Timing** — double-cliquer sur un bouton de soumission, naviguer ailleurs en cours de
+  requête, sessions expirées
+- **Concurrence** — deux utilisateurs modifiant le même enregistrement, une course entre
+  deux requêtes
+- **Limites de ressources** — disque plein, timeout réseau, limites de débit
+- **Inverser l'ordre attendu** — soumettre l'étape 3 d'un assistant avant l'étape 1
+
+La devination d'erreurs fonctionne mieux comme une checklist que vous maintenez activement
+que comme un exercice purement mental — après chaque incident en production, demandez-vous
+« quelle catégorie d'entrée ou de problème de timing a causé ceci, et notre checklist de
+devination d'erreurs l'aurait-elle détecté » et ajoutez-la si non.
+
+## Chartes exploratoires
+
+Le test exploratoire est la conception, l'exécution et l'apprentissage de tests
+simultanés — vous n'écrivez pas de cas de test à l'avance ; vous utilisez ce que vous
+apprenez de chaque action pour décider de la suivante. Bien fait, ce n'est pas « cliquer au
+hasard » — c'est guidé par une **charte** : une mission spécifique et une limite de temps.
+
+Une charte a généralement cette forme :
+
+> **Explorez** [zone/fonctionnalité] **avec** [outils/techniques/données/personas] **pour
+> découvrir** [information ou risque spécifique que vous ciblez]. **Limite de temps :**
+> [durée].
+
+**Exemple de charte :**
+
+> Explorez le champ de code de réduction du flux de checkout, en utilisant des codes
+> expirés, des codes d'autres régions, et des codes en casse mixte, pour découvrir si la
+> validation est appliquée de manière cohérente entre le client et le serveur. Limite de
+> temps : 30 minutes.
+
+Pendant la session, gardez des notes brèves : ce que vous avez essayé, ce que vous avez
+trouvé, les questions de suivi, et tout bug signalé. Cela transforme une activité
+intrinsèquement non scriptée en quelque chose avec une trace écrite — vous pouvez rapporter
+ce qui a été couvert, et quelqu'un d'autre pourrait reprendre là où vous vous êtes arrêté.
+
+<Callout type="qa-insight">
+  Une bonne charte est assez spécifique pour concentrer la session mais assez ouverte pour vous
+  laisser suivre des fils intéressants. « Teste la page de checkout » est trop vague pour concentrer
+  quoi que ce soit ; « vérifie que chaque bouton fonctionne » teste l'implémentation, pas la
+  découverte d'information. Visez une charte qui nomme un risque sur lequel vous essayez
+  d'apprendre.
 </Callout>
+
+## Comment cela s'articule avec les techniques formelles
+
+La devination d'erreurs et le test exploratoire ne remplacent pas le partitionnement en
+classes d'équivalence, les valeurs limites, les tables de décision, ou le test de
+transition d'états — ils couvrent le vide que ces techniques ne peuvent structurellement
+pas couvrir : tout ce que la spécification n'a pas anticipé. Une approche mature utilise les
+techniques formelles pour construire une couverture de base systématique, puis consacre le
+temps restant à l'exploration guidée par charte ciblant les zones où l'équipe a le moins de
+confiance.
+
+## Erreurs courantes
+
+- **Traiter le test exploratoire comme une excuse pour sauter complètement la conception de
+  test.** Sans charte ni limite de temps, le « test exploratoire » dégénère en clics sans
+  focus, difficiles à rapporter et faciles à sous- ou sur-investir.
+- **Ne jamais noter ce qui a été trouvé.** Les sessions exploratoires qui ne produisent pas
+  de notes ou de rapports de bugs sont effectivement invisibles — personne d'autre ne peut
+  vérifier ce qui a été couvert, et la connaissance est perdue si la personne qui a mené la
+  session quitte l'équipe.
+- **Ne deviner les erreurs qu'à partir de vos propres bugs passés.** Mutualisez cela dans
+  toute l'équipe — une checklist partagée et vivante de « choses qui nous ont déjà mordus »
+  est bien plus précieuse que la mémoire d'une seule personne.
+
+## Points clés
+
+- La devination d'erreurs transforme l'intuition du testeur en une checklist de motifs de
+  bugs courants, rafraîchie après chaque incident.
+- Le test exploratoire utilise une charte (mission + limite de temps) pour rendre le test
+  non scripté concentré, rapportable, et reproductible — pas juste « tâtonner ».
+- Ces techniques couvrent le vide que les techniques formelles, basées sur des modèles, ne
+  peuvent structurellement pas couvrir : tout ce que personne n'a pensé à spécifier.

@@ -1,13 +1,92 @@
 ---
 title: 'Tipos de prueba'
+sidebar_position: 5
+description: Funcional, regresión, humo, cordura, exploratorio, y la familia no funcional.
 ---
 
 # Tipos de prueba
 
-Funcional, regresión, smoke, sanity, exploratorio y la familia no funcional (rendimiento, seguridad, accesibilidad, usabilidad, compatibilidad). El tipo responde qué estás comprobando, independientemente de en qué nivel se ejecuta.
+<LevelBadge level="beginner" /> <TimeEstimate minutes={15} />
 
-<Callout type="warning" title="Traducción en curso">
-  Esta página todavía no está traducida por completo al español. El resumen de arriba sí lo está;
-  para el contenido completo, cambia el idioma a inglés con el selector de idioma en la barra de
-  navegación.
+## Por qué importa en el trabajo real de QA
+
+El "tipo" responde _qué estás comprobando_, independientemente de _dónde_ se ejecuta la
+prueba (eso es el [nivel de prueba](/testing-fundamentals/test-levels)). Confundir esto
+causa problemas reales — "necesitamos más pruebas de regresión" y "necesitamos más pruebas
+E2E" son peticiones distintas, y tratarlas como la misma lleva a la solución equivocada.
+Conocer el vocabulario también te permite acotar el trabajo con precisión: "haz una prueba
+de humo a este build" es una petición de cinco minutos; "haz testing de regresión de este
+release" puede ser de horas.
+
+## Tipos funcionales
+
+**El testing funcional** comprueba que el software hace lo que se supone que debe hacer,
+según su comportamiento especificado — el significado cotidiano de "probar una
+funcionalidad".
+
+- **Testing de regresión** — volver a ejecutar pruebas tras un cambio para confirmar que
+  nada que antes funcionaba se rompió. Para esto sirve la mayor parte de una suite
+  automatizada.
+- **Prueba de humo (smoke testing)** — un conjunto pequeño y rápido de comprobaciones de que
+  el build no está fundamentalmente roto (la app arranca, puedes iniciar sesión, la página
+  de inicio carga) antes de invertir más tiempo de testing en él. Recibe su nombre de la
+  práctica de la industria electrónica de encender una placa nueva y comprobar que no salga
+  humo antes de hacer algo más detallado.
+- **Prueba de cordura (sanity testing)** — una comprobación estrecha y enfocada de que una
+  corrección o un cambio pequeño específico funciona según lo previsto, sin volver a probar
+  toda el área alrededor. Menor en alcance que una pasada completa de regresión,
+  normalmente hecha justo después de que se implementa una corrección.
+- **Testing exploratorio** — aprendizaje, diseño y ejecución de pruebas simultáneos, guiados
+  por una carta (un objetivo y un tiempo límite) en vez de un guion preescrito.
+  Deliberadamente sin guion para que el tester pueda seguir lo que descubre en el momento —
+  aquí es donde la mayoría de los testers encuentran los bugs que una suite de pruebas fija
+  nunca habría pensado en comprobar.
+
+<Callout type="tip">
+  Es fácil confundir humo y cordura. Humo = "¿este build siquiera es usable?" (amplio, superficial,
+  antes de un testing más profundo). Cordura = "¿funciona esta corrección específica?" (estrecho,
+  profundo, después de un cambio). Regresión = "¿rompimos algo más?" (amplio, profundo, el grande).
 </Callout>
+
+## Tipos no funcionales
+
+**El testing no funcional** comprueba _qué tan bien_ hace el software lo que hace, no _si_
+lo hace.
+
+| Tipo           | Pregunta que responde                                                           |
+| -------------- | ------------------------------------------------------------------------------- |
+| Rendimiento    | ¿Es lo bastante rápido, bajo carga esperada y máxima?                           |
+| Seguridad      | ¿Se puede explotar — inyectar, evadir, filtrar?                                 |
+| Accesibilidad  | ¿Pueden usarlo personas que usan tecnología de asistencia o con discapacidades? |
+| Usabilidad     | ¿Pueden los usuarios reales lograr su objetivo sin fricción?                    |
+| Compatibilidad | ¿Funciona en los navegadores, dispositivos y versiones de SO que soportas?      |
+
+Los problemas no funcionales suelen ser invisibles en una pasada de testing funcional
+normal — una funcionalidad puede ser 100% correcta funcionalmente y aun así ser inusable a
+escala (rendimiento), inusable para un usuario de lector de pantalla (accesibilidad), o
+trivialmente explotable (seguridad). Necesitan atención dedicada y a menudo herramientas
+dedicadas: herramientas de pruebas de carga para el rendimiento, `axe` o similar para
+comprobaciones automáticas de accesibilidad (cubierto de forma práctica en [Playwright
+Nivel 3](/playwright/level-3-advanced)), y escáneres especializados o pentesting manual
+para seguridad.
+
+## Errores comunes
+
+- **Tratar "ejecutamos la suite de regresión" como si cubriera el riesgo no funcional.** Una
+  suite de regresión funcional en verde no dice nada sobre si la página es usable con un
+  lector de pantalla o se cae con 10 veces el tráfico normal.
+- **Saltarse la prueba de humo "para ahorrar tiempo".** Ejecutar una pasada completa de
+  regresión contra un build fundamentalmente roto desperdicia mucho más tiempo del que
+  habría costado la prueba de humo de cinco minutos.
+- **Tratar el testing exploratorio como andar sin estructura ni valor.** El buen testing
+  exploratorio tiene una carta, un tiempo límite, y produce notas y bugs de seguimiento — es
+  una disciplina, no la ausencia de una.
+
+## Puntos clave
+
+- Tipo (qué estás comprobando) y nivel (dónde se ejecuta) son independientes — siempre deja
+  claro a cuál te refieres.
+- Humo, cordura y regresión difieren en alcance y momento, no solo en nombre.
+- El testing no funcional (rendimiento, seguridad, accesibilidad, usabilidad,
+  compatibilidad) necesita atención deliberada y separada — no ocurre gratis como efecto
+  secundario del testing funcional.

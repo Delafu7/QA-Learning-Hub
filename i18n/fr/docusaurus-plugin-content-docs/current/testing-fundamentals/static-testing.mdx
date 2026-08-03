@@ -1,12 +1,85 @@
 ---
 title: 'Test statique'
+sidebar_position: 10
+description: Revues, linting et analyse statique — trouver des défauts sans exécuter le logiciel.
 ---
 
 # Test statique
 
-Les revues, le linting et l'analyse statique trouvent des défauts sans exécuter le logiciel, ce qui en fait la forme la moins coûteuse de shift-left qui existe.
+<LevelBadge level="beginner" /> <TimeEstimate minutes={10} />
 
-<Callout type="warning" title="Traduction en cours">
-  Cette page n'est pas encore entièrement traduite en français. Le résumé ci-dessus l'est ; pour le
-  contenu complet, passez à l'anglais avec le sélecteur de langue dans la barre de navigation.
+## Pourquoi c'est important dans le travail QA réel
+
+Tout ce qui a été couvert jusqu'ici dans ce parcours est du **test dynamique** — cela
+nécessite d'exécuter le logiciel. Le test statique trouve des défauts en examinant un
+artefact (code, exigences, un document de conception) **sans jamais l'exécuter**, ce qui
+signifie que cela peut se produire avant même qu'il y ait quoi que ce soit à exécuter — la
+forme la plus pure de [shift-left](/testing-fundamentals/quality-qa-qc-testing). Un défaut
+détecté lors d'une revue d'exigences coûte une conversation ; le même défaut détecté par un
+test dynamique trois sprints plus tard coûte beaucoup plus cher.
+
+## Le concept
+
+### Revues
+
+Examen structuré d'un artefact par des personnes autres que son auteur, à la recherche de
+défauts. Les revues vont de l'informel (un collègue lit votre ticket avant que vous ne
+commenciez le travail) au formel (un walkthrough programmé avec des rôles définis et une
+checklist). Ce qui rend une revue efficace n'est pas la formalité — c'est de savoir si les
+relecteurs cherchent réellement des problèmes, pas juste survolent pour approuver. Les
+revues d'exigences et de conception sont là où les testeurs ont une partie de leur plus fort
+levier : détecter une exigence ambiguë ou contradictoire avant que le code n'existe évite
+tous les défauts en aval que cette exigence aurait causés.
+
+### Linting
+
+Analyse automatisée et basée sur des règles du style de code et des motifs d'erreur
+courants — variables inutilisées, formatage incohérent, code inaccessible, comparaisons
+manifestement incorrectes (`=` là où `==` était voulu). Les linters s'exécutent en
+quelques secondes, détectent une classe de bugs réelle (bien qu'étroite), et — de manière
+critique — ne se fatiguent jamais ni ne sautent un fichier. Le CI de ce projet lui-même
+exécute un linter sur chaque page exactement pour cette raison : une application de la
+cohérence qui ne repose pas sur le fait qu'un humain se souvienne de vérifier.
+
+### Analyse statique
+
+Plus large que le linting : analyser la structure du code pour trouver des problèmes plus
+profonds sans l'exécuter — erreurs de type, violations de null-safety, vulnérabilités de
+sécurité (motifs d'injection SQL, secrets codés en dur), fonctions trop complexes,
+vulnérabilités de dépendances. Le compilateur TypeScript est un outil d'analyse statique en
+ce sens — `npm run typecheck` sur ce projet même détecte une catégorie de bug (mauvais
+types passés à un composant, un nom de prop mal orthographié) avant même que la page ne se
+rende.
+
+<Callout type="best-practice">
+  Le trophée de test (voir [pyramide vs. trophée vs. cône de
+  glace](/testing-fundamentals/test-pyramid-trophy-icecream)) place l'analyse statique comme sa
+  fondation pour une raison : c'est l'activité de détection de défauts la moins coûteuse qui existe,
+  car elle ne nécessite aucune donnée de test, aucun environnement, et s'exécute à chaque commit.
 </Callout>
+
+## Erreurs courantes
+
+- **Faire du test statique uniquement via l'outillage, et sauter la revue humaine.** Les
+  linters et les vérificateurs de types détectent des problèmes mécaniques ; ils ne peuvent
+  pas vous dire qu'une exigence est ambiguë ou qu'une conception ne tient pas compte d'un
+  scénario utilisateur réel. Les deux comptent.
+- **Traiter la revue de code comme ne concernant que le style.** La partie la plus précieuse
+  d'une revue de code est généralement « est-ce que cette logique fait réellement ce que le
+  ticket dit », pas « est-ce indenté correctement » — un linter gère déjà ce dernier point,
+  donc les relecteurs devraient concentrer leur attention limitée sur ce que l'outillage ne
+  peut pas vérifier.
+- **Exécuter l'analyse statique mais ne pas en faire une porte de blocage.** Un linter dont
+  les avertissements ne sont lus par personne n'apporte aucun bénéfice ; le brancher dans le
+  CI comme une vérification requise (comme le fait le `ci.yml` de ce projet) est ce qui le
+  rend réellement capable de prévenir les régressions.
+
+## Points clés
+
+- Le test statique trouve des défauts sans exécuter le logiciel — les revues, le linting et
+  l'analyse statique sont les trois formes principales.
+- C'est le point le moins coûteux de la chronologie pour détecter un défaut, car cela peut
+  se produire avant que le code (ou même une fonctionnalité) n'existe.
+- L'outillage (linters, vérificateurs de types) et la revue humaine
+  (exigences/conception/code) détectent des classes de problèmes différentes et
+  complémentaires — vous avez besoin des deux.

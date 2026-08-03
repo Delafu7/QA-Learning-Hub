@@ -1,12 +1,127 @@
 ---
 title: 'Pyramide, trophée et cône de glace'
+sidebar_position: 6
+description: Comment façonner une suite de tests à travers les niveaux, et l'anti-pattern à éviter.
 ---
 
 # Pyramide, trophée et cône de glace
 
-La manière dont l'effort de test se répartit entre les niveaux détermine si une suite est rapide et fiable, ou lente et fragile. Cette page compare la pyramide classique, le trophée de test et l'anti-pattern du cône de glace.
+<LevelBadge level="beginner" /> <TimeEstimate minutes={15} />
 
-<Callout type="warning" title="Traduction en cours">
-  Cette page n'est pas encore entièrement traduite en français. Le résumé ci-dessus l'est ; pour le
-  contenu complet, passez à l'anglais avec le sélecteur de langue dans la barre de navigation.
+## Pourquoi c'est important dans le travail QA réel
+
+Le plus grand prédicteur du fait qu'une suite de tests d'une équipe soit rapide, stable et
+fiable (ou lente, instable et ignorée) est sa _forme_ — comment l'effort de test est
+réparti entre les [niveaux](/testing-fundamentals/test-levels). Si vous vous trompez sur la
+forme, aucune qualité individuelle des tests ne vous sauve : une suite composée à 90% de
+tests E2E sera lente et instable peu importe la qualité d'écriture de chaque test
+individuel.
+
+## La pyramide de test
+
+La forme classique, popularisée par Mike Cohn : beaucoup de tests unitaires rapides et bon
+marché à la base ; moins de tests d'intégration au milieu ; un petit nombre de tests E2E au
+sommet couvrant seulement les parcours utilisateur critiques.
+
+```mermaid
+flowchart TB
+    subgraph Pyramid["Pyramide de test"]
+        direction TB
+        E2E["E2E — peu<br/>lents, grande confiance dans les vrais parcours utilisateur"]
+        INT["Intégration — quelques-uns<br/>vitesse moyenne, vérifie que les composants fonctionnent ensemble"]
+        UNIT["Unitaires — beaucoup<br/>rapides, bon marché, précis"]
+        E2E --- INT --- UNIT
+    end
+```
+
+La logique : pousser la vérification vers le niveau le moins coûteux qui peut réellement
+détecter le bug. La plupart des bugs de logique sont testables unitairement ; la plupart des
+bugs d'intégration nécessitent un vrai test d'intégration ; seuls les bugs au niveau du
+parcours utilisateur nécessitent un test E2E complet. Puisque les niveaux inférieurs sont
+plus rapides et moins coûteux, c'est là que devrait vivre la majorité de vos tests.
+
+## Le trophée de test
+
+La variante de Kent C. Dodds, destinée aux applications web typiques où les bugs à plus
+forte valeur vivent souvent aux limites d'intégration (un composant parlant à une API, un
+formulaire parlant à une logique de validation) plutôt que dans des unités isolées. Le
+trophée garde la même forme « moins au sommet » mais élargit la couche d'intégration et
+ajoute une fine couche « statique » à la base (vérification de types, linting) qui détecte
+une classe de bug avant même qu'un test ne s'exécute.
+
+```mermaid
+flowchart TB
+    subgraph Trophy["Trophée de test"]
+        direction TB
+        E2E2["E2E — peu"]
+        INT2["Intégration — la plupart des tests vivent ici"]
+        UNIT2["Unitaires — quelques-uns"]
+        STATIC["Statique (types, lint) — fondation"]
+        E2E2 --- INT2 --- UNIT2 --- STATIC
+    end
+```
+
+Le trophée n'est pas un rejet de la logique de la pyramide — c'est un argument selon lequel,
+pour beaucoup de travail moderne frontend/API, les tests d'intégration offrent la meilleure
+confiance par dollar investi, car ils détectent les bugs de câblage que les tests unitaires
+manquent sans payer le coût complet de l'E2E.
+
+**Lequel devriez-vous utiliser ?** Aucun n'est universellement « correct » — les deux sont
+des applications du même principe sous-jacent (favoriser les niveaux moins coûteux et plus
+rapides ; réserver l'E2E pour ce que seul l'E2E peut vérifier) à des contextes différents.
+Une bibliothèque avec une logique pure complexe tend vers une forme de pyramide. Une
+application web principalement composée d'UI connectée à des API tend à tirer plus de
+valeur d'une forme de trophée. Choisissez selon d'où viennent réellement vos bugs, pas selon
+le diagramme le plus à la mode.
+
+## Le cône de glace (anti-pattern)
+
+La forme que vous obtenez par accident, pas par conception : beaucoup de test manuel et
+E2E, un peu de test d'intégration, presque aucun test unitaire.
+
+```mermaid
+flowchart TB
+    subgraph Cone["Cône de glace (anti-pattern)"]
+        direction TB
+        MANUAL["Test manuel — beaucoup"]
+        E2E3["E2E — beaucoup"]
+        INT3["Intégration — un peu"]
+        UNIT3["Unitaires — presque aucun"]
+        MANUAL --- E2E3 --- INT3 --- UNIT3
+    end
+```
+
+Cette forme émerge naturellement quand les développeurs n'écrivent pas de tests et que la
+QA est censée tout détecter — la QA compense avec plus de test manuel et plus
+d'automatisation E2E, car c'est le seul niveau auquel elle a accès. Le résultat : un retour
+lent (les suites E2E prennent longtemps à s'exécuter), un CI instable (les tests E2E ont le
+plus de pièces mobiles et le plus d'occasions d'être instables — voir [déterminisme et
+instabilité](/automation-foundations/determinism-and-flakiness)), et une maintenance
+coûteuse (chaque petit changement d'UI risque de casser des dizaines de tests E2E fragiles).
+
+<Callout type="pitfall">
+  Le cône de glace n'est pas un problème d'outillage, donc il ne peut pas être corrigé par un
+  changement d'outillage. C'est généralement un problème de propriété — le test est cloisonné à la
+  QA au lieu d'être une responsabilité de toute l'équipe. Corriger la forme signifie que les
+  développeurs écrivent des tests unitaires et d'intégration dans le cadre du « terminé », pas que
+  la QA écrive plus de tests E2E plus vite.
 </Callout>
+
+## Erreurs courantes
+
+- **Copier les proportions de la pyramide comme une règle littérale (« 70/20/10 »).** Les
+  proportions exactes n'ont pas d'importance ; ce qui compte, c'est la _direction_ — plus
+  de tests aux niveaux moins coûteux, moins au sommet — et que la forme corresponde à d'où
+  viennent réellement vos bugs.
+- **Blâmer la QA pour une forme en cône de glace.** La forme est une conséquence de qui
+  possède le test à chaque niveau. Si seule la QA écrit des tests, seuls l'E2E et le test
+  manuel existeront, car c'est le seul niveau auquel la QA a typiquement un accès complet
+  sans impliquer les développeurs.
+
+## Points clés
+
+- Poussez les tests vers le niveau le moins coûteux capable de détecter le bug — c'est la
+  logique partagée derrière la pyramide et le trophée.
+- Choisissez pyramide ou trophée selon d'où viennent réellement vos bugs, pas par mode.
+- Une forme en cône de glace signale un problème de propriété (test cloisonné à la QA), pas
+  seulement un problème d'écriture de tests.

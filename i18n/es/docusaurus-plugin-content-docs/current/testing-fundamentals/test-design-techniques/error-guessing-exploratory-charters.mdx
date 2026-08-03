@@ -1,13 +1,107 @@
 ---
 title: 'Adivinación de errores y cartas exploratorias'
+sidebar_position: 7
+description: Formas estructuradas de usar la intuición y la experiencia del tester, en vez de dejarlas sin estructura.
 ---
 
 # Adivinación de errores y cartas exploratorias
 
-Formas estructuradas de aprovechar la intuición y la experiencia del tester, en vez de dejarlas sin estructura: una lista de categorías de error comunes y cartas exploratorias con una misión y un tiempo límite.
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={15} />
 
-<Callout type="warning" title="Traducción en curso">
-  Esta página todavía no está traducida por completo al español. El resumen de arriba sí lo está;
-  para el contenido completo, cambia el idioma a inglés con el selector de idioma en la barra de
-  navegación.
+## Por qué importa en el trabajo real de QA
+
+Cada técnica formal de las páginas anteriores trabaja a partir de un modelo explícito — una
+especificación, un conjunto de reglas, un diagrama de estados. Pero los testers con
+experiencia encuentran habitualmente bugs que ningún modelo formal habría predicho, usando
+el reconocimiento de patrones construido a partir de haber visto bugs similares antes. La
+adivinación de errores y el testing exploratorio son cómo conviertes esa experiencia en una
+práctica repetible en vez de dejarla como un "andar sin estructura" difícil de planificar,
+difícil de acotar en el tiempo, y difícil de traspasar a otra persona.
+
+## Adivinación de errores
+
+La adivinación de errores significa probar deliberadamente entradas y acciones que
+_esperas_ que rompan el sistema, basándote en patrones de bugs comunes y experiencia
+previa — no porque una especificación lo diga, sino porque ya has visto esta clase de bug
+antes.
+
+Categorías comunes contra las que adivinar, para casi cualquier funcionalidad:
+
+- **Entrada vacía/nula/faltante** — cadenas vacías, valores nulos, campos requeridos
+  faltantes
+- **Extremos** — cadenas muy largas, números muy grandes, listas con muchísimos elementos
+- **Caracteres especiales** — Unicode, emoji, metacaracteres de SQL/HTML, entrada solo con
+  espacios en blanco
+- **Timing** — hacer doble clic en un botón de envío, navegar fuera de la página a mitad de
+  una petición, sesiones expiradas
+- **Concurrencia** — dos usuarios editando el mismo registro, una carrera entre dos
+  peticiones
+- **Límites de recursos** — disco lleno, timeout de red, límites de tasa
+- **Invertir el orden esperado** — enviar el paso 3 de un asistente antes que el paso 1
+
+La adivinación de errores funciona mejor como una checklist que mantienes activamente que
+como un ejercicio puramente mental — después de cada incidente en producción, pregúntate
+"qué categoría de entrada o problema de timing causó esto, y nuestra checklist de
+adivinación de errores lo habría detectado" y añádela si no.
+
+## Cartas exploratorias
+
+El testing exploratorio es diseño, ejecución y aprendizaje de pruebas simultáneos — no
+escribes casos de prueba de antemano; usas lo que aprendes de cada acción para decidir la
+siguiente. Bien hecho, esto no es "hacer clic al azar" — está guiado por una **carta**: una
+misión específica y un tiempo límite.
+
+Una carta típicamente tiene esta forma:
+
+> **Explora** [área/funcionalidad] **con** [herramientas/técnicas/datos/personas] **para
+> descubrir** [información o riesgo específico que estás buscando]. **Tiempo límite:**
+> [duración].
+
+**Carta de ejemplo:**
+
+> Explora el campo de código de descuento del flujo de checkout, usando códigos expirados,
+> códigos de otras regiones, y códigos con mayúsculas/minúsculas mixtas, para descubrir si
+> la validación se aplica de forma consistente entre el cliente y el servidor. Tiempo
+> límite: 30 minutos.
+
+Durante la sesión, mantén notas breves: qué probaste, qué encontraste, preguntas de
+seguimiento, y cualquier bug reportado. Esto convierte una actividad inherentemente sin
+guion en algo con un rastro documentado — puedes reportar qué se cubrió, y otra persona
+podría continuar donde lo dejaste.
+
+<Callout type="qa-insight">
+  Una buena carta es lo bastante específica para enfocar la sesión pero lo bastante abierta para
+  dejarte seguir hilos interesantes. "Prueba la página de checkout" es demasiado vaga para enfocar
+  algo; "verifica que cada botón funciona" está probando implementación, no descubriendo
+  información. Apunta a una carta que nombre un riesgo sobre el que estás intentando aprender.
 </Callout>
+
+## Cómo encaja esto con las técnicas formales
+
+La adivinación de errores y el testing exploratorio no son un reemplazo del particionamiento
+de equivalencia, los valores límite, las tablas de decisión, o el testing de transición de
+estados — cubren el hueco que esas técnicas estructuralmente no pueden: cualquier cosa que
+la especificación no anticipó. Un enfoque maduro usa las técnicas formales para construir
+una cobertura base sistemática, y luego dedica el tiempo restante a la exploración guiada
+por cartas dirigida a las áreas en las que el equipo tiene menos confianza.
+
+## Errores comunes
+
+- **Tratar el testing exploratorio como una excusa para saltarse por completo el diseño de
+  pruebas.** Sin una carta y un tiempo límite, el "testing exploratorio" degenera en clics
+  sin enfoque, difíciles de reportar y fáciles de sub- o sobre-invertir.
+- **Nunca anotar lo que se encontró.** Las sesiones exploratorias que no producen notas o
+  reportes de bugs son efectivamente invisibles — nadie más puede verificar qué se cubrió, y
+  el conocimiento se pierde si la persona que hizo la sesión se va del equipo.
+- **Adivinar errores solo con base en tus propios bugs pasados.** Comparte esto entre todo
+  el equipo — una checklist compartida y viva de "cosas que nos han mordido antes" es mucho
+  más valiosa que la memoria de una sola persona.
+
+## Puntos clave
+
+- La adivinación de errores convierte la intuición del tester en una checklist de patrones
+  de bugs comunes, actualizada después de cada incidente.
+- El testing exploratorio usa una carta (misión + tiempo límite) para hacer que el testing
+  sin guion sea enfocado, reportable y repetible — no solo "andar tocando cosas".
+- Estas técnicas cubren el hueco que las técnicas formales, basadas en modelos,
+  estructuralmente no pueden: cualquier cosa que a nadie se le ocurrió especificar.

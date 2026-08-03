@@ -1,12 +1,99 @@
 ---
 title: "Test de transition d'états"
+sidebar_position: 5
+description: Pour tout ce qui possède des états distincts et des règles sur la façon d'y passer.
 ---
 
 # Test de transition d'états
 
-Pour tout ce qui possède des états définis et des règles sur la manière de passer de l'un à l'autre, cette technique teste les transitions valides, invalides et les séquences à plusieurs étapes.
+<LevelBadge level="beginner" /> <TimeEstimate minutes={15} />
 
-<Callout type="warning" title="Traduction en cours">
-  Cette page n'est pas encore entièrement traduite en français. Le résumé ci-dessus l'est ; pour le
-  contenu complet, passez à l'anglais avec le sélecteur de langue dans la barre de navigation.
+## Pourquoi c'est important dans le travail QA réel
+
+Les statuts de commande, les états d'abonnement, les étapes d'un assistant, les statuts de
+compte — tout ce qui traverse un ensemble défini d'états avec des règles sur les
+transitions légales est une source courante de bugs que les autres techniques ne ciblent pas
+bien. La classe spécifique de bug que ceci détecte : une **transition invalide autorisée**
+(annuler une commande déjà expédiée) ou une **transition valide bloquée** (impossible de
+réactiver un abonnement en pause). Aucun des deux n'apparaît en testant un seul état
+isolément.
+
+## Le concept
+
+Modélisez le système comme un ensemble d'**états** et les **transitions** autorisées entre
+eux, puis concevez des tests pour :
+
+- Chaque transition valide (le système passe-t-il correctement de l'état A à l'état B
+  quand il le devrait)
+- Les transitions invalides (le système refuse-t-il correctement de passer de l'état A à
+  l'état C quand ce saut n'est pas autorisé)
+- Les séquences de transitions à plusieurs étapes qui pourraient révéler un état qui n'a
+  pas été correctement réinitialisé ou reporté
+
+## Exemple travaillé : le cycle de vie du statut d'une commande
+
+```mermaid
+stateDiagram-v2
+    [*] --> Passée
+    Passée --> Payée
+    Passée --> Annulée
+    Payée --> Expédiée
+    Payée --> Annulée
+    Expédiée --> Livrée
+    Expédiée --> Retournée
+    Livrée --> Retournée
+    Annulée --> [*]
+    Livrée --> [*]
+```
+
+D'après ce diagramme, les transitions valides incluent Passée→Payée, Payée→Expédiée,
+Expédiée→Livrée. Les transitions invalides — celles **sans flèche** entre elles —
+incluent Passée→Expédiée (impossible d'expédier avant le paiement), Livrée→Annulée
+(impossible d'annuler après la livraison ; un retour est le bon chemin), et
+Annulée→Payée (une commande annulée est terminale).
+
+Une suite de tests basée sur la transition d'états inclut :
+
+| Test     | Transition               | Attendu                                                                                      |
+| -------- | ------------------------ | -------------------------------------------------------------------------------------------- |
+| Valide   | Passée → Payée           | Réussit, le statut se met à jour                                                             |
+| Valide   | Payée → Expédiée         | Réussit                                                                                      |
+| Invalide | Passée → Expédiée        | Rejeté — paiement requis d'abord                                                             |
+| Invalide | Livrée → Annulée         | Rejeté — utiliser le retour à la place                                                       |
+| Invalide | Annulée → Payée          | Rejeté — annulée est terminale                                                               |
+| Séquence | Passée → Payée → Annulée | La logique de remboursement se déclenche correctement (l'état était Payée, pas juste Passée) |
+
+Cette dernière ligne compte : annuler depuis « Payée » devrait déclencher un remboursement,
+tandis qu'annuler depuis « Passée » (avant le paiement) ne devrait pas. Un test qui vérifie
+seulement « peut-on annuler » sans vérifier _depuis quel état précédent_ vous avez annulé
+manquerait un bug où la logique de remboursement ne se déclenche pas correctement.
+
+<Callout type="tip">
+  Si personne n'a encore dessiné ce diagramme, le dessiner est le travail de conception de test —
+  et, comme les tables de décision, le faire révèle généralement des états ou des transitions que
+  les exigences originales n'ont jamais explicitement abordés (que se passe-t-il pour une commande
+  Expédiée qui n'est jamais Livrée ni Retournée ?).
 </Callout>
+
+## Erreurs courantes
+
+- **Ne tester que les transitions valides.** Les invalides — prouver que le système refuse
+  correctement un saut illégal — sont tout aussi importantes et sont celles que le test
+  improvisé a le plus de chances de sauter.
+- **Tester les transitions isolément au lieu de comme des séquences.** Certains bugs
+  n'apparaissent que lorsque l'état est reporté incorrectement à travers plusieurs
+  transitions (comme l'exemple du remboursement ci-dessus) — un test à transition unique ne
+  peut pas détecter cela.
+- **Ne pas dessiner du tout le diagramme et compter sur la connaissance tribale de « quels
+  statuts sont valides ».** Si ce n'est pas écrit, différentes personnes seront en désaccord
+  sur les transitions qui devraient être légales, et ce désaccord se manifestera plus tard
+  par un triage de bugs incohérent.
+
+## Points clés
+
+- Modélisez explicitement les états et les transitions (un diagramme, pas seulement un
+  modèle mental) avant de concevoir les tests.
+- Testez les transitions valides, les transitions invalides, et les séquences à plusieurs
+  étapes — chacune détecte une classe de bug différente.
+- Construire le diagramme d'états lui-même fait souvent émerger des états et des
+  transitions que la spécification originale n'a jamais abordés.

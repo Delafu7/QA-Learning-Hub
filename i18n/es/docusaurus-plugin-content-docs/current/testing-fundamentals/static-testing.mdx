@@ -1,13 +1,85 @@
 ---
 title: 'Testing estático'
+sidebar_position: 10
+description: Revisiones, linting y análisis estático — encontrar defectos sin ejecutar el software.
 ---
 
 # Testing estático
 
-Revisiones, linting y análisis estático encuentran defectos sin ejecutar el software, lo que los convierte en la forma más barata de shift-left que existe.
+<LevelBadge level="beginner" /> <TimeEstimate minutes={10} />
 
-<Callout type="warning" title="Traducción en curso">
-  Esta página todavía no está traducida por completo al español. El resumen de arriba sí lo está;
-  para el contenido completo, cambia el idioma a inglés con el selector de idioma en la barra de
-  navegación.
+## Por qué importa en el trabajo real de QA
+
+Todo lo cubierto hasta ahora en esta ruta es **testing dinámico** — requiere ejecutar el
+software. El testing estático encuentra defectos examinando un artefacto (código,
+requisitos, un documento de diseño) **sin ejecutarlo en absoluto**, lo que significa que
+puede ocurrir antes de que haya algo que ejecutar — la forma más pura de
+[shift-left](/testing-fundamentals/quality-qa-qc-testing). Un defecto detectado en una
+revisión de requisitos cuesta una conversación; el mismo defecto detectado por una prueba
+dinámica tres sprints después cuesta mucho más.
+
+## El concepto
+
+### Revisiones
+
+Examen estructurado de un artefacto por personas distintas de su autor, buscando defectos.
+Las revisiones van desde informales (un colega lee tu ticket antes de que empieces a
+trabajar) hasta formales (un walkthrough programado con roles definidos y una checklist).
+Lo que hace efectiva a una revisión no es la formalidad — es si los revisores realmente
+están buscando problemas, no solo hojeando para aprobar. Las revisiones de requisitos y de
+diseño son donde los testers tienen parte de su mayor influencia: detectar un requisito
+ambiguo o contradictorio antes de que exista código previene todos los defectos posteriores
+que ese requisito habría causado.
+
+### Linting
+
+Análisis automatizado y basado en reglas del estilo de código y patrones de error
+comunes — variables sin usar, formato inconsistente, código inalcanzable, comparaciones
+obviamente incorrectas (`=` donde se quería `==`). Los linters se ejecutan en segundos,
+detectan una clase de bugs real (aunque limitada), y — de forma crítica — nunca se cansan
+ni se saltan un archivo. El propio CI de este proyecto ejecuta un linter sobre cada página
+exactamente por esta razón: aplicación de consistencia que no depende de que un humano
+recuerde comprobarlo.
+
+### Análisis estático
+
+Más amplio que el linting: analizar la estructura del código para encontrar problemas más
+profundos sin ejecutarlo — errores de tipo, violaciones de seguridad ante nulos, vulnerabilidades
+de seguridad (patrones de inyección SQL, secretos hardcodeados), funciones demasiado
+complejas, vulnerabilidades en dependencias. El compilador de TypeScript es una herramienta
+de análisis estático en este sentido — `npm run typecheck` en este mismo proyecto detecta
+una categoría de bug (tipos incorrectos pasados a un componente, un nombre de prop mal
+escrito) antes de que la página siquiera se renderice.
+
+<Callout type="best-practice">
+  El trofeo de testing (ver [pirámide vs. trofeo vs. cono de
+  helado](/testing-fundamentals/test-pyramid-trophy-icecream)) pone el análisis estático como su
+  base por una razón: es la actividad de detección de defectos más barata que existe, porque no
+  requiere datos de prueba, ni entorno, y se ejecuta en cada commit.
 </Callout>
+
+## Errores comunes
+
+- **Hacer testing estático solo mediante herramientas, y saltarse la revisión humana.** Los
+  linters y los verificadores de tipos detectan problemas mecánicos; no pueden decirte que
+  un requisito es ambiguo o que un diseño no contempla un escenario real de usuario. Ambos
+  importan.
+- **Tratar la revisión de código como algo que solo trata de estilo.** La parte de mayor
+  valor de una revisión de código suele ser "¿esta lógica realmente hace lo que dice el
+  ticket?", no "¿está esto indentado correctamente?" — un linter ya se encarga de lo
+  segundo, así que los revisores deberían enfocar su atención limitada en lo que la
+  herramienta no puede comprobar.
+- **Ejecutar análisis estático pero no bloquear con base en él.** Un linter que reporta
+  advertencias que nadie lee no aporta ningún beneficio; conectarlo al CI como una
+  comprobación obligatoria (como hace el `ci.yml` de este proyecto) es lo que hace que
+  realmente prevenga regresiones.
+
+## Puntos clave
+
+- El testing estático encuentra defectos sin ejecutar el software — revisiones, linting y
+  análisis estático son las tres formas principales.
+- Es el punto más barato de la línea de tiempo para detectar un defecto, porque puede
+  ocurrir antes de que exista código (o incluso antes de que exista una funcionalidad).
+- Las herramientas (linters, verificadores de tipos) y la revisión humana
+  (requisitos/diseño/código) detectan clases de problemas distintas y complementarias —
+  necesitas ambas.

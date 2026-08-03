@@ -1,13 +1,98 @@
 ---
 title: 'Tablas de decisión'
+sidebar_position: 4
+description: Modela combinaciones de reglas de negocio de forma sistemática para no pasar por alto ninguna.
 ---
 
 # Tablas de decisión
 
-Cuando varias condiciones se combinan para determinar un resultado, una tabla de decisión enumera sistemáticamente cada combinación para que ninguna quede sin probar.
+<LevelBadge level="beginner" /> <TimeEstimate minutes={20} />
 
-<Callout type="warning" title="Traducción en curso">
-  Esta página todavía no está traducida por completo al español. El resumen de arriba sí lo está;
-  para el contenido completo, cambia el idioma a inglés con el selector de idioma en la barra de
-  navegación.
+## Por qué importa en el trabajo real de QA
+
+Las reglas de negocio rara vez dependen de una sola condición — un descuento depende del
+nivel de membresía _y_ del valor del pedido _y_ de si se usó un código promocional. Cuando
+varias condiciones se combinan para determinar un resultado, probarlas de una en una pasa
+por alto las combinaciones, que es exactamente donde están los bugs (un descuento que se
+acumula incorrectamente, una regla que se implementó como AND cuando la especificación
+quería decir OR). Las tablas de decisión te obligan a enumerar cada combinación de forma
+sistemática, así que "se nos olvidó probar qué pasa cuando ambas condiciones son
+verdaderas" deja de ser posible por construcción.
+
+## El concepto
+
+Lista cada condición como una fila, cada combinación de valores verdadero/falso para esas
+condiciones como una columna, y el resultado/acción resultante al final de cada columna.
+Con _n_ condiciones booleanas, hay 2ⁿ combinaciones — la tabla te obliga a decidir (o al
+menos a reconocer conscientemente) el resultado para cada una, incluyendo combinaciones que
+parecen improbables o que los requisitos no mencionaron explícitamente.
+
+## Ejemplo resuelto: un descuento de envío
+
+Reglas, según lo indicado por producto:
+
+- Envío gratis si el pedido supera los $50 **y** el cliente tiene una cuenta de fidelidad.
+- Envío gratis sin importar el valor del pedido si el cliente usó un código promocional de
+  envío gratis válido.
+- En cualquier otro caso, aplica el costo de envío estándar.
+
+Tres condiciones booleanas: pedido mayor a $50, tiene cuenta de fidelidad, tiene código
+promocional. Eso es 2³ = 8 combinaciones.
+
+| Pedido > $50 | Cuenta de fidelidad | Código promocional | Resultado                                                          |
+| :----------: | :-----------------: | :----------------: | ------------------------------------------------------------------ |
+|      F       |          F          |         F          | Envío estándar                                                     |
+|      F       |          F          |         T          | Envío gratis (promo)                                               |
+|      F       |          T          |         F          | Envío estándar                                                     |
+|      F       |          T          |         T          | Envío gratis (promo)                                               |
+|      T       |          F          |         F          | Envío estándar                                                     |
+|      T       |          F          |         T          | Envío gratis (promo)                                               |
+|      T       |          T          |         F          | Envío gratis (pedido + fidelidad)                                  |
+|      T       |          T          |         T          | Envío gratis (promo, y también calificaría por pedido + fidelidad) |
+
+Construir esta tabla saca a la luz una pregunta que las reglas en prosa nunca respondieron
+explícitamente: ¿qué pasa cuando un miembro de fidelidad con un código promocional hace un
+pedido pequeño? La tabla obligó a considerar esa combinación — y en este caso, la fila 2
+(tiene código promocional pero no cumple la condición de $50/fidelidad) revela que el
+código promocional por sí solo es suficiente, algo que podría no haber sido obvio al leer
+las reglas como puntos separados.
+
+<Callout type="qa-insight">
+  El valor real de una tabla de decisión a menudo no son los casos de prueba resultantes — es el
+  proceso de construirla. Sentarse a enumerar cada combinación habitualmente saca a la luz
+  ambigüedades en los propios requisitos, antes de que se ejecute una sola prueba. Esta es una
+  excelente actividad para hacer de forma colaborativa con un desarrollador y un product owner, no
+  solo como una tarea solitaria de QA.
 </Callout>
+
+## Reducir el tamaño de la tabla
+
+Para condiciones con más de dos valores posibles, o muchas condiciones, 2ⁿ o más crece
+rápido. Dos formas de mantenerlo manejable:
+
+- **Colapsar columnas "sin importancia".** Si un resultado no depende de una de las
+  condiciones en una fila dada, fusiona esas combinaciones en una sola fila con un "—" para
+  esa condición.
+- **Combinar con testing por pares** (ver [testing por pares /
+  combinatorio](/testing-fundamentals/test-design-techniques/pairwise-combinatorial)) cuando
+  la tabla combinatoria completa es demasiado grande para ser práctica y estás dispuesto a
+  aceptar garantías más débiles a cambio de un número manejable de pruebas.
+
+## Errores comunes
+
+- **Probar solo las combinaciones mencionadas explícitamente en el ticket.** Todo el punto
+  de la técnica es sacar a la luz las combinaciones que _a nadie se le ocurrió mencionar_ —
+  saltarse eso anula el propósito.
+- **Construir la tabla después de las pruebas, para documentarlas, en vez de antes, para
+  diseñarlas.** Usada retroactivamente es solo documentación; usada al principio es una
+  herramienta de diseño que detecta huecos en los requisitos antes de que se escriba código.
+
+## Puntos clave
+
+- Las tablas de decisión enumeran cada combinación de condiciones, obligando a decisiones
+  conscientes sobre resultados que de otra forma quizás nunca se te ocurriría probar.
+- Construir la tabla con un desarrollador/product owner a menudo saca a la luz ambigüedad en
+  los requisitos antes de que exista código — eso a menudo es más valioso que las propias
+  pruebas.
+- Colapsa filas "sin importancia" o combina con testing combinatorio cuando la tabla
+  completa se vuelve demasiado grande para ser práctica.

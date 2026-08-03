@@ -1,12 +1,101 @@
 ---
 title: 'Tables de décision'
+sidebar_position: 4
+description: Modélisez systématiquement les combinaisons de règles métier pour n'en manquer aucune.
 ---
 
 # Tables de décision
 
-Lorsque plusieurs conditions se combinent pour déterminer un résultat, une table de décision énumère systématiquement chaque combinaison afin qu'aucune ne reste non testée.
+<LevelBadge level="beginner" /> <TimeEstimate minutes={20} />
 
-<Callout type="warning" title="Traduction en cours">
-  Cette page n'est pas encore entièrement traduite en français. Le résumé ci-dessus l'est ; pour le
-  contenu complet, passez à l'anglais avec le sélecteur de langue dans la barre de navigation.
+## Pourquoi c'est important dans le travail QA réel
+
+Les règles métier dépendent rarement d'une seule condition — une réduction dépend du
+niveau d'adhésion _et_ de la valeur de la commande _et_ de l'utilisation ou non d'un code
+promo. Quand plusieurs conditions se combinent pour déterminer un résultat, les tester une
+par une manque les combinaisons, qui sont exactement là où se trouvent les bugs (une
+réduction qui se cumule incorrectement, une règle implémentée en ET alors que la
+spécification voulait dire OU). Les tables de décision vous forcent à énumérer chaque
+combinaison systématiquement, de sorte que « nous avons oublié de tester ce qui se passe
+quand les deux conditions sont vraies » cesse d'être possible par construction.
+
+## Le concept
+
+Listez chaque condition comme une ligne, chaque combinaison de valeurs vrai/faux pour ces
+conditions comme une colonne, et le résultat/l'action en bas de chaque colonne. Avec _n_
+conditions booléennes, il y a 2ⁿ combinaisons — la table vous force à décider (ou du moins à
+reconnaître consciemment) le résultat pour chacune, y compris les combinaisons qui semblent
+improbables ou que les exigences n'ont pas explicitement mentionnées.
+
+## Exemple travaillé : une réduction de frais de port
+
+Règles, telles que données par le produit :
+
+- Livraison gratuite si la commande dépasse 50 $ **et** que le client a un compte
+  fidélité.
+- Livraison gratuite quelle que soit la valeur de la commande si le client a utilisé un
+  code promo de livraison gratuite valide.
+- Sinon, le coût de livraison standard s'applique.
+
+Trois conditions booléennes : commande > 50 $, a un compte fidélité, a un code promo.
+Cela fait 2³ = 8 combinaisons.
+
+| Commande > 50 $ | Compte fidélité | Code promo | Résultat                                                                     |
+| :-------------: | :-------------: | :--------: | ---------------------------------------------------------------------------- |
+|        F        |        F        |     F      | Livraison standard                                                           |
+|        F        |        F        |     V      | Livraison gratuite (promo)                                                   |
+|        F        |        V        |     F      | Livraison standard                                                           |
+|        F        |        V        |     V      | Livraison gratuite (promo)                                                   |
+|        V        |        F        |     F      | Livraison standard                                                           |
+|        V        |        F        |     V      | Livraison gratuite (promo)                                                   |
+|        V        |        V        |     F      | Livraison gratuite (commande + fidélité)                                     |
+|        V        |        V        |     V      | Livraison gratuite (promo, et serait aussi éligible via commande + fidélité) |
+
+Construire cette table fait émerger une question à laquelle les règles en prose n'ont
+jamais explicitement répondu : que se passe-t-il quand un membre fidélité avec un code
+promo passe une petite commande ? La table a forcé cette combinaison à être considérée — et
+dans ce cas, la ligne 2 (a un code promo mais ne remplit pas la condition des 50 $/fidélité)
+révèle que le code promo seul est suffisant, ce qui n'aurait peut-être pas été évident en
+lisant les règles comme des puces séparées.
+
+<Callout type="qa-insight">
+  La valeur réelle d'une table de décision n'est souvent pas dans les cas de test qui en résultent —
+  c'est dans le processus de sa construction. S'asseoir pour énumérer chaque combinaison fait
+  régulièrement émerger des ambiguïtés dans les exigences elles-mêmes, avant même qu'un seul test ne
+  soit exécuté. C'est une excellente activité à faire de manière collaborative avec un développeur
+  et un product owner, pas seulement comme une tâche QA en solo.
 </Callout>
+
+## Réduire la taille de la table
+
+Pour des conditions avec plus de deux valeurs possibles, ou de nombreuses conditions, 2ⁿ ou
+plus croît vite. Deux façons de rester gérable :
+
+- **Fusionner les colonnes « peu importe ».** Si un résultat ne dépend pas d'une des
+  conditions dans une ligne donnée, fusionnez ces combinaisons en une seule ligne avec un
+  « — » pour cette condition.
+- **Combiner avec le test par paires** (voir [test par paires /
+  combinatoire](/testing-fundamentals/test-design-techniques/pairwise-combinatorial)) quand
+  la table combinatoire complète est trop grande pour être pratique et que vous êtes prêt à
+  accepter des garanties plus faibles en échange d'un nombre de tests gérable.
+
+## Erreurs courantes
+
+- **Ne tester que les combinaisons mentionnées explicitement dans le ticket.** Tout
+  l'intérêt de la technique est de faire émerger les combinaisons _que personne n'a pensé à
+  mentionner_ — sauter cela va à l'encontre du but recherché.
+- **Construire la table après les tests, pour les documenter, au lieu d'avant, pour les
+  concevoir.** Utilisée rétroactivement, ce n'est que de la documentation ; utilisée en
+  amont, c'est un outil de conception qui détecte les lacunes des exigences avant que le
+  code ne soit écrit.
+
+## Points clés
+
+- Les tables de décision énumèrent chaque combinaison de conditions, forçant des décisions
+  conscientes sur des résultats auxquels vous n'auriez peut-être jamais pensé à tester
+  autrement.
+- Construire la table avec un développeur/product owner fait souvent émerger l'ambiguïté
+  des exigences avant qu'aucun code n'existe — c'est souvent plus précieux que les tests
+  eux-mêmes.
+- Fusionnez les lignes « peu importe » ou combinez avec le test combinatoire quand la table
+  complète devient trop grande pour être pratique.

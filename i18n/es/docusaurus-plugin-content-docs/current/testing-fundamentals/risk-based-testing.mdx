@@ -1,13 +1,82 @@
 ---
 title: 'Testing basado en riesgo y priorización'
+sidebar_position: 9
+description: Invierte el tiempo limitado de testing donde reduce más riesgo, no de forma uniforme ni por costumbre.
 ---
 
 # Testing basado en riesgo y priorización
 
-Nunca hay tiempo suficiente para probar todo con la misma profundidad. El testing basado en riesgo (probabilidad x impacto) convierte la priorización en una decisión explícita y defendible en vez de un accidente.
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={15} />
 
-<Callout type="warning" title="Traducción en curso">
-  Esta página todavía no está traducida por completo al español. El resumen de arriba sí lo está;
-  para el contenido completo, cambia el idioma a inglés con el selector de idioma en la barra de
-  navegación.
+## Por qué importa en el trabajo real de QA
+
+Nunca tienes tiempo suficiente para probar todo con la misma profundidad — el principio 2
+otra vez. Sin un método de priorización explícito, el esfuerzo de testing recae por defecto
+en lo más familiar, lo cambiado más recientemente, o lo que más se menciona en la sala, lo
+cual no es lo mismo que lo más arriesgado. El testing basado en riesgo convierte la
+priorización en una decisión explícita y defendible en vez de una implícita y accidental —
+y te da una respuesta real cuando alguien pregunta "por qué pasaste tres días en el flujo
+de pago y veinte minutos en la página de configuración".
+
+## El concepto
+
+**Riesgo = probabilidad × impacto.** Para cualquier funcionalidad o área:
+
+- **Probabilidad** — ¿qué tan probable es que haya un defecto aquí? Considera la
+  complejidad, cuán reciente y cuánto ha cambiado, cuánta experiencia tiene el equipo con
+  este tipo de código, y su historial de defectos (recuerda: [los defectos se
+  concentran](/testing-fundamentals/seven-principles)).
+- **Impacto** — ¿qué tan grave es si un defecto pasa desapercibido? Considera cuántos
+  usuarios se ven afectados, si toca dinero u obligaciones legales/de cumplimiento, si es
+  reversible, y si daña la confianza (un botón de "compartir" roto es malo; un checkout
+  roto es muy malo).
+
+Puntúa cada área en ambos ejes (incluso un Alto/Medio/Bajo aproximado es útil), multiplica
+o combínalos en un nivel de riesgo general, y deja que eso determine cuánto tiempo de
+testing y cuántas técnicas de prueba inviertes — cobertura profunda y multi-técnica para
+áreas de alto riesgo; una pasada de smoke más ligera para las de bajo riesgo.
+
+## Ejemplo resuelto: priorizar para un release
+
+| Área                                 | Probabilidad                        | Impacto                       | Riesgo    | Inversión en testing                                                         |
+| ------------------------------------ | ----------------------------------- | ----------------------------- | --------- | ---------------------------------------------------------------------------- |
+| Flujo de pago del checkout           | Media (cambios recientes moderados) | Alto (dinero, legal)          | **Alto**  | Regresión completa, todas las técnicas de diseño, pasada exploratoria manual |
+| Nueva funcionalidad "exportar a PDF" | Alta (código completamente nuevo)   | Media (útil pero no crítica)  | **Alto**  | Cobertura enfocada con técnicas de diseño, carta exploratoria                |
+| Subida de foto de perfil             | Baja (sin cambios en meses)         | Baja (cosmética)              | **Bajo**  | Solo prueba de humo                                                          |
+| Panel de reportes solo para admin    | Media                               | Baja (solo usuarios internos) | **Medio** | Pasada de regresión ligera                                                   |
+
+Nota que la funcionalidad de exportación y el flujo de checkout caen en el mismo nivel de
+riesgo por razones distintas — uno porque es nuevo y no probado en producción, el otro
+porque las consecuencias de un bug son graves aunque el código en sí sea estable. El testing
+basado en riesgo los trata igual en términos de inversión, aunque una heurística ingenua de
+"probar lo que más cambió" habría subinvertido en el checkout, y una heurística ingenua de
+"probar lo que más importa al negocio" habría subinvertido en la nueva funcionalidad de
+exportación.
+
+<Callout type="best-practice">
+  Haz este ejercicio de forma colaborativa — con desarrolladores (que conocen el riesgo técnico) y
+  producto (que conoce el impacto de negocio) — en vez de como una decisión en solitario de QA. Las
+  evaluaciones de riesgo hechas de forma aislada tienden a estar sistemáticamente sesgadas hacia
+  cualquiera que sea el eje más cercano a la persona que las hace.
 </Callout>
+
+## Errores comunes
+
+- **Confundir "cambiado recientemente" con "alto riesgo".** Es una señal fuerte de
+  probabilidad, pero ignorar el impacto puede hacer que termines probando exhaustivamente
+  un área de bajo impacto que casualmente se tocó, mientras un área estable y de alto
+  impacto queda sin comprobar porque "no ha cambiado".
+- **Tratar la evaluación de riesgo como un ejercicio de una sola vez.** El riesgo cambia a
+  medida que cambian el código base y el negocio — un área que era de bajo riesgo cuando se
+  lanzó puede volverse de alto riesgo una vez que procesa dinero real de clientes seis meses
+  después.
+- **Usar la priorización basada en riesgo para justificar saltarse por completo el testing
+  en áreas de "bajo riesgo".** Bajo riesgo significa inversión más ligera (una prueba de
+  humo), no inversión cero.
+
+## Puntos clave
+
+- Riesgo = probabilidad × impacto; usa ambos ejes, no solo uno.
+- Deja que el riesgo determine la profundidad y la selección de técnica, no solo "probar
+  todo un poco" o "probar lo que más cambió".
+- Haz la evaluación de riesgo de forma colaborativa y revísala — el riesgo no es estático.

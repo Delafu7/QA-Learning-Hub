@@ -1,13 +1,87 @@
 ---
 title: 'Análisis de valores límite'
+sidebar_position: 3
+description: Los bugs se concentran en los bordes de los rangos válidos — pruébalos justo ahí, no solo en el medio.
 ---
 
 # Análisis de valores límite
 
-Los bugs se concentran en los bordes de los rangos válidos, no en el medio. Esta técnica prueba justo dentro, exactamente en, y justo fuera de cada límite.
+<LevelBadge level="beginner" /> <TimeEstimate minutes={15} />
 
-<Callout type="warning" title="Traducción en curso">
-  Esta página todavía no está traducida por completo al español. El resumen de arriba sí lo está;
-  para el contenido completo, cambia el idioma a inglés con el selector de idioma en la barra de
-  navegación.
+## Por qué importa en el trabajo real de QA
+
+Los errores de desfase de uno (`<` donde debería ser `<=`, `>` en vez de `>=`) son una de
+las clases de bug más comunes en software, y son invisibles para una prueba que solo
+comprueba un valor "típico" en medio de un rango. El análisis de valores límite existe
+porque los bugs tienen una probabilidad desproporcionada de vivir exactamente en los
+bordes de los rangos válidos, no en el medio — así que ahí es donde debería concentrarse
+el esfuerzo de testing.
+
+## El concepto
+
+Para cada límite del sistema (un mínimo, un máximo, un límite de longitud, un corte de
+fecha), prueba:
+
+- El valor **justo dentro** del rango válido (debería aceptarse)
+- El valor **exactamente en** el límite (debería aceptarse, si el límite es inclusivo)
+- El valor **justo fuera** del rango válido (debería rechazarse)
+
+Esto normalmente se escribe como probar el valor límite en sí, uno por debajo, y uno por
+encima — tres puntos por límite, lo que para un rango con dos límites (un mínimo y un
+máximo) da seis puntos de prueba en total, cubriendo el mismo terreno de forma mucho más
+precisa que probar cinco valores aleatorios dentro del rango.
+
+## Ejemplo resuelto: un campo de código de descuento, 3–10 caracteres
+
+| Punto de prueba             | Valor         | Esperado  |
+| --------------------------- | ------------- | --------- |
+| Por debajo del mínimo       | 2 caracteres  | Rechazado |
+| En el mínimo                | 3 caracteres  | Aceptado  |
+| Justo por encima del mínimo | 4 caracteres  | Aceptado  |
+| Justo por debajo del máximo | 9 caracteres  | Aceptado  |
+| En el máximo                | 10 caracteres | Aceptado  |
+| Por encima del máximo       | 11 caracteres | Rechazado |
+
+Si el código real de validación dice `length < 3 || length > 10` (correcto) frente a
+accidentalmente `length <= 3 || length >= 10` (desfase de uno, que rechaza silenciosamente
+los casos de 3 y 10 caracteres que deberían ser válidos), solo una prueba situada
+exactamente en el límite lo detecta. Una prueba usando "5 caracteres" y "20 caracteres" —
+ambos valores reales que un tester podría elegir sin pensar en los límites — pasaría
+contra el código con el bug y lo pasaría por alto por completo.
+
+<Callout type="pitfall">
+  "Inclusivo frente a exclusivo" es el detalle que hace o deshace esta técnica. Confirma siempre
+  desde la especificación (o preguntando) si el valor límite en sí es válido o inválido antes de
+  escribir la prueba — adivinar mal significa que tu prueba "correcta" en realidad está comprobando
+  el comportamiento equivocado.
 </Callout>
+
+## Dónde aparecen los límites más allá de los rangos numéricos
+
+- Límites de longitud de cadena (como arriba)
+- Rangos de fechas (primer/último día de un periodo de facturación, fechas de expiración)
+- Límites de tamaño de archivo (subida justo por debajo/en/por encima del máximo)
+- Tamaños de colección (un carrito vacío, exactamente un artículo, el número máximo de
+  artículos permitido)
+- Precisión numérica (un campo de precio que permite 2 decimales — prueba 3)
+
+## Errores comunes
+
+- **Probar solo un lado de un límite.** Probar "justo por encima del máximo" sin también
+  probar "exactamente en el máximo" y "justo por debajo" deja huecos — los tres puntos
+  importan, porque prueban distintos modos de fallo.
+- **Olvidar límites que no están en un campo numérico obvio** — la paginación (página 0, la
+  última página, una página más allá de la última), los índices de arrays, y los tamaños de
+  colección también son límites.
+- **Asumir que los límites siempre son inclusivos en el lado "válido".** Algunos son
+  deliberadamente exclusivos (p. ej. "debe ser menor de 10MB" a menudo significa que 10MB en
+  sí se rechaza) — verifica, no asumas.
+
+## Puntos clave
+
+- Prueba en, justo dentro, y justo fuera de cada límite — ahí es donde viven los bugs de
+  desfase de uno.
+- Confirma si cada límite es inclusivo o exclusivo antes de escribir la prueba; adivinar mal
+  invalida la prueba.
+- Los límites existen más allá de los números: la longitud de cadena, las fechas, el
+  tamaño de archivo y el tamaño de colección también los tienen.

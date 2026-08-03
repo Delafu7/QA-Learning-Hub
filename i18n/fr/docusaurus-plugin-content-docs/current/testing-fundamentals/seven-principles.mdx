@@ -1,12 +1,110 @@
 ---
 title: 'Les sept principes du test logiciel'
+sidebar_position: 3
+description: Des principes largement cités (alignés sur l'ISTQB) qui expliquent les limites et la forme du test logiciel.
 ---
 
 # Les sept principes du test logiciel
 
-Sept principes largement cités (alignés sur l'ISTQB) qui expliquent les limites et la forme du test logiciel. Ce ne sont pas des banalités à mémoriser : chacun est un argument direct contre une mauvaise décision courante dans les équipes.
+<LevelBadge level="beginner" /> <TimeEstimate minutes={15} />
 
-<Callout type="warning" title="Traduction en cours">
-  Cette page n'est pas encore entièrement traduite en français. Le résumé ci-dessus l'est ; pour le
-  contenu complet, passez à l'anglais avec le sélecteur de langue dans la barre de navigation.
+## Pourquoi c'est important dans le travail QA réel
+
+Ces principes ne sont pas des banalités à mémoriser pour une certification — chacun est un
+argument direct contre une mauvaise décision spécifique que les équipes prennent tout le
+temps (« on l'a testé, donc c'est sans bug » ; « testons tout » ; « la même suite de
+régression n'a rien trouvé de nouveau depuis des mois, donc le produit doit être solide »).
+Les connaître par leur nom vous donne le langage pour contester ces décisions en réunion de
+planification.
+
+## Les sept principes
+
+### 1. Le test montre la présence de défauts, pas leur absence
+
+Une suite de tests qui réussit vous dit que les tests que vous avez écrits n'ont pas trouvé
+de problème. Elle ne dit rien des tests que vous n'avez pas écrits. « Tous les tests
+passent » n'est pas la même affirmation que « le logiciel est correct » — c'est « le
+logiciel se comporte comme attendu pour les entrées et chemins spécifiques que nous avons
+vérifiés ».
+
+### 2. Le test exhaustif est impossible
+
+Sauf cas triviaux, l'espace des entrées est trop grand pour être couvert entièrement. Un
+formulaire avec cinq champs, chacun avec une poignée de valeurs valides/invalides/limites,
+a déjà plus de combinaisons que vous ne pourriez tester en une carrière. C'est _pourquoi_
+les [techniques de conception de tests](/testing-fundamentals/test-design-techniques) et le
+[test basé sur le risque](/testing-fundamentals/risk-based-testing) existent — c'est
+comment vous choisissez un petit sous-ensemble à forte valeur au lieu d'essayer (et
+d'échouer) de tout couvrir.
+
+### 3. Tester tôt fait gagner du temps et de l'argent
+
+Couvert en profondeur sur la [page qualité/shift-left](/testing-fundamentals/quality-qa-qc-testing)
+— les défauts trouvés plus tôt coûtent moins cher à corriger. Ce principe est la raison
+pour laquelle les revues d'exigences et l'analyse statique comptent comme des activités de
+test qui valent la peine d'être investies, pas seulement le « vrai » test contre un
+logiciel en cours d'exécution.
+
+### 4. Les défauts se concentrent
+
+Dans la plupart des bases de code, un petit nombre de modules représente une part
+disproportionnée des défauts — généralement ceux qui sont anciens, complexes, récemment et
+fortement modifiés, ou détenus par une équipe sous pression temporelle. C'est
+empiriquement bien étayé (c'est une forme du principe de Pareto) et c'est actionnable :
+quand vous décidez où dépenser votre temps de test limité, vérifiez l'historique git et les
+rapports d'incidents passés pour repérer les points chauds avant de supposer un risque
+uniforme dans toute la base de code.
+
+### 5. Les tests s'usent (le paradoxe du pesticide)
+
+Exécuter exactement les mêmes tests de manière répétée cesse de trouver de nouveaux bugs, de
+la même façon qu'utiliser à répétition le même pesticide cesse de tuer des nuisibles qui
+développent une résistance — sauf qu'ici ce n'est pas le logiciel qui s'adapte, c'est
+qu'une suite de régression fixe ne trouve jamais que la même classe de bug pour laquelle
+elle a été écrite. Les nouveaux chemins de code et les nouvelles interactions ont besoin de
+nouveaux tests, et les tests existants doivent être révisés, pas juste réexécutés pour
+toujours.
+
+### 6. Le test dépend du contexte
+
+Il n'existe pas de quantité ou de type de test universellement correct. Un système de
+paiement, un prototype de jeu, et un script d'analyse scientifique justifient des approches
+de test complètement différentes — tolérance au risque différente, pression réglementaire
+différente, coût différent de se tromper. La « meilleure pratique » doit toujours être lue
+par rapport au contexte dont elle vient.
+
+### 7. L'absence d'erreurs est un sophisme
+
+Un produit avec zéro défaut connu peut quand même échouer complètement s'il résout le
+mauvais problème, ou s'il respecte techniquement la spécification mais que la spécification
+était incorrecte. Trouver et corriger chaque bug que vous connaissez ne garantit pas le
+succès si personne n'a validé que ce qui est construit est utile. C'est la version
+spécifique au test de « nous l'avons bien construit » contre « nous avons construit la
+bonne chose ».
+
+<Callout type="qa-insight">
+  Les principes 1 et 7 sont les deux faces du même avertissement : le test ne peut pas vous donner
+  de certitude sur la justesse, et la justesse ne peut pas vous donner de certitude sur la valeur.
+  Les deux nécessitent un jugement que le test seul ne peut pas fournir.
 </Callout>
+
+## Erreurs courantes
+
+- **Citer le principe 2 pour justifier de très peu tester.** « Le test exhaustif est
+  impossible » est un argument pour _bien choisir_, pas pour choisir peu. Le test basé sur
+  le risque existe précisément pour combler ce vide.
+- **Ignorer le paradoxe du pesticide sur les suites de régression.** Une suite de
+  régression qui n'a pas été révisée depuis un an, sur une base de code qui a
+  substantiellement changé, offre bien moins de protection que ne le suggère sa coche
+  verte.
+
+## Points clés
+
+- Le test montre la présence de défauts, jamais leur absence — traitez « tout au vert »
+  comme « nous n'avons pas trouvé de problème avec ce que nous avons vérifié », pas comme
+  « il n'y a aucun problème ».
+- Le test exhaustif est impossible, donc le test est fondamentalement un problème de
+  priorisation.
+- Les défauts se concentrent, les tests s'usent, et la justesse seule ne garantit pas que
+  le produit vaille la peine d'être construit — le contexte et le jugement font le reste du
+  travail.

@@ -1,13 +1,98 @@
 ---
 title: 'Testing por pares / combinatorio'
+sidebar_position: 6
+description: Cuando tienes demasiados parámetros para probar cada combinación, pero la mayoría de los bugs vienen de la interacción entre solo dos.
 ---
 
 # Testing por pares / combinatorio
 
-Cuando hay demasiados parámetros para probar cada combinación, el testing por pares cubre cada par de valores en un conjunto de pruebas mucho más pequeño, basado en que la mayoría de los bugs de interacción son entre solo dos parámetros.
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={15} />
 
-<Callout type="warning" title="Traducción en curso">
-  Esta página todavía no está traducida por completo al español. El resumen de arriba sí lo está;
-  para el contenido completo, cambia el idioma a inglés con el selector de idioma en la barra de
-  navegación.
+## Por qué importa en el trabajo real de QA
+
+Una página de configuración con 6 interruptores independientes tiene 2⁶ = 64 combinaciones.
+Añade un desplegable con 4 opciones y una matriz de navegadores de 3 y llegas a 768. El
+testing combinatorio completo es [testing exhaustivo](/testing-fundamentals/seven-principles),
+que en la práctica es imposible para cualquier cosa que no sea el conjunto de parámetros
+más pequeño. El testing por pares es el término medio pragmático: empíricamente, la
+mayoría de los bugs de interacción vienen de solo **dos** parámetros interactuando mal, no
+de tres o más a la vez — así que probar cada _par_ de valores juntos detecta la gran
+mayoría de los bugs de interacción por una fracción del número de pruebas.
+
+## El concepto
+
+En vez de probar cada combinación de cada parámetro, genera un conjunto más pequeño de
+casos de prueba tal que **cada par posible de valores de parámetro aparezca junto en al
+menos un caso de prueba.** Este es un problema de optimización combinatoria bien estudiado,
+y herramientas dedicadas (p. ej. `pict` de Microsoft, o generadores de pares en línea)
+calculan el conjunto mínimo por ti — no necesitas construirlo a mano para nada no trivial.
+
+## Ejemplo resuelto: una funcionalidad de exportación de reportes
+
+Parámetros: Formato (PDF, CSV, XLSX), Rango de fechas (Últimos 7 días, Últimos 30 días,
+Personalizado), Incluir gráficos (Sí, No).
+
+Combinatorio completo: 3 × 3 × 2 = 18 casos de prueba.
+
+Un conjunto por pares que cubre cada par de valores necesita solo 9:
+
+| #   | Formato | Rango de fechas | Incluir gráficos |
+| --- | ------- | --------------- | ---------------- |
+| 1   | PDF     | Últimos 7 días  | Sí               |
+| 2   | PDF     | Últimos 30 días | No               |
+| 3   | PDF     | Personalizado   | Sí               |
+| 4   | CSV     | Últimos 7 días  | No               |
+| 5   | CSV     | Últimos 30 días | Sí               |
+| 6   | CSV     | Personalizado   | No               |
+| 7   | XLSX    | Últimos 7 días  | Sí               |
+| 8   | XLSX    | Últimos 30 días | No               |
+| 9   | XLSX    | Personalizado   | Sí               |
+
+Comprueba: ¿aparece junto (CSV, Personalizado)? Fila 6. ¿Aparece (XLSX, Sí)? Filas 7 y 9.
+Cada par de valores, entre cada dos parámetros, aparece en al menos una fila — la mitad del
+número de pruebas del combinatorio completo, mientras sigue detectando la abrumadora
+mayoría de los bugs de interacción realistas (como "los gráficos no se pueden incluir en la
+exportación CSV" o "el rango de fechas personalizado rompe el formato de XLSX").
+
+<Callout type="warning">
+  El testing por pares es un compromiso entre cobertura y costo, no algo gratis. Pasará por alto un
+  bug que solo se manifiesta a partir de una interacción específica de *tres vías* (p. ej. solo PDF
+  + rango personalizado + gráficos habilitados juntos dispara un timeout de renderizado). Si tienes
+  una razón específica para sospechar de una interacción de tres vías — por cómo está estructurado
+  el código, o porque ya has visto esta clase de bug antes — prueba esa combinación explícitamente
+  además del conjunto por pares.
 </Callout>
+
+## Cuándo recurrir a esta técnica
+
+- Pantallas de configuración/ajustes con muchas opciones independientes
+- Combinaciones de feature flags
+- Matrices de compatibilidad entre navegadores/SO/dispositivos
+- Endpoints de API con varios parámetros de consulta opcionales independientes
+
+Si tienes dos o tres parámetros, simplemente enumera la tabla de combinación completa — es
+lo bastante pequeña como para que el esfuerzo de generar pares no valga la pena. Esta
+técnica se justifica una vez que el número combinatorio completo es demasiado grande para
+ejecutarlo o mantenerlo de forma realista.
+
+## Errores comunes
+
+- **Usar el testing por pares como reemplazo del análisis de límites/equivalencia en cada
+  parámetro individual**, en vez de como un complemento. El testing por pares te dice qué
+  _combinaciones_ probar; aún necesitas el particionamiento de equivalencia y los valores
+  límite para decidir qué _valores_ de cada parámetro vale la pena incluir en la matriz.
+- **Generar un conjunto por pares a mano para un espacio de parámetros grande.** Más allá
+  de 3-4 parámetros esto es tedioso y propenso a errores — usa una herramienta generadora.
+- **Asumir que la cobertura por pares significa "no existen bugs de interacción".** Reduce
+  sistemáticamente el riesgo de interacciones de dos vías; no elimina el riesgo de
+  interacciones de tres vías o más.
+
+## Puntos clave
+
+- El testing por pares cubre cada par de valores de parámetro en un conjunto de pruebas
+  mucho más pequeño que el testing combinatorio completo, basado en el patrón empírico de
+  que la mayoría de los bugs de interacción son de dos vías.
+- Usa una herramienta generadora para cualquier cosa más allá de un puñado de parámetros;
+  construir un conjunto por pares a mano no escala.
+- Es un complemento del particionamiento de equivalencia y los valores límite, no un
+  reemplazo — y no detecta cada bug de interacción de tres vías.

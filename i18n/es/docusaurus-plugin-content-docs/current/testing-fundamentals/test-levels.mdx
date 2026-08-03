@@ -1,13 +1,123 @@
 ---
 title: 'Niveles de prueba'
+sidebar_position: 4
+description: Unitario, integración, componente, contrato, sistema, E2E y aceptación — qué comprueba realmente cada uno.
 ---
 
 # Niveles de prueba
 
-Unitario, integración, componente, contrato, sistema, E2E y aceptación: cada nivel describe cuánto alcance del sistema ejercita una prueba. Elegir el nivel más barato que detecte el bug correcto es la clave para un conjunto de pruebas rápido y confiable.
+<LevelBadge level="beginner" /> <TimeEstimate minutes={15} />
 
-<Callout type="warning" title="Traducción en curso">
-  Esta página todavía no está traducida por completo al español. El resumen de arriba sí lo está;
-  para el contenido completo, cambia el idioma a inglés con el selector de idioma en la barra de
-  navegación.
+## Por qué importa en el trabajo real de QA
+
+"Necesitamos más pruebas" no significa nada sin decir a qué nivel. Añadir una prueba E2E
+para un bug que una prueba unitaria habría detectado en milisegundos es un error común y
+costoso — es más lenta de escribir, más lenta de ejecutar, y más inestable, sin ninguna
+confianza adicional. Saber para qué sirve cada nivel es cómo eliges el nivel más barato que
+realmente detecta la clase de bug que te preocupa.
+
+## El concepto
+
+Un nivel de prueba describe **qué alcance del sistema ejercita una prueba**, desde una
+única función hasta el producto completo funcionando de verdad.
+
+| Nivel            | Alcance                                                                                     | Responsable típico   | Velocidad         |
+| ---------------- | ------------------------------------------------------------------------------------------- | -------------------- | ----------------- |
+| Unitario         | Una única función/clase/módulo, de forma aislada                                            | Desarrolladores      | Milisegundos      |
+| Integración      | Dos o más unidades trabajando juntas (p. ej. servicio + base de datos)                      | Desarrolladores      | Rápido (segundos) |
+| Componente       | Un componente de UI de forma aislada, con un renderizador real pero dependencias simuladas  | Desarrolladores / QA | Rápido            |
+| Contrato         | La interfaz entre dos servicios coincide con lo que ambos lados esperan                     | Desarrolladores      | Rápido            |
+| Sistema          | La aplicación completa, normalmente con dependencias reales o realistas                     | QA                   | Más lento         |
+| End-to-end (E2E) | Un recorrido completo de usuario a través de la pila real (o casi real), a menudo vía la UI | QA                   | Lento             |
+| Aceptación       | Si el sistema cumple los requisitos de negocio/usuario acordados                            | QA / Producto        | Varía             |
+
+### Pruebas unitarias
+
+Prueban una unidad de código con todo lo externo reemplazado por un doble de prueba.
+Rápidas, con ubicación precisa del fallo, baratas de escribir y mantener. No pueden
+detectar problemas de integración — una calculadora de pagos perfectamente probada a nivel
+unitario y un servicio de pedidos perfectamente probado a nivel unitario aún pueden fallar
+juntos si su contrato no coincide.
+
+### Pruebas de integración
+
+Comprueban que dos o más unidades reales cooperan correctamente — un repositorio contra una
+base de datos real (o realista), un cliente contra un servidor HTTP real. Más lentas que
+las pruebas unitarias, pero detectan la clase de bug que las pruebas unitarias
+estructuralmente no pueden: suposiciones incorrectas sobre cómo encajan las piezas.
+
+### Pruebas de componentes
+
+Comunes en el trabajo de frontend: renderizar un único componente de UI con un DOM/navegador
+real pero simulando sus dependencias de datos. Más rápidas y estables que una prueba E2E
+completa para comprobar el comportamiento propio de un componente (¿se abre este
+desplegable?, ¿este formulario muestra un error de validación?), sin necesitar un backend
+en ejecución. Playwright soporta esto — ver [testing de componentes en el Nivel
+3](/playwright/level-3-advanced).
+
+### Pruebas de contrato
+
+Verifican que las expectativas de un consumidor sobre la API de un proveedor coinciden con
+lo que el proveedor realmente devuelve, sin levantar ambos servicios juntos. Útil cuando los
+servicios pertenecen a equipos distintos y quieres detectar un cambio de API disruptivo
+antes de que llegue a un entorno compartido, en vez de descubrirlo en una suite E2E
+inestable y costosa.
+
+### Pruebas de sistema
+
+Prueban la aplicación completa como caja negra, normalmente con dependencias reales (o
+realistas), pero no necesariamente a través de la UI — podría ser vía APIs. Más amplias que
+las pruebas de integración, más estrechas que un recorrido E2E completo por la UI.
+
+### Pruebas end-to-end
+
+Conducen la UI real a través de un recorrido completo de usuario — iniciar sesión, añadir
+al carrito, hacer checkout — contra un entorno lo más parecido posible a producción. La
+mayor confianza en que el comportamiento _visible para el usuario_ funciona, pero también
+las más lentas, más costosas de mantener, y más propensas a la inestabilidad, porque
+dependen de más piezas móviles.
+
+### Pruebas de aceptación
+
+Verifican que el sistema cumple los criterios de aceptación acordados para un trabajo
+específico — esto trata tanto de _validar que se construyó lo correcto_ como de verificar
+que se construyó correctamente. A menudo se expresan en lenguaje de negocio (Dado/Cuando/
+Entonces) para que personas sin perfil técnico puedan leerlas y aceptarlas.
+
+## Por qué importa la forma: la pirámide
+
+Como los niveles más bajos son más baratos y rápidos, y los niveles más altos detectan bugs
+que los niveles bajos estructuralmente no pueden, la mayoría de las estrategias de testing
+apuntan a **muchas** pruebas unitarias, **menos** pruebas de integración, y un **número
+pequeño** de pruebas E2E que cubran las rutas críticas. Esta forma — y su conocido modo de
+fallo — tiene su propia página: [pirámide vs. trofeo vs. cono de
+helado](/testing-fundamentals/test-pyramid-trophy-icecream).
+
+<Callout type="best-practice">
+  Antes de añadir una prueba a nivel E2E, pregúntate: "¿una prueba a nivel unitario o de integración
+  habría detectado esto?" Si la respuesta es sí, escríbela ahí en su lugar — obtendrás la misma
+  confianza en una fracción del tiempo, ejecutándose en el CI en segundos en vez de minutos.
 </Callout>
+
+## Errores comunes
+
+- **Tener solo pruebas E2E.** A veces llamado el "cono de helado" — ver la página dedicada.
+  Ocurre cuando QA posee todo el testing y desarrollo no posee ninguno; la solución es
+  organizacional, no solo técnica.
+- **Confundir "prueba de integración" con "cualquier prueba que no sea unitaria".** Las
+  pruebas de contrato, de componentes y de sistema son todas distintas de las pruebas de
+  integración y entre sí — confundirlas dificulta razonar sobre qué está realmente cubierto.
+- **Saltarse las pruebas de contrato entre servicios y depender del E2E para detectar la
+  desviación de integración.** Funciona, pero de forma lenta y costosa — te enteras de que
+  un contrato se rompió solo cuando falla un recorrido completo de usuario, a menudo mucho
+  después de que se hiciera el cambio disruptivo.
+
+## Puntos clave
+
+- Nivel de prueba = alcance (cuánto del sistema se ejercita), independiente del tipo de
+  prueba (qué estás comprobando) — ver [tipos de prueba](/testing-fundamentals/test-types).
+- Prefiere el nivel más bajo que realmente pueda detectar el bug que te importa; es más
+  barato, más rápido y más estable.
+- Las pruebas E2E y de aceptación son esenciales para la confianza en el recorrido de
+  usuario pero son el nivel más costoso — resérvalas para lo que solo ellas pueden
+  verificar.

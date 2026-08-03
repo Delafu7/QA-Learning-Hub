@@ -1,13 +1,80 @@
 ---
 title: 'Particionamiento en clases de equivalencia'
+sidebar_position: 2
+description: Agrupa las entradas en clases que deberían comportarse igual, y prueba un representante por clase.
 ---
 
 # Particionamiento en clases de equivalencia
 
-Agrupa las entradas en clases que deberían comportarse igual y prueba un representante por clase, en vez de intentar probar cada valor posible.
+<LevelBadge level="beginner" /> <TimeEstimate minutes={15} />
 
-<Callout type="warning" title="Traducción en curso">
-  Esta página todavía no está traducida por completo al español. El resumen de arriba sí lo está;
-  para el contenido completo, cambia el idioma a inglés con el selector de idioma en la barra de
-  navegación.
+## Por qué importa en el trabajo real de QA
+
+Probar "cada entrada posible" en un campo que acepta, digamos, cualquier entero es
+imposible. El particionamiento en clases de equivalencia es la técnica que hace manejable
+probar un campo así: en vez de probar cada valor, pruebas un valor de cada grupo de valores
+que se _supone_ que el sistema debe tratar de forma idéntica, bajo la teoría de que si el
+sistema maneja correctamente un representante, maneja correctamente el resto de ese grupo
+también — y si no lo hace, has encontrado un bug en cómo está implementado el propio
+agrupamiento.
+
+## El concepto
+
+Divide el espacio de entradas en **particiones** (clases de equivalencia) donde cada valor
+de una partición debería producir el mismo tipo de resultado. Prueba un valor de cada
+partición en vez de muchos valores de la misma — probar tres edades válidas más entre 18 y
+65 no te dice nada que la primera no te dijera ya.
+
+Las particiones vienen en dos sabores:
+
+- **Particiones válidas** — entradas que el sistema debería aceptar y procesar normalmente.
+- **Particiones inválidas** — entradas que el sistema debería rechazar, con un error
+  apropiado.
+
+## Ejemplo resuelto: un campo de edad para el registro de cuenta
+
+Regla: la edad debe ser un número entero de 18 a 120 inclusive.
+
+| Partición                        | Valor de ejemplo | Resultado esperado                                |
+| -------------------------------- | ---------------- | ------------------------------------------------- |
+| Inválida — demasiado baja        | -5               | Rechazado                                         |
+| Inválida — por debajo del mínimo | 17               | Rechazado                                         |
+| Válida                           | 45               | Aceptado                                          |
+| Inválida — por encima del máximo | 121              | Rechazado                                         |
+| Inválida — no numérica           | "abc"            | Rechazado                                         |
+| Inválida — decimal               | 25.5             | Rechazado (si el campo requiere un número entero) |
+
+Seis casos de prueba, uno por partición, en vez de probar cada entero de -100 a 200. Nota
+que esta tabla ya se solapa con el [análisis de valores
+límite](/testing-fundamentals/test-design-techniques/boundary-value-analysis) — 17 y 121
+son valores límite además de representantes de partición inválida. En la práctica, las dos
+técnicas casi siempre se aplican juntas; el particionamiento en clases de equivalencia te
+dice _qué grupos_ existen, el análisis de valores límite te dice _exactamente dónde_, dentro
+y alrededor de cada grupo, situar tu punto de prueba.
+
+<Callout type="tip">
+  Un error común es identificar solo las particiones válidas e inválidas "obvias" y pasar por alto
+  otras como la entrada no numérica o el tipo de dato incorrecto. Pregunta "cuáles son todos los
+  tipos fundamentalmente distintos de entrada incorrecta aquí", no solo "qué número está fuera de
+  rango".
 </Callout>
+
+## Errores comunes
+
+- **Probar varios valores de la misma partición y llamarlo exhaustivo.** Tres edades
+  válidas en medio del rango no es más exhaustivo que una — es la misma prueba, repetida.
+- **Olvidar por completo las particiones inválidas.** Es fácil enfocarse en "¿funciona con
+  entrada buena?" y saltarse "¿rechaza correctamente la entrada mala?", que es normalmente
+  donde viven los bugs más interesantes (y los problemas de seguridad).
+- **Pasar por alto particiones que no tratan sobre el valor en sí** — p. ej., un campo
+  numérico que acepta números pero también debería manejar la entrada vacía/nula como su
+  propia partición.
+
+## Puntos clave
+
+- Agrupa las entradas en clases que deberían manejarse de forma idéntica; prueba un
+  representante por clase en vez de probar exhaustivamente.
+- Incluye siempre particiones inválidas, no solo válidas.
+- El particionamiento en clases de equivalencia y el análisis de valores límite casi
+  siempre se usan juntos — el particionamiento encuentra los grupos, los límites encuentran
+  los bordes exactos dentro de ellos.

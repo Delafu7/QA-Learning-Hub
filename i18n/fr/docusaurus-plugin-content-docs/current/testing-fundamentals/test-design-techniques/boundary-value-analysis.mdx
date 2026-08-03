@@ -1,12 +1,87 @@
 ---
 title: 'Analyse des valeurs limites'
+sidebar_position: 3
+description: Les bugs se concentrent aux limites des plages valides — testez exactement là, pas seulement au milieu.
 ---
 
 # Analyse des valeurs limites
 
-Les bugs se concentrent aux limites des plages valides, pas au milieu. Cette technique teste juste à l'intérieur, exactement à, et juste à l'extérieur de chaque limite.
+<LevelBadge level="beginner" /> <TimeEstimate minutes={15} />
 
-<Callout type="warning" title="Traduction en cours">
-  Cette page n'est pas encore entièrement traduite en français. Le résumé ci-dessus l'est ; pour le
-  contenu complet, passez à l'anglais avec le sélecteur de langue dans la barre de navigation.
+## Pourquoi c'est important dans le travail QA réel
+
+Les erreurs de décalage d'un (`<` là où ce devrait être `<=`, `>` au lieu de `>=`) sont
+l'une des classes de bugs les plus courantes en logiciel, et elles sont invisibles pour un
+test qui ne vérifie qu'une valeur « typique » au milieu d'une plage. L'analyse des valeurs
+limites existe parce que les bugs ont une probabilité disproportionnée de vivre exactement
+aux limites des plages valides, pas au milieu — c'est donc là que l'effort de test devrait
+se concentrer.
+
+## Le concept
+
+Pour chaque limite du système (un minimum, un maximum, une limite de longueur, une date
+butoir), testez :
+
+- La valeur **juste à l'intérieur** de la plage valide (devrait être acceptée)
+- La valeur **exactement à** la limite (devrait être acceptée, si la limite est inclusive)
+- La valeur **juste à l'extérieur** de la plage valide (devrait être rejetée)
+
+Cela s'écrit généralement comme tester la valeur limite elle-même, une en dessous, et une
+au-dessus — trois points par limite, ce qui pour une plage avec deux limites (un minimum et
+un maximum) donne six points de test au total, couvrant le même terrain bien plus
+précisément que tester cinq valeurs aléatoires dans la plage.
+
+## Exemple travaillé : un champ de code de réduction, 3–10 caractères
+
+| Point de test               | Valeur        | Attendu |
+| --------------------------- | ------------- | ------- |
+| En dessous du minimum       | 2 caractères  | Rejeté  |
+| Au minimum                  | 3 caractères  | Accepté |
+| Juste au-dessus du minimum  | 4 caractères  | Accepté |
+| Juste en dessous du maximum | 9 caractères  | Accepté |
+| Au maximum                  | 10 caractères | Accepté |
+| Au-dessus du maximum        | 11 caractères | Rejeté  |
+
+Si le code de validation réel dit `length < 3 || length > 10` (correct) contre
+accidentellement `length <= 3 || length >= 10` (décalage d'un, rejetant silencieusement les
+cas de 3 et 10 caractères qui devraient être valides), seul un test situé exactement à la
+limite le détecte. Un test utilisant « 5 caractères » et « 20 caractères » — deux vraies
+valeurs qu'un testeur pourrait choisir sans penser aux limites — passerait contre le code
+buggé et manquerait complètement le bug.
+
+<Callout type="pitfall">
+  « Inclusif contre exclusif » est le détail qui fait ou défait cette technique. Confirmez toujours
+  depuis la spécification (ou en demandant) si la valeur limite elle-même est valide ou invalide
+  avant d'écrire le test — se tromper signifie que votre test « correct » vérifie en réalité le
+  mauvais comportement.
 </Callout>
+
+## Où les limites apparaissent au-delà des plages numériques
+
+- Limites de longueur de chaîne (comme ci-dessus)
+- Plages de dates (premier/dernier jour d'une période de facturation, dates d'expiration)
+- Limites de taille de fichier (upload juste en dessous/à/au-dessus du maximum)
+- Tailles de collection (un panier vide, exactement un article, le nombre maximum
+  d'articles autorisé)
+- Précision numérique (un champ de prix qui autorise 2 décimales — testez-en 3)
+
+## Erreurs courantes
+
+- **Ne tester qu'un seul côté d'une limite.** Tester « juste au-dessus du maximum » sans
+  aussi tester « exactement au maximum » et « juste en dessous » laisse des lacunes — les
+  trois points comptent, car ils testent des modes de défaillance différents.
+- **Oublier les limites qui ne sont pas dans un champ numérique évident** — la pagination
+  (page 0, la dernière page, une page après la dernière), les index de tableaux, et les
+  tailles de collection sont aussi des limites.
+- **Supposer que les limites sont toujours inclusives du côté « valide ».** Certaines sont
+  délibérément exclusives (par ex. « doit être inférieur à 10 Mo » signifie souvent que
+  10 Mo lui-même est rejeté) — vérifiez, ne supposez pas.
+
+## Points clés
+
+- Testez à, juste à l'intérieur de, et juste à l'extérieur de chaque limite — c'est là que
+  vivent les bugs de décalage d'un.
+- Confirmez si chaque limite est inclusive ou exclusive avant d'écrire le test ; se tromper
+  invalide le test.
+- Les limites existent au-delà des nombres : la longueur de chaîne, les dates, la taille de
+  fichier et la taille de collection en ont toutes.

@@ -1,12 +1,109 @@
 ---
 title: 'Ce que signifie la qualité'
+sidebar_position: 2
+description: Qualité vs. QA vs. QC vs. test, et pourquoi le coût d'un défaut dépend du moment où vous le trouvez.
 ---
 
 # Ce que signifie la qualité
 
-La qualité, l'assurance qualité (QA), le contrôle qualité (QC) et le test sont des concepts liés mais distincts. Comprendre la différence indique où vous avez le plus de levier réel : souvent, avant même qu'une seule ligne de code existe.
+<LevelBadge level="beginner" /> <TimeEstimate minutes={15} />
 
-<Callout type="warning" title="Traduction en cours">
-  Cette page n'est pas encore entièrement traduite en français. Le résumé ci-dessus l'est ; pour le
-  contenu complet, passez à l'anglais avec le sélecteur de langue dans la barre de navigation.
+## Pourquoi c'est important dans le travail QA réel
+
+Les équipes se disputent constamment sans se comprendre parce que « qualité » signifie des
+choses différentes pour des personnes différentes — un product manager entend « est-ce que
+ça résout le problème de l'utilisateur », un SRE entend « est-ce que ça reste disponible »,
+un testeur entend « est-ce que ça se comporte comme spécifié ». Si vous ne pouvez pas
+articuler de laquelle vous êtes réellement responsable, vous allez soit sur-dimensionner
+votre rôle (essayer de posséder la qualité produit à vous seul), soit le sous-dimensionner
+(ne vérifier que par rapport à une spécification que personne n'a validée). Connaître la
+distinction QA/QC/test détermine aussi _à quel endroit du processus_ vous avez le plus de
+levier — et c'est plus tôt que ce que la plupart des nouveaux testeurs supposent.
+
+## Le concept
+
+**La qualité** est l'adéquation à l'usage : est-ce que le logiciel fait ce dont les
+personnes qui en ont besoin ont besoin, de manière suffisamment fiable, pour un coût
+qu'elles sont prêtes à payer. C'est relatif à une partie prenante et à un contexte — un
+prototype et un système de paiement ont des taux de défauts acceptables radicalement
+différents pour le même bug.
+
+**L'assurance qualité (QA)** est un ensemble d'activités _au niveau du processus_ visant
+à prévenir les défauts : revoir les exigences, convenir d'une Definition of Done, mener des
+rétrospectives, établir des standards de code. La QA est proactive et se déroule en grande
+partie avant que le code n'existe.
+
+**Le contrôle qualité (QC)** est une vérification _au niveau du produit_ : exécuter des
+tests contre ce qui a réellement été construit pour trouver les défauts déjà présents. Le
+QC est réactif par nature — il ne peut évaluer que ce qui existe déjà.
+
+**Le test** est une activité spécifique de QC : exécuter un logiciel (ou revoir un
+artefact) pour trouver de l'information sur le fait qu'il réponde ou non aux exigences. Le
+test est la façon dont la plupart du QC se fait, mais le QC inclut aussi des choses comme
+les inspections et les audits qui ne sont pas du « test » au sens classique.
+
+```mermaid
+flowchart TB
+    Q["Qualité<br/>(l'objectif : l'adéquation à l'usage)"]
+    QA["Assurance qualité<br/>(processus, préventif)<br/>revues, standards, DoD"]
+    QC["Contrôle qualité<br/>(produit, détectif)<br/>vérifier ce qui est construit"]
+    T["Test<br/>une technique de QC : exécuter et observer"]
+    Q --> QA
+    Q --> QC
+    QC --> T
+```
+
+Dans la plupart des équipes, « la personne QA » passe en réalité la majorité de son temps
+sur le QC (le test), avec une part plus petite de vraie QA (soulever des lacunes dans les
+exigences, pousser pour une Definition of Ready). C'est très bien — mais connaître la
+différence vous indique quand vous devriez être dans une revue d'exigences plutôt qu'en
+train d'écrire des cas de test, parce que c'est là qu'une classe entière de défauts est
+évitée gratuitement.
+
+### Le coût des défauts et le shift-left
+
+Le même défaut coûte plus cher à corriger plus il est trouvé tard — non pas parce que le
+correctif lui-même devient plus difficile, mais parce que plus de travail a été construit
+sur la mauvaise hypothèse, et plus de personnes sont affectées au moment où il fait
+surface.
+
+| Trouvé pendant      | Facteur de coût typique                                                  |
+| ------------------- | ------------------------------------------------------------------------ |
+| Revue des exigences | Une conversation ; rien n'est encore construit                           |
+| Développement       | Un changement de code avant la revue/le merge                            |
+| Revue de code / CI  | Une révision avant que ça n'atteigne d'autres environnements             |
+| QA / staging        | Retester, retriage possible, release retardée                            |
+| Production          | Réponse à incident, hotfix, impact client, nettoyage de données possible |
+
+**Le shift-left** signifie déplacer les activités qualité plus tôt dans cette chronologie —
+revoir les exigences et les designs, écrire des tests en même temps que le code plutôt
+qu'après, exécuter une analyse statique sur chaque commit — plutôt que de concentrer toute
+la vérification à la fin. Il ne s'agit pas de tester moins plus tard ; il s'agit de ne pas
+laisser les défauts survivre assez longtemps pour devenir coûteux.
+
+<Callout type="qa-insight">
+  Le shift-left est parfois interprété comme « les développeurs écrivent plus de tests donc la QA en
+  fait moins ». C'est une mauvaise interprétation. Cela signifie que le travail à plus fort levier
+  de la QA se produit souvent lors du refinement et de la revue, avant qu'une seule ligne de code ne
+  soit écrite — ce qui est une compétence différente de l'exécution de cas de test, et sans doute
+  plus précieuse.
 </Callout>
+
+## Erreurs courantes
+
+- **Traiter « qualité » et « test » comme des synonymes.** Cela mène à la croyance que plus
+  de test signifie automatiquement plus de qualité, alors qu'une grande part des défauts
+  sont prévenus plus tôt (ou jamais introduits) par des activités de QA qui n'ont rien à
+  voir avec l'exécution de tests.
+- **Ne déplacer que l'effort vers la gauche, pas l'autorité.** Le shift-left échoue si les
+  testeurs sont invités aux revues d'exigences mais que leur contribution ne change rien.
+  Cela ne fonctionne que si signaler une lacune en refinement peut réellement bloquer ou
+  remodeler le ticket.
+
+## Points clés
+
+- La qualité est l'objectif ; la QA est un travail de processus préventif ; le QC est une
+  vérification détective au niveau produit ; le test est la principale technique du QC.
+- Le même défaut devient plus coûteux plus il est détecté tard, parce que plus de choses
+  ont été construites sur la mauvaise hypothèse.
+- Le shift-left signifie déplacer la vérification et la revue plus tôt, pas en faire moins.

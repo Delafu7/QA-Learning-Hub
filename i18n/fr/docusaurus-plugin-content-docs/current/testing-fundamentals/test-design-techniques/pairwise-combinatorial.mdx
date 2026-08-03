@@ -1,12 +1,101 @@
 ---
 title: 'Test par paires / combinatoire'
+sidebar_position: 6
+description: Quand vous avez trop de paramètres pour tester chaque combinaison, mais que la plupart des bugs viennent de l'interaction entre seulement deux.
 ---
 
 # Test par paires / combinatoire
 
-Lorsqu'il y a trop de paramètres pour tester chaque combinaison, le test par paires couvre chaque paire de valeurs dans un ensemble de tests bien plus petit, en s'appuyant sur le fait que la plupart des bugs d'interaction impliquent seulement deux paramètres.
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={15} />
 
-<Callout type="warning" title="Traduction en cours">
-  Cette page n'est pas encore entièrement traduite en français. Le résumé ci-dessus l'est ; pour le
-  contenu complet, passez à l'anglais avec le sélecteur de langue dans la barre de navigation.
+## Pourquoi c'est important dans le travail QA réel
+
+Une page de paramètres avec 6 interrupteurs indépendants a 2⁶ = 64 combinaisons. Ajoutez un
+menu déroulant avec 4 options et une matrice de navigateurs de 3, et vous êtes à 768. Le
+test combinatoire complet est du [test exhaustif](/testing-fundamentals/seven-principles),
+qui est impossible en pratique pour tout ce qui dépasse les plus petits ensembles de
+paramètres. Le test par paires est le compromis pragmatique : empiriquement, la plupart des
+bugs d'interaction viennent de seulement **deux** paramètres interagissant mal, pas de trois
+ou plus à la fois — donc tester chaque _paire_ de valeurs ensemble détecte la grande
+majorité des bugs d'interaction pour une fraction du nombre de tests.
+
+## Le concept
+
+Au lieu de tester chaque combinaison de chaque paramètre, générez un ensemble plus petit de
+cas de test tel que **chaque paire possible de valeurs de paramètres apparaisse ensemble
+dans au moins un cas de test.** C'est un problème d'optimisation combinatoire bien étudié,
+et des outils dédiés (par ex. `pict` de Microsoft, ou des générateurs de paires en ligne)
+calculent l'ensemble minimal pour vous — vous n'avez pas besoin de le construire à la main
+pour quoi que ce soit de non trivial.
+
+## Exemple travaillé : une fonctionnalité d'export de rapport
+
+Paramètres : Format (PDF, CSV, XLSX), Plage de dates (7 derniers jours, 30 derniers jours,
+Personnalisée), Inclure les graphiques (Oui, Non).
+
+Combinatoire complet : 3 × 3 × 2 = 18 cas de test.
+
+Un ensemble par paires couvrant chaque paire de valeurs n'en nécessite que 9 :
+
+| #   | Format | Plage de dates    | Inclure les graphiques |
+| --- | ------ | ----------------- | ---------------------- |
+| 1   | PDF    | 7 derniers jours  | Oui                    |
+| 2   | PDF    | 30 derniers jours | Non                    |
+| 3   | PDF    | Personnalisée     | Oui                    |
+| 4   | CSV    | 7 derniers jours  | Non                    |
+| 5   | CSV    | 30 derniers jours | Oui                    |
+| 6   | CSV    | Personnalisée     | Non                    |
+| 7   | XLSX   | 7 derniers jours  | Oui                    |
+| 8   | XLSX   | 30 derniers jours | Non                    |
+| 9   | XLSX   | Personnalisée     | Oui                    |
+
+Vérifiez : est-ce que (CSV, Personnalisée) apparaît ensemble ? Ligne 6. Est-ce que (XLSX,
+Oui) apparaît ? Lignes 7 et 9. Chaque paire de valeurs, entre chaque deux paramètres,
+apparaît dans au moins une ligne — la moitié du nombre de tests du combinatoire complet,
+tout en détectant toujours l'écrasante majorité des bugs d'interaction réalistes (comme
+« les graphiques ne peuvent pas être inclus dans l'export CSV » ou « la plage de dates
+personnalisée casse le formatage XLSX »).
+
+<Callout type="warning">
+  Le test par paires est un compromis couverture/coût, pas un repas gratuit. Il manquera un bug qui
+  ne se manifeste qu'à partir d'une interaction spécifique à *trois* voies (par ex. seulement PDF +
+  plage personnalisée + graphiques activés ensemble déclenche un timeout de rendu). Si vous avez une
+  raison spécifique de soupçonner une interaction à trois voies — à cause de la structure du code,
+  ou parce que vous avez déjà vu cette classe de bug — testez cette combinaison explicitement en
+  plus de l'ensemble par paires.
 </Callout>
+
+## Quand recourir à cette technique
+
+- Écrans de configuration/paramètres avec de nombreuses options indépendantes
+- Combinaisons de feature flags
+- Matrices de compatibilité navigateur/OS/appareil
+- Endpoints d'API avec plusieurs paramètres de requête optionnels indépendants
+
+Si vous avez deux ou trois paramètres, énumérez simplement la table de combinaison
+complète — elle est assez petite pour que le coût de la génération par paires ne vaille pas
+la peine. Cette technique se justifie une fois que le nombre combinatoire complet est trop
+grand pour être exécuté ou maintenu de manière réaliste.
+
+## Erreurs courantes
+
+- **Utiliser le test par paires comme remplacement de l'analyse de limites/équivalence sur
+  chaque paramètre individuel**, au lieu d'un complément à celle-ci. Le test par paires vous
+  dit quelles _combinaisons_ tester ; vous avez toujours besoin du partitionnement
+  d'équivalence et des valeurs limites pour décider quelles _valeurs_ de chaque paramètre
+  valent la peine d'être incluses dans la matrice.
+- **Générer un ensemble par paires à la main pour un grand espace de paramètres.** Au-delà
+  de 3-4 paramètres, c'est fastidieux et sujet aux erreurs — utilisez un outil générateur.
+- **Supposer que la couverture par paires signifie « aucun bug d'interaction n'existe ».**
+  Elle réduit systématiquement le risque des interactions à deux voies ; elle n'élimine pas
+  le risque des interactions à trois voies ou plus.
+
+## Points clés
+
+- Le test par paires couvre chaque paire de valeurs de paramètres dans un ensemble de tests
+  bien plus petit que le test combinatoire complet, basé sur le motif empirique selon lequel
+  la plupart des bugs d'interaction sont à deux voies.
+- Utilisez un outil générateur pour tout ce qui dépasse une poignée de paramètres ;
+  construire un ensemble par paires à la main ne passe pas à l'échelle.
+- C'est un complément au partitionnement d'équivalence et aux valeurs limites, pas un
+  remplacement — et cela ne détecte pas chaque bug d'interaction à trois voies.

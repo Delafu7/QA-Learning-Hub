@@ -1,12 +1,94 @@
 ---
 title: 'Types de test'
+sidebar_position: 5
+description: Fonctionnel, régression, smoke, sanity, exploratoire, et la famille non fonctionnelle.
 ---
 
 # Types de test
 
-Fonctionnel, régression, smoke, sanity, exploratoire et la famille non fonctionnelle (performance, sécurité, accessibilité, utilisabilité, compatibilité). Le type répond à la question de ce que vous vérifiez, indépendamment du niveau où cela s'exécute.
+<LevelBadge level="beginner" /> <TimeEstimate minutes={15} />
 
-<Callout type="warning" title="Traduction en cours">
-  Cette page n'est pas encore entièrement traduite en français. Le résumé ci-dessus l'est ; pour le
-  contenu complet, passez à l'anglais avec le sélecteur de langue dans la barre de navigation.
+## Pourquoi c'est important dans le travail QA réel
+
+Le « type » répond à _ce que vous vérifiez_, indépendamment de _où_ le test s'exécute (c'est
+le [niveau de test](/testing-fundamentals/test-levels)). Confondre les deux crée une réelle
+confusion — « il nous faut plus de tests de régression » et « il nous faut plus de tests
+E2E » sont des demandes différentes, et les traiter comme identiques mène à la mauvaise
+solution. Connaître le vocabulaire vous permet aussi de cadrer précisément le travail :
+« fais un smoke test de ce build » est une demande de cinq minutes ; « fais un test de
+régression de cette release » peut prendre des heures.
+
+## Types fonctionnels
+
+**Le test fonctionnel** vérifie que le logiciel fait ce qu'il est censé faire, selon son
+comportement spécifié — le sens quotidien de « tester une fonctionnalité ».
+
+- **Test de régression** — réexécuter des tests après un changement pour confirmer que
+  rien de ce qui fonctionnait auparavant n'a été cassé. C'est à cela que sert la majeure
+  partie d'une suite automatisée.
+- **Smoke test** — un petit ensemble rapide de vérifications que le build n'est pas
+  fondamentalement cassé (l'application démarre, vous pouvez vous connecter, la page
+  d'accueil se charge) avant d'investir plus de temps de test dessus. Nommé d'après la
+  pratique de l'industrie électronique consistant à allumer une nouvelle carte et à
+  vérifier l'absence de fumée avant de faire quoi que ce soit de plus détaillé.
+- **Sanity test** — une vérification étroite et ciblée qu'un correctif ou un petit
+  changement spécifique fonctionne comme prévu, sans retester toute la zone environnante.
+  Plus restreint en portée qu'un passage de régression complet, généralement effectué juste
+  après qu'un correctif est déployé.
+- **Test exploratoire** — apprentissage, conception et exécution de tests simultanés,
+  guidés par une charte (un objectif et une limite de temps) plutôt que par un script
+  préécrit. Délibérément non scripté pour que le testeur puisse suivre ce qu'il découvre sur
+  le moment — c'est là que la plupart des testeurs trouvent les bugs qu'une suite de tests
+  fixe n'aurait jamais pensé à vérifier.
+
+<Callout type="tip">
+  Smoke et sanity sont faciles à confondre. Smoke = « ce build est-il seulement utilisable » (large,
+  superficiel, avant un test plus approfondi). Sanity = « ce correctif spécifique fonctionne-t-il »
+  (étroit, profond, après un changement). Régression = « avons-nous cassé autre chose » (large,
+  profond, le gros morceau).
 </Callout>
+
+## Types non fonctionnels
+
+**Le test non fonctionnel** vérifie _à quel point_ le logiciel fait bien ce qu'il fait, pas
+_s'il_ le fait.
+
+| Type          | Question à laquelle il répond                                                                               |
+| ------------- | ----------------------------------------------------------------------------------------------------------- |
+| Performance   | Est-ce assez rapide, sous charge attendue et de pointe ?                                                    |
+| Sécurité      | Peut-il être exploité — injecté, contourné, en fuite ?                                                      |
+| Accessibilité | Les personnes utilisant une technologie d'assistance ou en situation de handicap peuvent-elles l'utiliser ? |
+| Utilisabilité | Les vrais utilisateurs peuvent-ils réellement accomplir leur objectif sans friction ?                       |
+| Compatibilité | Fonctionne-t-il sur les navigateurs, appareils et versions d'OS que vous supportez ?                        |
+
+Les problèmes non fonctionnels sont souvent invisibles lors d'un passage de test
+fonctionnel normal — une fonctionnalité peut être 100% correcte fonctionnellement et
+pourtant inutilisable à l'échelle (performance), inutilisable par un utilisateur de lecteur
+d'écran (accessibilité), ou trivialement exploitable (sécurité). Ils nécessitent une
+attention dédiée et souvent un outillage dédié : des outils de test de charge pour la
+performance, `axe` ou similaire pour les vérifications automatisées d'accessibilité
+(couvertes de manière pratique dans [Playwright Niveau
+3](/playwright/level-3-advanced)), et des scanners spécialisés ou des tests de pénétration
+manuels pour la sécurité.
+
+## Erreurs courantes
+
+- **Traiter « nous avons exécuté la suite de régression » comme couvrant le risque non
+  fonctionnel.** Une suite de régression fonctionnelle au vert ne dit rien sur le fait que
+  la page soit utilisable avec un lecteur d'écran ou qu'elle s'effondre à 10 fois le trafic
+  normal.
+- **Sauter le smoke test « pour gagner du temps ».** Exécuter un passage de régression
+  complet contre un build fondamentalement cassé gaspille bien plus de temps que les cinq
+  minutes qu'un smoke test aurait coûtées.
+- **Traiter le test exploratoire comme un tâtonnement non structuré et de faible valeur.**
+  Un bon test exploratoire a une charte, une limite de temps, et produit des notes et des
+  bugs de suivi — c'est une discipline, pas l'absence d'une.
+
+## Points clés
+
+- Type (ce que vous vérifiez) et niveau (où cela s'exécute) sont indépendants — soyez
+  toujours clair sur celui dont vous parlez.
+- Smoke, sanity et régression diffèrent en portée et en timing, pas seulement en nom.
+- Le test non fonctionnel (performance, sécurité, accessibilité, utilisabilité,
+  compatibilité) nécessite une attention délibérée et séparée — cela ne se produit pas
+  gratuitement comme effet secondaire du test fonctionnel.

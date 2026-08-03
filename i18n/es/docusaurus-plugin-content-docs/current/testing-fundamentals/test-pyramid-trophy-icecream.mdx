@@ -1,13 +1,125 @@
 ---
 title: 'Pirámide, trofeo y cono de helado'
+sidebar_position: 6
+description: Cómo dar forma a una suite de pruebas a través de los niveles, y el anti-patrón que debes evitar.
 ---
 
 # Pirámide, trofeo y cono de helado
 
-La forma en que se distribuye el esfuerzo de testing entre niveles determina si una suite es rápida y confiable, o lenta y frágil. Esta página compara la pirámide clásica, el trofeo de testing y el anti-patrón del cono de helado.
+<LevelBadge level="beginner" /> <TimeEstimate minutes={15} />
 
-<Callout type="warning" title="Traducción en curso">
-  Esta página todavía no está traducida por completo al español. El resumen de arriba sí lo está;
-  para el contenido completo, cambia el idioma a inglés con el selector de idioma en la barra de
-  navegación.
+## Por qué importa en el trabajo real de QA
+
+El mayor predictor individual de si la suite de pruebas de un equipo es rápida, estable y
+confiable (o lenta, inestable e ignorada) es su _forma_ — cómo se distribuye el esfuerzo de
+testing entre [niveles](/testing-fundamentals/test-levels). Si te equivocas en la forma, ni
+la mejor calidad individual de las pruebas te salva: una suite que es 90% pruebas E2E será
+lenta e inestable sin importar lo bien escrita que esté cada prueba individual.
+
+## La pirámide de pruebas
+
+La forma clásica, popularizada por Mike Cohn: muchas pruebas unitarias rápidas y baratas en
+la base; menos pruebas de integración en el medio; un número pequeño de pruebas E2E en la
+cima cubriendo solo los recorridos de usuario críticos.
+
+```mermaid
+flowchart TB
+    subgraph Pyramid["Pirámide de pruebas"]
+        direction TB
+        E2E["E2E — pocas<br/>lentas, alta confianza en flujos reales de usuario"]
+        INT["Integración — algunas<br/>velocidad media, comprueba que los componentes funcionan juntos"]
+        UNIT["Unitarias — muchas<br/>rápidas, baratas, precisas"]
+        E2E --- INT --- UNIT
+    end
+```
+
+La lógica: empuja la verificación al nivel más barato que realmente pueda detectar el bug.
+La mayoría de los bugs de lógica se pueden probar a nivel unitario; la mayoría de los bugs
+de integración necesitan una prueba de integración real; solo los bugs a nivel de recorrido
+de usuario necesitan una prueba E2E completa. Como los niveles más bajos son más rápidos y
+baratos, ahí es donde debería vivir la mayoría de tus pruebas.
+
+## El trofeo de testing
+
+La variante de Kent C. Dodds, dirigida a aplicaciones web típicas donde los bugs de mayor
+valor a menudo viven en los límites de integración (un componente hablando con una API, un
+formulario hablando con lógica de validación) en vez de en unidades aisladas. El trofeo
+mantiene la misma forma de "menos en la cima" pero ensancha la capa de integración y añade
+una capa "estática" delgada en la base (verificación de tipos, linting) que detecta una
+clase de bug antes de que se ejecute cualquier prueba.
+
+```mermaid
+flowchart TB
+    subgraph Trophy["Trofeo de testing"]
+        direction TB
+        E2E2["E2E — pocas"]
+        INT2["Integración — la mayoría de las pruebas viven aquí"]
+        UNIT2["Unitarias — algunas"]
+        STATIC["Estático (tipos, lint) — base"]
+        E2E2 --- INT2 --- UNIT2 --- STATIC
+    end
+```
+
+El trofeo no es un rechazo de la lógica de la pirámide — es un argumento de que, para gran
+parte del trabajo moderno de frontend/API, las pruebas de integración dan la mejor
+confianza por dólar invertido, porque detectan los bugs de conexión que las pruebas
+unitarias pasan por alto sin pagar el costo completo del E2E.
+
+**¿Cuál deberías usar?** Ninguna es universalmente "correcta" — ambas son aplicaciones del
+mismo principio subyacente (favorecer niveles más baratos y rápidos; reservar el E2E para
+lo que solo el E2E puede verificar) a contextos distintos. Una librería con lógica pura
+compleja tiende hacia una forma de pirámide. Una aplicación web que es mayormente UI
+conectada a APIs tiende a obtener más valor de una forma de trofeo. Elige según de dónde
+vienen realmente tus bugs, no importando el diagrama que esté de moda.
+
+## El cono de helado (anti-patrón)
+
+La forma que obtienes por accidente, no por diseño: mucho testing manual y E2E, un poco de
+testing de integración, casi nada de testing unitario.
+
+```mermaid
+flowchart TB
+    subgraph Cone["Cono de helado (anti-patrón)"]
+        direction TB
+        MANUAL["Testing manual — mucho"]
+        E2E3["E2E — mucho"]
+        INT3["Integración — un poco"]
+        UNIT3["Unitarias — casi nada"]
+        MANUAL --- E2E3 --- INT3 --- UNIT3
+    end
+```
+
+Esta forma surge naturalmente cuando los desarrolladores no escriben pruebas y se espera
+que QA lo detecte todo — QA compensa con más testing manual y más automatización E2E,
+porque ese es el único nivel al que tienen acceso. El resultado: feedback lento (las suites
+E2E tardan mucho en ejecutarse), CI inestable (las pruebas E2E tienen las más piezas
+móviles y las más oportunidades de ser inestables — ver [determinismo y
+flakiness](/automation-foundations/determinism-and-flakiness)), y mantenimiento costoso
+(cada pequeño cambio de UI arriesga romper docenas de pruebas E2E frágiles).
+
+<Callout type="pitfall">
+  El cono de helado no es un problema de herramientas, así que no se puede arreglar con un cambio de
+  herramientas. Normalmente es un problema de propiedad — el testing está aislado en QA en vez de
+  ser una responsabilidad de todo el equipo. Arreglar la forma significa que los desarrolladores
+  escriban pruebas unitarias y de integración como parte de "hecho", no que QA escriba más pruebas
+  E2E más rápido.
 </Callout>
+
+## Errores comunes
+
+- **Copiar las proporciones de la pirámide como una regla literal ("70/20/10").** Las
+  proporciones exactas no importan; lo que importa es la _dirección_ — más pruebas en
+  niveles más baratos, menos en la cima — y que la forma coincida con de dónde vienen
+  realmente tus bugs.
+- **Culpar a QA por una forma de cono de helado.** La forma es una consecuencia de quién
+  posee el testing en cada nivel. Si solo QA escribe pruebas, solo existirán E2E y testing
+  manual, porque ese es el único nivel al que QA normalmente tiene acceso completo sin
+  involucrar a desarrollo.
+
+## Puntos clave
+
+- Empuja las pruebas al nivel más barato que pueda detectar el bug — esa es la lógica
+  compartida detrás tanto de la pirámide como del trofeo.
+- Elige pirámide o trofeo según de dónde vienen realmente tus bugs, no por moda.
+- Una forma de cono de helado señala un problema de propiedad (testing aislado en QA), no
+  solo un problema de escribir pruebas.
