@@ -177,6 +177,7 @@ prioritisation
 # Demo APIs and public test sites referenced in examples
 dummyjson
 typicode
+easyops
 herokuapp
 tomsmith
 emilyspass
