@@ -1,12 +1,131 @@
 ---
 title: "Qu'est-ce que Playwright ?"
+sidebar_position: 2
+description: Architecture, contextes de navigateur et isolation, et une comparaison juste avec Selenium et Cypress.
 ---
 
 # Qu'est-ce que Playwright ?
 
-L'architecture de Playwright (navigateur, contexte, page) et une comparaison honnête et fondée sur des preuves avec Selenium et Cypress.
+<LevelBadge level="beginner" /> <TimeEstimate minutes={20} />
 
-<Callout type="warning" title="Traduction en cours">
-  Cette page n'est pas encore entièrement traduite en français. Le résumé ci-dessus l'est ; pour le
-  contenu complet, passez à l'anglais avec le sélecteur de langue dans la barre de navigation.
+## Pourquoi c'est important dans le travail QA réel
+
+Choisir (ou justifier) un outil d'automatisation de navigateur est une vraie décision que
+prennent les équipes, souvent sous la pression de ce qui est le plus à la mode. Comprendre
+_pourquoi_ Playwright est architecturé de cette façon — pas seulement qu'il est
+actuellement populaire — est ce qui vous permet de bien l'utiliser et d'expliquer
+honnêtement les compromis quand quelqu'un demande « pourquoi pas Selenium/Cypress ? ».
+
+## Ce qu'est Playwright
+
+Playwright est une bibliothèque d'automatisation de navigateur open-source, construite et
+maintenue par Microsoft (par une grande partie de la même équipe qui a construit à
+l'origine Puppeteer chez Google), avec des bindings officiels pour TypeScript/JavaScript,
+Python, Java, et .NET. Il pilote de vrais moteurs de navigateur — Chromium, Firefox, et
+WebKit (le moteur de Safari) — via le propre protocole d'automatisation de chaque moteur,
+vous donnant une API cohérente à travers les trois au lieu d'un outil différent par
+navigateur.
+
+## Architecture : navigateur, contexte, page
+
+Comprendre cette hiérarchie explique une grande partie du comportement et des
+caractéristiques de performance de Playwright :
+
+- **Browser (navigateur)** — une instance de Chromium, Firefox, ou WebKit. Coûteuse à
+  démarrer (centaines de millisecondes), donc les exécutions de Playwright Test la
+  démarrent typiquement une fois par processus worker et la réutilisent.
+- **Browser context (contexte de navigateur)** — une session isolée, semblable au mode
+  incognito, au sein d'une instance de navigateur : ses propres cookies, stockage local, et
+  cache, complètement séparés des autres contextes du même navigateur. Les contextes sont
+  bon marché et rapides à créer (millisecondes), ce qui rend l'isolation par test
+  pratique sans payer le coût d'un lancement de navigateur neuf à chaque fois.
+- **Page** — un seul onglet au sein d'un contexte. Un contexte peut avoir plusieurs pages,
+  utile pour tester des scénarios impliquant plus d'un onglet ou d'une fenêtre.
+
+```text
+Browser (coûteux, partagé entre les tests d'un worker)
+ └─ Context (bon marché, isolé — Playwright Test en crée un neuf par test par défaut)
+     └─ Page (un onglet)
+```
+
+C'est _pourquoi_ Playwright Test donne à chaque test une ardoise vierge par défaut sans la
+surcharge de relancer un navigateur pour chaque test individuel — l'isolation se produit
+au niveau du contexte, qui est presque gratuit, pas au niveau du navigateur (qui est
+coûteux).
+
+## Playwright vs. Selenium vs. Cypress
+
+Les trois sont des outils légitimes et largement utilisés. Voici une comparaison honnête,
+pas un argumentaire de vente pour l'un d'eux.
+
+|                              | Selenium                                                                                    | Cypress                                                                                                      | Playwright                                                                                      |
+| ---------------------------- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
+| Protocole                    | W3C WebDriver (standard de l'industrie)                                                     | S'exécute dans le navigateur, aux côtés de votre app                                                         | Protocoles des fournisseurs de navigateur (CDP pour Chromium, personnalisé pour Firefox/WebKit) |
+| Langages                     | Java, Python, C#, JS, Ruby, et plus                                                         | JavaScript/TypeScript uniquement                                                                             | JS/TS, Python, Java, .NET                                                                       |
+| Navigateurs                  | Couverture réelle la plus large, incl. navigateurs anciens/legacy via des drivers           | Famille Chromium et Firefox                                                                                  | Chromium, Firefox, WebKit                                                                       |
+| Attente automatique          | Largement manuelle (attentes explicites) sauf avec les locators relatifs récents            | Forte, capacité de réessai intégrée                                                                          | Forte, vérifications d'actionnabilité intégrées                                                 |
+| Multi-onglet / multi-origine | Supporté, parfois un peu maladroit                                                          | Historiquement contraint par l'exécution dans le navigateur ; a ajouté le support cross-origin avec le temps | Natif — les contextes et pages gèrent cela proprement par conception                            |
+| Outillage de débogage        | Dépend beaucoup du choix d'IDE/framework                                                    | Excellent débogueur à voyage temporel dans son propre runner                                                 | Trace Viewer, mode UI, codegen — outillage fort, conçu sur mesure                               |
+| Maturité/écosystème          | Le plus ancien, le plus mature, énorme communauté et infrastructure de grid (Selenium Grid) | Mature, grande communauté, fort accent sur l'expérience développeur                                          | Plus récent mais adopté rapidement ; soutenu par Microsoft, développement actif                 |
+
+**Le cas de Selenium :** une ampleur de langages et de navigateurs inégalée (incluant un
+vrai support de navigateurs legacy dont beaucoup d'entreprises ont encore besoin), ce qui
+se rapproche le plus d'un protocole standard de l'industrie (WebDriver est une spec W3C),
+et l'écosystème le plus grand et le plus mature d'infrastructure de grid et
+d'intégrations. Le compromis a historiquement été plus de gestion manuelle des attentes
+et, dans beaucoup de configurations, une expérience de débogage prête à l'emploi moins
+polie — bien que cela varie beaucoup selon le binding de langage et le framework avec
+lequel vous le combinez.
+
+**Le cas de Cypress :** une excellente expérience développeur pour les équipes JS/TS — un
+débogueur à voyage temporel qui vous laisse inspecter le DOM à n'importe quel point de
+l'historique d'un test, une itération rapide pilotée par le rechargement, et une forte
+capacité de réessai intégrée. Comme Cypress s'exécute historiquement dans le navigateur aux
+côtés du code de votre application, il avait de vraies contraintes architecturales autour
+du test multi-onglet et cross-origin que Playwright n'a pas par conception ; Cypress a
+réduit cet écart avec le temps avec des fonctionnalités comme le support cross-origin, mais
+cela vaut la peine de vérifier le comportement actuel dans la propre documentation de
+Cypress si c'est une exigence stricte pour votre suite. Cypress est aussi JS/TS
+uniquement, ce qui n'est pas un problème pour une équipe native JS et une vraie contrainte
+sinon.
+
+**Le cas de Playwright :** une API à travers trois vrais moteurs de navigateur, une
+attente automatique authentiquement forte qui élimine la plupart du code d'attente manuel,
+un support natif multi-onglet/multi-contexte, et un outillage (le Trace Viewer
+particulièrement) conçu sur mesure pour déboguer les échecs CI après coup. Les
+compromis : il est plus récent que les deux alternatives (moins d'historique
+institutionnel sur Stack Overflow que Selenium, un historique plus court que Cypress), et
+son support de langages en dehors de JS/TS (Python, Java, .NET) est solide mais a une
+communauté plus petite que l'écosystème JS.
+
+<Callout type="qa-insight">
+  Il n'y a pas d'outil universellement « meilleur » ici — c'est le [principe de test dépendant du
+  contexte](/testing-fundamentals/seven-principles) appliqué à la sélection d'outils. Une équipe
+  avec une infrastructure Java profonde et Selenium Grid déjà en place a un vrai coût à changer
+  qu'un projet JS greenfield n'a pas. Ce cursus enseigne Playwright parce que c'est un choix par
+  défaut fort et moderne — pas parce que les alternatives sont de mauvais choix.
 </Callout>
+
+## Erreurs courantes
+
+- **Choisir un outil basé sur le battage médiatique plutôt que sur les contraintes réelles
+  de votre équipe** (stack de langage existant, infrastructure CI, exigences de support de
+  navigateur).
+- **Supposer que Selenium est « dépassé ».** C'est le plus ancien des trois, pas
+  obsolète — il reste le bon choix pour les équipes ayant besoin de la matrice
+  navigateur/langage la plus large ou déjà investies dans l'infrastructure Selenium Grid.
+- **Confondre « Playwright supporte WebKit » avec « Playwright teste le vrai Safari ».**
+  Le WebKit de Playwright est le moteur open-source sur lequel Safari est construit,
+  exécuté en dehors du vrai Safari de macOS — c'est un bon proxy pour le comportement
+  spécifique à Safari, mais pour les bugs spécifiques à une version de Safari, tester
+  contre le vrai Safari a encore de la valeur.
+
+## Points clés
+
+- Playwright pilote de vrais moteurs de navigateur via leurs propres protocoles, donnant
+  une API à travers Chromium, Firefox, et WebKit.
+- La hiérarchie navigateur → contexte → page est pourquoi l'isolation par test est
+  rapide : les contextes sont bon marché même si les navigateurs sont coûteux.
+- Selenium, Cypress, et Playwright sont chacun des choix légitimes avec de vrais
+  compromis — adaptez l'outil aux contraintes réelles de votre équipe, pas à celui qui est
+  actuellement tendance.

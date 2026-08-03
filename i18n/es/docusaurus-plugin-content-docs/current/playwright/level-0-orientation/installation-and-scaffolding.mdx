@@ -1,13 +1,113 @@
 ---
 title: 'Instalación y estructura del proyecto'
+sidebar_position: 3
+description: Genera un proyecto, entiende qué crea, y ejecuta tu primera prueba con y sin interfaz visible.
 ---
 
 # Instalación y estructura del proyecto
 
-Cómo generar un proyecto Playwright, qué archivos crea, y cómo ejecutar tu primera prueba en modo headless y con interfaz visible.
+<LevelBadge level="beginner" /> <TimeEstimate minutes={20} />
 
-<Callout type="warning" title="Traducción en curso">
-  Esta página todavía no está traducida por completo al español. El resumen de arriba sí lo está;
-  para el contenido completo, cambia el idioma a inglés con el selector de idioma en la barra de
-  navegación.
+## Por qué importa en el trabajo real de QA
+
+La herramienta oficial de scaffolding de Playwright configura valores por defecto sensatos
+(config, estructura de carpetas, workflow de CI, prueba de ejemplo) en un solo comando —
+entender qué genera y por qué significa que puedes adaptarlo deliberadamente en vez de
+tratar los archivos generados como magia que te da miedo tocar.
+
+## Generando un proyecto nuevo
+
+Desde [tu directorio de pruebas](/getting-started/local-environment-setup):
+
+```bash
+mkdir playwright-first-project && cd playwright-first-project
+npm init playwright@latest
+```
+
+El instalador hace algunas preguntas — TypeScript o JavaScript (elige TypeScript), nombre
+de la carpeta de pruebas (por defecto `tests`), si añadir un workflow de GitHub Actions, y
+si instalar los binarios de navegador ahora. Di que sí a instalar navegadores; descarga
+Chromium, Firefox, y WebKit para que los tres estén disponibles localmente.
+
+## Qué se genera
+
+```text
+playwright-first-project/
+├── tests/
+│   └── example.spec.ts       # una prueba de ejemplo, se puede eliminar
+├── tests-examples/
+│   └── demo-todo-app.spec.ts # una suite de ejemplo más larga, se puede eliminar
+├── playwright.config.ts      # la configuración del proyecto (ver Nivel 2)
+├── package.json
+└── .github/workflows/playwright.yml  # si elegiste configurar CI
+```
+
+Elimina `tests-examples/` una vez que lo hayas revisado por encima — es una referencia, no
+algo sobre lo que construir. Mantén `example.spec.ts` solo mientras sea útil para confirmar
+que la instalación funciona; elimínalo una vez que hayas escrito tu propia primera prueba.
+
+## Tu primera prueba
+
+Reemplaza el contenido de `tests/example.spec.ts` (o añade un archivo nuevo, p. ej.
+`tests/todomvc.spec.ts`) con una prueba real contra una app de demostración pública:
+
+```ts
+import { test, expect } from '@playwright/test';
+
+test('adding a todo item shows it in the list', async ({ page }) => {
+  await page.goto('https://demo.playwright.dev/todomvc');
+  await page.getByPlaceholder('What needs to be done?').fill('Buy milk');
+  await page.getByPlaceholder('What needs to be done?').press('Enter');
+
+  await expect(page.getByTestId('todo-title')).toHaveText('Buy milk');
+});
+```
+
+## Ejecutarla: con interfaz frente a sin interfaz (headed vs. headless)
+
+```bash
+# Headless (sin ventana de navegador visible) — el valor por defecto, y lo que usa CI
+npx playwright test
+
+# Headed (observa el navegador mientras se ejecuta la prueba) — útil mientras escribes/depuras
+npx playwright test --headed
+
+# Un solo archivo
+npx playwright test tests/todomvc.spec.ts
+
+# Un solo proyecto de navegador (ver el Nivel 2 para qué significa "proyectos")
+npx playwright test --project=chromium
+```
+
+Headless es más rápido y es lo que CI siempre usa (no hay pantalla disponible, y no hay
+razón para pagar el costo de renderizado cuando nadie está mirando). Headed es
+genuinamente útil mientras estás escribiendo una prueba nueva y quieres ver qué está
+pasando — pero vuelve a headless una vez que la prueba funcione; no hay ninguna razón
+continua para ejecutar el día a día con interfaz visible.
+
+<Callout type="tip">
+  Después de ejecutar las pruebas, Playwright escribe un reporte HTML. Ábrelo con `npx playwright
+  show-report` — a menudo es más rápido leer un fallo aquí que desplazarte por la salida del
+  terminal, especialmente una vez que una suite tiene más que un puñado de pruebas.
 </Callout>
+
+## Errores comunes
+
+- **Dejar las pruebas de ejemplo generadas en la suite.** Son demostraciones, no cobertura
+  real de tu aplicación — mantenerlas solo añade ruido y ejecuciones de CI ligeramente más
+  lentas sin ningún beneficio.
+- **Ejecutar con interfaz visible por defecto, por costumbre.** Es más lento e innecesario
+  una vez que una prueba funciona; guarda el modo con interfaz para depuración activa.
+- **Confirmar en git las carpetas de salida `test-results/` y `playwright-report/`.** Estos
+  son artefactos generados, no código fuente — añádelos a `.gitignore` (el scaffolder lo
+  hace por ti, pero vale la pena saber por qué).
+
+## Puntos clave
+
+- `npm init playwright@latest` genera una configuración funcional, estructura de carpetas,
+  y pruebas de ejemplo en un solo paso — elimina los ejemplos una vez que hayas escrito los
+  tuyos.
+- Headless es el valor por defecto y lo que usa CI; el modo headed es una comodidad de
+  depuración mientras escribes pruebas, no una costumbre diaria.
+- `npx playwright show-report` abre el reporte HTML de la última ejecución — a menudo más
+  rápido de leer que la salida del terminal.

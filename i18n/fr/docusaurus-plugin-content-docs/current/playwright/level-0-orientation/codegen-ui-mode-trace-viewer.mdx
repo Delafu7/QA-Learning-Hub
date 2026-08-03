@@ -1,12 +1,120 @@
 ---
 title: 'Codegen, mode UI et le visualiseur de traces'
+sidebar_position: 4
+description: Les outils qui rendent l'écriture et le débogage des tests Playwright réellement agréables.
 ---
 
 # Codegen, mode UI et le visualiseur de traces
 
-Les outils qui rendent l'écriture et le débogage des tests Playwright génuinement agréables : enregistrement de tests, un runner interactif, et des traces enregistrées pour déboguer les échecs CI après coup.
+<LevelBadge level="beginner" /> <TimeEstimate minutes={20} />
 
-<Callout type="warning" title="Traduction en cours">
-  Cette page n'est pas encore entièrement traduite en français. Le résumé ci-dessus l'est ; pour le
-  contenu complet, passez à l'anglais avec le sélecteur de langue dans la barre de navigation.
+## Pourquoi c'est important dans le travail QA réel
+
+Ces trois outils sont une véritable différenciation, pas de la décoration — ils changent
+la vitesse à laquelle vous pouvez écrire un nouveau test et la vitesse à laquelle vous
+pouvez diagnostiquer un échec des jours plus tard sans accès à la machine sur laquelle il a
+échoué. Les sauter signifie écrire des tests en devinant les locators et déboguer les
+échecs en fixant des stack traces, ce qui est strictement plus lent.
+
+## Codegen : enregistrer un test en interagissant avec la page
+
+```bash
+npx playwright codegen https://demo.playwright.dev/todomvc
+```
+
+Cela ouvre une vraie fenêtre de navigateur plus un panneau inspecteur. Chaque clic,
+remplissage, et navigation que vous effectuez est transformé en code Playwright en temps
+réel, en utilisant des locators basés sur le rôle par défaut là où c'est possible.
+
+<Callout type="best-practice">
+  Utilisez codegen pour générer un *premier brouillon*, pas un test final. C'est excellent pour
+  découvrir le bon locator pour un élément que vous ne savez pas comment cibler, et pour poser
+  rapidement la forme d'une séquence d'interaction — mais la sortie est souvent plus verbeuse que
+  nécessaire, et elle ne sait pas ce que vous voulez réellement affirmer. Élaguez-la, ajoutez des
+  assertions significatives, et renommez le test avant de le committer.
 </Callout>
+
+## Mode UI : un runner de tests interactif
+
+```bash
+npx playwright test --ui
+```
+
+Le mode UI ouvre une application dédiée pour exécuter et explorer votre suite de tests :
+une liste de tests que vous pouvez filtrer et exécuter individuellement, une chronologie
+pour chaque test montrant chaque action, et — pour chaque action — un instantané du DOM à
+cet instant précis, plus les logs console et réseau. Vous pouvez « voyager dans le temps »
+à travers l'exécution d'un test, en inspectant exactement à quoi ressemblait la page avant
+et après chaque étape.
+
+C'est la façon la plus rapide d'itérer en écrivant activement un nouveau test : exécutez-le,
+voyez exactement où il diverge de ce que vous attendiez, ajustez, et relancez — tout cela
+sans quitter l'UI ni relire la sortie du terminal.
+
+## Le visualiseur de traces : déboguer après coup
+
+Une **trace** est un enregistrement complet d'une exécution de test — chaque action,
+instantané du DOM, requête réseau, et log console — sauvegardé dans un fichier que vous
+pouvez ouvrir et explorer plus tard, entièrement indépendant de la machine ou de
+l'environnement sur lequel le test s'est exécuté à l'origine. Cela compte le plus pour les
+échecs CI : vous ne pouvez pas attacher un débogueur à un runner GitHub Actions, mais vous
+pouvez télécharger la trace qu'il a produite et inspecter l'échec exactement comme il
+s'est produit.
+
+Configurez la collecte de traces dans `playwright.config.ts` (couvert en profondeur au
+[Niveau 2](/playwright/level-2-structuring-a-suite/playwright-config)) :
+
+```ts
+export default defineConfig({
+  use: {
+    trace: 'on-first-retry', // record a trace only when a test is retried after failing
+  },
+});
+```
+
+Ouvrez un fichier de trace :
+
+```bash
+npx playwright show-trace trace.zip
+```
+
+Le Trace Viewer montre la même vue chronologie/instantané/réseau que le mode UI, mais pour
+un enregistrement sauvegardé plutôt qu'une exécution en direct — c'est l'outil principal
+pour le [triage d'instabilité](/playwright/level-4-professional-practice/flakiness-triage-playbook)
+et le sujet du [Jalon M12](/milestones/m12-diagnose-flaky-trace-viewer).
+
+## L'extension VS Code
+
+L'extension [Playwright Test pour VS
+Code](https://marketplace.visualstudio.com/items?itemName=ms-playwright.playwright)
+ajoute une barre latérale Test Explorer (exécuter/déboguer des tests individuels d'un
+clic), un outillage en ligne « choisir le locator » en écrivant un test, et un accès en un
+clic aux traces des exécutions échouées — globalement les mêmes capacités que les outils
+CLI ci-dessus, intégrées directement dans l'éditeur. C'est optionnel, mais c'est la façon
+la plus courante dont les utilisateurs expérimentés de Playwright travaillent au
+quotidien.
+
+## Erreurs courantes
+
+- **Traiter la sortie de codegen comme un test terminé.** Il enregistre des _actions_, pas
+  une _intention_ — il n'a aucun moyen de savoir ce que vous voulez réellement vérifier,
+  donc il ne produit jamais d'assertions significatives par lui-même.
+- **N'utiliser le Trace Viewer qu'après qu'un échec se produit en CI, jamais localement.**
+  Exécuter `--trace on` localement en développant un test délicat est un moyen rapide de
+  comprendre exactement ce que Playwright voit à chaque étape, avant même de pousser vers
+  le CI.
+- **Définir `trace: 'on'` pour chaque exécution en CI sans considérer le coût.** Les
+  traces ajoutent de la surcharge et un coût de stockage ; `on-first-retry` (trace
+  seulement sur l'exécution qui a échoué et a été relancée) est un défaut courant et plus
+  économique, couvert plus en détail au [Niveau
+  2](/playwright/level-2-structuring-a-suite/playwright-config).
+
+## Points clés
+
+- Codegen génère un premier brouillon en enregistrant des interactions — révisez toujours
+  et ajoutez de vraies assertions avant de garder la sortie.
+- Le mode UI est la façon la plus rapide d'itérer en écrivant des tests ; le Trace Viewer
+  est l'outil principal pour déboguer les échecs après coup, particulièrement depuis le
+  CI.
+- Les deux montrent la même vue chronologie/instantané/réseau — mode UI pour les
+  exécutions en direct, Trace Viewer pour les enregistrements sauvegardés.

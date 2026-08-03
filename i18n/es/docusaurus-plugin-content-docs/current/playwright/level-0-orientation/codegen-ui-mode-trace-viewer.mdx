@@ -1,13 +1,117 @@
 ---
 title: 'Codegen, modo UI y el visor de trazas'
+sidebar_position: 4
+description: Las herramientas que hacen que escribir y depurar pruebas de Playwright sea genuinamente agradable.
 ---
 
 # Codegen, modo UI y el visor de trazas
 
-Las herramientas que hacen que escribir y depurar pruebas de Playwright sea genuinamente agradable: grabación de pruebas, un runner interactivo, y trazas guardadas para depurar fallos de CI después del hecho.
+<LevelBadge level="beginner" /> <TimeEstimate minutes={20} />
 
-<Callout type="warning" title="Traducción en curso">
-  Esta página todavía no está traducida por completo al español. El resumen de arriba sí lo está;
-  para el contenido completo, cambia el idioma a inglés con el selector de idioma en la barra de
-  navegación.
+## Por qué importa en el trabajo real de QA
+
+Estas tres herramientas son un diferenciador real, no decoración — cambian qué tan rápido
+puedes escribir una prueba nueva y qué tan rápido puedes diagnosticar un fallo días
+después sin acceso a la máquina en la que falló. Saltárselas significa escribir pruebas
+adivinando locators y depurar fallos mirando fijamente stack traces, lo cual es
+estrictamente más lento.
+
+## Codegen: graba una prueba interactuando con la página
+
+```bash
+npx playwright codegen https://demo.playwright.dev/todomvc
+```
+
+Esto abre una ventana de navegador real más un panel inspector. Cada clic, relleno, y
+navegación que realizas se convierte en código de Playwright en tiempo real, usando
+locators basados en rol por defecto donde es posible.
+
+<Callout type="best-practice">
+  Usa codegen para generar un *primer borrador*, no una prueba final. Es excelente para descubrir el
+  locator correcto para un elemento que no sabes cómo apuntar, y para plasmar rápidamente la forma
+  de una secuencia de interacción — pero la salida a menudo es más verbosa de lo necesario, y no
+  sabe qué es lo que realmente quieres afirmar. Recórtala, añade aserciones significativas, y
+  renombra la prueba antes de confirmarla.
 </Callout>
+
+## Modo UI: un runner de pruebas interactivo
+
+```bash
+npx playwright test --ui
+```
+
+El modo UI abre una app dedicada para ejecutar y explorar tu suite de pruebas: una lista de
+pruebas que puedes filtrar y ejecutar individualmente, una línea de tiempo para cada prueba
+mostrando cada acción, y — para cada acción — una instantánea del DOM en ese momento
+exacto, más logs de consola y red. Puedes "viajar en el tiempo" a través de la ejecución de
+una prueba, inspeccionando exactamente cómo se veía la página antes y después de cada paso.
+
+Esta es la forma más rápida de iterar mientras escribes activamente una prueba nueva:
+ejecútala, ve exactamente dónde diverge de lo que esperabas, ajusta, y vuelve a ejecutar —
+todo sin salir de la UI ni releer la salida del terminal.
+
+## El visor de trazas: depurar después del hecho
+
+Una **traza (trace)** es una grabación completa de una ejecución de prueba — cada acción,
+instantánea del DOM, petición de red, y log de consola — guardada en un archivo que puedes
+abrir y explorar después, completamente independiente de la máquina o entorno en el que se
+ejecutó originalmente la prueba. Esto importa más para los fallos de CI: no puedes
+conectar un depurador a un runner de GitHub Actions, pero puedes descargar la traza que
+produjo e inspeccionar el fallo exactamente como ocurrió.
+
+Configura la captura de trazas en `playwright.config.ts` (cubierto en profundidad en el
+[Nivel 2](/playwright/level-2-structuring-a-suite/playwright-config)):
+
+```ts
+export default defineConfig({
+  use: {
+    trace: 'on-first-retry', // record a trace only when a test is retried after failing
+  },
+});
+```
+
+Abre un archivo de traza:
+
+```bash
+npx playwright show-trace trace.zip
+```
+
+El Trace Viewer muestra la misma vista de línea de tiempo/instantánea/red que el modo UI,
+pero para una grabación guardada en vez de una ejecución en vivo — esta es la herramienta
+principal para el [triaje de
+flakiness](/playwright/level-4-professional-practice/flakiness-triage-playbook) y el tema
+del [Hito M12](/milestones/m12-diagnose-flaky-trace-viewer).
+
+## La extensión de VS Code
+
+La extensión [Playwright Test para VS
+Code](https://marketplace.visualstudio.com/items?itemName=ms-playwright.playwright) añade
+una barra lateral de Test Explorer (ejecuta/depura pruebas individuales con un clic),
+herramientas en línea de "elegir locator" mientras escribes una prueba, y acceso con un
+clic a las trazas de ejecuciones fallidas — en gran parte las mismas capacidades que las
+herramientas CLI de arriba, integradas directamente en el editor. Es opcional, pero es la
+forma más común en que los usuarios experimentados de Playwright trabajan día a día.
+
+## Errores comunes
+
+- **Tratar la salida de codegen como una prueba terminada.** Graba _acciones_, no
+  _intención_ — no tiene forma de saber qué realmente quieres verificar, así que nunca
+  produce aserciones significativas por sí sola.
+- **Usar el Trace Viewer solo después de que algo se rompe en CI, y nunca localmente.**
+  Ejecutar `--trace on` localmente mientras desarrollas una prueba complicada es una forma
+  rápida de entender exactamente qué ve Playwright en cada paso, antes de siquiera hacer
+  push a CI.
+- **Configurar `trace: 'on'` para cada ejecución en CI sin considerar el costo.** Las
+  trazas añaden sobrecarga y costo de almacenamiento; `on-first-retry` (traza solo en la
+  ejecución que falló y se reintentó) es un valor por defecto común y más económico,
+  cubierto más a fondo en el [Nivel
+  2](/playwright/level-2-structuring-a-suite/playwright-config).
+
+## Puntos clave
+
+- Codegen genera un primer borrador grabando interacciones — siempre revisa y añade
+  aserciones reales antes de conservar la salida.
+- El modo UI es la forma más rápida de iterar mientras escribes pruebas; el Trace Viewer es
+  la herramienta principal para depurar fallos después del hecho, especialmente desde CI.
+- Ambos muestran la misma vista de línea de tiempo/instantánea/red — modo UI para
+  ejecuciones en vivo, Trace Viewer para grabaciones guardadas.
