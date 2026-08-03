@@ -1,12 +1,153 @@
 ---
 title: 'Assertions'
+sidebar_position: 4
+description: Assertions web-first avec réessai automatique, assertions souples, et matchers personnalisés.
 ---
 
 # Assertions
 
-Assertions web-first avec nouvelle tentative automatique, assertions souples (soft), et matchers personnalisés.
+<LevelBadge level="beginner" /> <TimeEstimate minutes={20} />
 
-<Callout type="warning" title="Traduction en cours">
-  Cette page n'est pas encore entièrement traduite en français. Le résumé ci-dessus l'est ; pour le
-  contenu complet, passez à l'anglais avec le sélecteur de langue dans la barre de navigation.
+## Pourquoi c'est important dans le travail QA réel
+
+La façon dont vous affirmez compte autant que ce que vous affirmez. Une assertion mal
+choisie échoue soit de manière intermittente (vérifiant l'état avant que l'app ne finisse
+de se mettre à jour) soit échoue silencieusement de la mauvaise façon (cachant laquelle de
+plusieurs vérifications a réellement échoué). La conception des assertions de Playwright
+traite les deux, mais seulement si vous l'utilisez comme prévu.
+
+## Assertions web-first
+
+`expect(locator)` (par opposition à `expect(value)`) est une **assertion web-first** —
+elle ne vérifie pas l'état actuel une fois ; elle réessaie la vérification jusqu'à ce
+qu'elle réussisse ou qu'un timeout expire, exactement comme les vérifications
+d'actionnabilité couvertes sur la [page précédente](/playwright/level-1-core-mechanics/auto-waiting-and-actionability).
+
+```ts
+// Réessaie jusqu'à être vrai, ou jusqu'à ce que le timeout expect expire
+// (5s par défaut, configurable)
+await expect(page.getByText('Order confirmed')).toBeVisible();
+await expect(page.getByRole('button', { name: 'Submit' })).toBeEnabled();
+await expect(page.getByTestId('cart-count')).toHaveText('3');
+await expect(page).toHaveURL('/checkout/confirmation');
+await expect(page).toHaveTitle(/Checkout/);
+```
+
+Comparez cela à une assertion **sans réessai** sur une valeur simple :
+
+```ts
+// Lit le texte UNE FOIS, maintenant, et affirme sur cet instantané — pas de réessai
+const text = await page.getByTestId('cart-count').textContent();
+expect(text).toBe('3');
+```
+
+Si le compte du panier n'a pas fini de se mettre à jour au moment où `textContent()` est
+appelé, cette version échoue immédiatement — une source classique d'instabilité liée au
+timing. Préférez toujours la forme web-first (`expect(locator).toHaveText(...)`) plutôt
+que d'extraire manuellement une valeur et d'affirmer dessus, spécifiquement à cause du
+réessai automatique.
+
+## Choisir le bon matcher
+
+Un échantillon des matchers web-first les plus courants — voir la [documentation des
+assertions de Playwright](https://playwright.dev/docs/test-assertions) pour la liste
+complète :
+
+| Matcher                                 | Vérifie                                                                                |
+| --------------------------------------- | -------------------------------------------------------------------------------------- |
+| `toBeVisible()` / `toBeHidden()`        | Visibilité de l'élément                                                                |
+| `toBeEnabled()` / `toBeDisabled()`      | État interactif                                                                        |
+| `toHaveText(text)`                      | Contenu texte exact (ou regex)                                                         |
+| `toContainText(text)`                   | Contenu texte partiel                                                                  |
+| `toHaveValue(value)`                    | Valeur actuelle d'un champ de formulaire                                               |
+| `toHaveCount(n)`                        | Nombre d'éléments correspondants                                                       |
+| `toHaveAttribute(name, value)`          | Un attribut HTML spécifique                                                            |
+| `toHaveURL(url)` / `toHaveTitle(title)` | État au niveau de la page                                                              |
+| `toHaveScreenshot(name)`                | Comparaison visuelle — voir [Niveau 3](/playwright/level-3-advanced/visual-regression) |
+
+## Assertions souples (soft)
+
+Par défaut, la première assertion échouée dans un test arrête ce test immédiatement — les
+lignes suivantes ne s'exécutent jamais. `expect.soft()` enregistre un échec mais laisse le
+test continuer à s'exécuter, utile quand vous voulez délibérément voir _tous_ les
+problèmes en une exécution au lieu de les corriger un échec à la fois :
+
+```ts
+test('profile page shows all expected fields', async ({ page }) => {
+  await page.goto('/profile');
+
+  await expect.soft(page.getByTestId('name')).toHaveText('Ada Lovelace');
+  await expect.soft(page.getByTestId('email')).toHaveText('ada@example.com');
+  await expect.soft(page.getByTestId('role')).toHaveText('Administrator');
+
+  // The test only fails at this point, after every soft assertion above has
+  // had a chance to run and report its own pass/fail independently.
+});
+```
+
+<Callout type="pitfall">
+  Les assertions souples sont utiles pour des vérifications véritablement indépendantes sur la même
+  page (vérifier que plusieurs champs non liés se rendent correctement) — ce n'est pas un substitut
+  général au `expect()` normal. Si l'échec d'une assertion signifie que le reste du test vérifie un
+  état cassé ou dénué de sens (par ex. affirmer sur une page qui aurait dû naviguer ailleurs mais ne
+  l'a pas fait), utilisez une assertion normale pour que le test s'arrête immédiatement au lieu de
+  produire des échecs déroutants en aval.
 </Callout>
+
+## Matchers personnalisés
+
+Pour des assertions que vous écrivez assez souvent pour qu'un nom spécifique au domaine
+soit plus clair, étendez `expect` avec un matcher personnalisé :
+
+```ts
+// fixtures.ts
+import { expect as baseExpect } from '@playwright/test';
+
+export const expect = baseExpect.extend({
+  async toBeValidEmail(received: string) {
+    const pass = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(received);
+    return {
+      pass,
+      message: () => `expected ${received} ${pass ? 'not ' : ''}to be a valid email`,
+    };
+  },
+});
+```
+
+```ts
+import { expect } from './fixtures';
+
+test('signup pre-fills a valid email suggestion', async ({ page }) => {
+  const suggested = await page.getByTestId('suggested-email').textContent();
+  expect(suggested).toBeValidEmail();
+});
+```
+
+Recourez à cela quand la même logique d'assertion non triviale est répétée dans de
+nombreux tests et qu'un matcher nommé rendrait l'intention du test plus claire — pas pour
+des vérifications ponctuelles, où une assertion simple est plus facile à lire.
+
+## Erreurs courantes
+
+- **Extraire manuellement une valeur avec `.textContent()`/`.innerText()` et affirmer
+  dessus séparément**, au lieu d'utiliser la forme web-first
+  `expect(locator).toHaveText(...)` — perd le réessai automatique et réintroduit
+  l'instabilité liée au timing.
+- **Abuser des assertions souples pour éviter de traiter les échecs de test un par un.**
+  Si un test a habituellement plusieurs échecs d'assertion souple non liés, c'est souvent
+  un signe qu'il vérifie trop de choses non liées et devrait être divisé en tests
+  ciblés et atomiques à la place (voir [rédiger de bons cas de test](/qa-process/writing-good-test-cases)).
+- **Écrire un matcher personnalisé pour une vérification unique et ponctuelle.**
+  L'indirection coûte plus qu'elle n'économise à moins que la même logique soit
+  véritablement réutilisée.
+
+## Points clés
+
+- Préférez les assertions web-first (`expect(locator)...`) plutôt que de lire
+  manuellement une valeur et d'affirmer sur l'instantané — le comportement de réessai est
+  tout l'intérêt.
+- Les assertions souples laissent des vérifications indépendantes dans un test rapporter
+  toutes leurs résultats, mais un premier échec devrait quand même arrêter le test quand
+  des assertions ultérieures vérifieraient un état dénué de sens.
+- Les matchers personnalisés valent le coup pour une logique d'assertion véritablement
+  répétée et non triviale — pas pour des vérifications ponctuelles.

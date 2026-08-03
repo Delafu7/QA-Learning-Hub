@@ -1,13 +1,157 @@
 ---
 title: 'Localizadores'
+sidebar_position: 2
+description: Localizadores basados en rol y orientados al usuario primero, encadenamiento y filtrado, modo estricto, y por qué CSS/XPath deberían ser el último recurso.
 ---
 
 # Localizadores
 
-Localizadores basados en rol primero, encadenamiento y filtrado, el modo estricto, y por qué los selectores CSS/XPath deberían ser el último recurso.
+<LevelBadge level="beginner" /> <TimeEstimate minutes={30} />
 
-<Callout type="warning" title="Traducción en curso">
-  Esta página todavía no está traducida por completo al español. El resumen de arriba sí lo está;
-  para el contenido completo, cambia el idioma a inglés con el selector de idioma en la barra de
-  navegación.
-</Callout>
+## Por qué importa en el trabajo real de QA
+
+Los locators son la palanca individual más grande sobre si una suite es resiliente o
+frágil. Una prueba construida sobre selectores CSS atados a clases de estilo se rompe cada
+vez que un diseñador cambia un nombre de clase, aunque la funcionalidad en sí no haya
+cambiado en absoluto — eso es puro costo de mantenimiento sin ningún beneficio
+correspondiente. Los locators construidos alrededor de lo que un _usuario_ percibe (un
+botón etiquetado "Enviar", un campo etiquetado "Email") solo se rompen cuando el
+comportamiento visible para el usuario realmente cambia, que es exactamente cuando querrías
+saberlo.
+
+## Locators basados en rol y orientados al usuario, primero
+
+`getByRole`, `getByLabel`, `getByText`, y `getByTestId` de Playwright son el punto de
+partida recomendado, en aproximadamente este orden de prioridad:
+
+```ts
+// getByRole — coincide con el rol de accesibilidad y el nombre accesible,
+// exactamente como un lector de pantalla identificaría el elemento. La
+// opción por defecto más fuerte.
+await page.getByRole('button', { name: 'Submit' }).click();
+await page.getByRole('checkbox', { name: 'Accept terms' }).check();
+await page.getByRole('heading', { name: 'Welcome back', level: 1 });
+
+// getByLabel — para campos de formulario, coincide con el <label> asociado
+await page.getByLabel('Email').fill('user@example.com');
+
+// getByText — coincide con el contenido de texto visible, para elementos
+// sin un rol semántico
+await page.getByText('No results found');
+
+// getByTestId — una válvula de escape explícita para elementos sin un rol,
+// etiqueta, o texto estable significativo (un botón solo con ícono, un
+// elemento decorativo)
+await page.getByTestId('todo-title');
+```
+
+`getByRole` es la opción por defecto más fuerte porque ata tu prueba al mismo contrato del
+que dependen las herramientas de accesibilidad — si se rompe, o bien la UI realmente cambió
+de una forma visible para el usuario, o la UI simplemente se volvió menos accesible, ambas
+cosas que vale la pena saber.
+
+## Por qué CSS/XPath deberían ser el último recurso
+
+```ts
+// Frágil: atado a la implementación de estilos, se rompe con un
+// refactor de CSS que no cambia nada del comportamiento real
+await page.click('.btn.btn-primary.mt-2 > span');
+
+// Frágil: atado a la estructura del DOM, se rompe si se añade un div contenedor
+await page.click('xpath=//div[3]/section/button[1]');
+```
+
+Las clases CSS y la estructura del DOM son detalles de implementación que cambian por
+razones que no tienen nada que ver con el comportamiento que le importa a tu prueba — una
+clase nueva de una actualización de framework CSS, un `<div>` contenedor añadido por
+maquetación, ninguno de los cuales representa una regresión real. Probar detalles de
+implementación en vez de comportamiento visible para el usuario es uno de los
+[antipatrones de automatización](/playwright/level-4-professional-practice/anti-patterns-catalogue)
+más comunes, y los selectores CSS/XPath son normalmente cómo sucede.
+
+Hay usos legítimos restantes para los selectores CSS — apuntar a una relación estructural
+específica que los otros locators de Playwright no pueden expresar, o trabajar contra
+markup que no controlas y al que no puedes añadir IDs de prueba. Recurre a ellos al final,
+deliberadamente, no por defecto.
+
+## La convención `data-testid`
+
+Para elementos sin buen rol, etiqueta, o texto estable — un botón solo con ícono, un
+`<div>` contenedor sobre el que necesitas afirmar visibilidad — añade un gancho explícito y
+estable:
+
+```html
+<button data-testid="delete-item-42" aria-label="Delete item">🗑</button>
+```
+
+```ts
+await page.getByTestId('delete-item-42').click();
+```
+
+Esto necesita ser un acuerdo con los desarrolladores, no algo que los testers añadan
+unilateralmente después de los hechos — la convención (nombre del atributo, formato de ID)
+debería decidirse una vez y seguirse consistentemente, y los atributos `data-testid`
+deberían añadirse _como parte de_ construir una funcionalidad, no retroaplicarse durante
+una pasada de testing. El atributo de ID de prueba por defecto de Playwright es
+`data-testid`; es configurable en `playwright.config.ts` vía `testIdAttribute` si tu
+equipo ya tiene una convención distinta (p. ej. `data-test`).
+
+## Encadenamiento y filtrado
+
+Los locators se componen — acota un locator amplio hasta exactamente el elemento que
+quieres decir:
+
+```ts
+// Encadenamiento: encuentra una fila específica, luego un botón dentro de ella
+const row = page.getByRole('row', { name: 'Buy milk' });
+await row.getByRole('button', { name: 'Delete' }).click();
+
+// Filtrado: encuentra todos los elementos de lista, luego acota al que
+// contiene un texto específico
+await page.getByRole('listitem').filter({ hasText: 'Buy milk' }).getByRole('checkbox').check();
+```
+
+Así es como manejas elementos repetidos (una lista de elementos de todo, una tabla de
+filas) sin recurrir a selectores CSS nth-child frágiles — acota a la instancia específica
+por lo que la hace única (su texto, un elemento anidado), no por posición.
+
+## Modo estricto
+
+Por defecto, un locator de Playwright debe resolverse a **exactamente un elemento** — si
+coincide con cero o más de uno, la acción lanza un error inmediatamente en vez de actuar
+silenciosamente sobre el elemento equivocado (o el primero de varias coincidencias, que es
+cómo se esconden los bugs).
+
+```ts
+// Lanza un error si hay más de un botón con este nombre accesible en la página
+await page.getByRole('button', { name: 'Delete' }).click();
+```
+
+Si varios elementos coinciden legítimamente, acota con encadenamiento/filtrado (como
+arriba) en vez de desactivar la estrictez — `locator.first()` o `.nth(n)` existen, pero
+recurrir a ellos sin una razón real normalmente significa que el locator todavía no es lo
+bastante específico, y la prueba apuntará silenciosamente al elemento equivocado si la
+estructura de la página cambia de orden.
+
+## Errores comunes
+
+- **Recurrir por defecto a `data-testid` para todo.** Es una válvula de escape válida, no
+  la primera opción — los locators basados en rol/etiqueta mantienen tus pruebas alineadas
+  con el comportamiento real visible para el usuario y la accesibilidad; abusar de los IDs
+  de prueba pierde esa alineación.
+- **Recurrir a `.first()` para silenciar un error de modo estricto sin investigar por qué
+  hay varias coincidencias.** A menudo la solución real es un locator más específico
+  (filtrando por texto cercano, o acotando a un padre), no suprimir el error.
+- **Copiar y pegar selectores CSS/XPath largos de la función "copiar selector" de las
+  DevTools del navegador.** Estos están entre los selectores más frágiles posibles — atados
+  a la estructura exacta del DOM sin ningún significado semántico.
+
+## Puntos clave
+
+- Prefiere `getByRole` primero, luego `getByLabel`/`getByText`, luego `getByTestId` como
+  una válvula de escape explícita — recurre a CSS/XPath al final, y deliberadamente.
+- Encadena y filtra locators para acotar a una instancia específica entre elementos
+  repetidos, en vez de depender de selectores posicionales frágiles.
+- Que el modo estricto lance un error con varias coincidencias es una funcionalidad, no una
+  molestia — está detectando ambigüedad que de otra forma descubrirías después como una
+  prueba inestable o silenciosamente equivocada.

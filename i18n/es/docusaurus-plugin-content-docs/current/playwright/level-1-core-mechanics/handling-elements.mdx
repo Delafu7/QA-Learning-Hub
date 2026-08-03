@@ -1,13 +1,166 @@
 ---
 title: 'Manejo de inputs, diálogos, iframes y más'
+sidebar_position: 5
+description: Inputs, listas desplegables, subida/descarga de archivos, diálogos, iframes, nuevas pestañas, y shadow DOM.
 ---
 
 # Manejo de inputs, diálogos, iframes y más
 
-Inputs de texto, listas desplegables, carga y descarga de archivos, diálogos nativos, iframes, nuevas pestañas y shadow DOM.
+<LevelBadge level="beginner" /> <TimeEstimate minutes={30} />
 
-<Callout type="warning" title="Traducción en curso">
-  Esta página todavía no está traducida por completo al español. El resumen de arriba sí lo está;
-  para el contenido completo, cambia el idioma a inglés con el selector de idioma en la barra de
-  navegación.
+## Por qué importa en el trabajo real de QA
+
+Las aplicaciones reales no son solo botones y texto — involucran diálogos nativos del
+navegador, contenido en iframes (widgets de pago, contenido embebido), transferencias de
+archivos, y flujos multi-pestaña. Cada uno tiene una API específica y no obvia en
+Playwright; adivinar normalmente lleva a una prueba colgada esperando algo que nunca se
+resolverá por sí solo (un diálogo nativo bloquea toda interacción posterior con la página
+hasta que se maneja).
+
+## Inputs de texto y listas desplegables
+
+```ts
+// Text input
+await page.getByLabel('Email').fill('user@example.com');
+
+// Native <select> dropdown
+await page.getByLabel('Country').selectOption('Spain'); // by visible label
+await page.getByLabel('Country').selectOption({ value: 'ES' }); // by option value
+
+// Custom (non-native) dropdown widgets: treat as a button + list, like any
+// other UI — open it, then click the option as a normal element
+await page.getByRole('button', { name: 'Country' }).click();
+await page.getByRole('option', { name: 'Spain' }).click();
+```
+
+## Subida de archivos
+
+```ts
+await page.getByLabel('Upload avatar').setInputFiles('tests/fixtures/avatar.png');
+
+// Multiple files
+await page
+  .getByLabel('Attachments')
+  .setInputFiles(['tests/fixtures/file1.pdf', 'tests/fixtures/file2.pdf']);
+
+// Clear a selection
+await page.getByLabel('Upload avatar').setInputFiles([]);
+```
+
+`setInputFiles` funciona directamente sobre el elemento `<input type="file">` — no hay
+necesidad de interactuar con el diálogo de selección de archivos a nivel de SO, que
+Playwright (como otras herramientas de automatización de navegador) tampoco puede manejar
+directamente de todas formas.
+
+## Descarga de archivos
+
+```ts
+const downloadPromise = page.waitForEvent('download');
+await page.getByRole('button', { name: 'Export CSV' }).click();
+const download = await downloadPromise;
+
+// Save it somewhere you can assert on its contents
+await download.saveAs(`./downloads/${download.suggestedFilename()}`);
+```
+
+Configura el listener `waitForEvent('download')` _antes_ de disparar la acción que inicia
+la descarga — el evento puede dispararse antes de que tu código tuviera oportunidad de
+esperarlo si configuras el listener después.
+
+## Diálogos nativos del navegador
+
+`alert`, `confirm`, y `prompt` bloquean toda interacción posterior con la página hasta que
+se manejan — debes registrar un handler _antes_ de disparar la acción que abre uno, o la
+prueba se cuelga esperando que la página responda a algo que un usuario real haría clic.
+
+```ts
+page.on('dialog', (dialog) => dialog.accept()); // or dialog.dismiss()
+
+await page.getByRole('button', { name: 'Delete account' }).click(); // triggers confirm()
+```
+
+Para un prompt que espera entrada de texto:
+
+```ts
+page.on('dialog', (dialog) => dialog.accept('my answer'));
+```
+
+<Callout type="warning">
+  Si no registras ningún handler `dialog` en absoluto, Playwright descarta automáticamente los
+  diálogos por defecto — lo que puede enmascarar un bug donde el flujo de tu prueba realmente
+  depende de aceptar uno. Si una prueba que involucra un confirm/alert se comporta de forma
+  inesperada, comprueba si hay algún handler registrado antes de seguir depurando.
 </Callout>
+
+## iframes
+
+El contenido dentro de un `<iframe>` vive en un documento separado; usa `frameLocator`
+para acotar dentro de él antes de localizar elementos — el `page.getByRole(...)` normal no
+verá dentro de un iframe.
+
+```ts
+const paymentFrame = page.frameLocator('iframe[title="Payment form"]');
+await paymentFrame.getByLabel('Card number').fill('4242 4242 4242 4242');
+await paymentFrame.getByRole('button', { name: 'Pay' }).click();
+```
+
+`frameLocator` devuelve algo que se comporta como una `page` para propósitos de locator —
+tiene su propia espera de accionabilidad, así que esto se compone limpiamente con todo lo
+cubierto en la [página de locators](/playwright/level-1-core-mechanics/locators).
+
+## Nuevas pestañas y ventanas
+
+```ts
+const [newPage] = await Promise.all([
+  context.waitForEvent('page'), // wait for the new tab/window to open
+  page.getByRole('link', { name: 'Open in new tab' }).click(), // the action that opens it
+]);
+
+await newPage.waitForLoadState();
+await expect(newPage).toHaveURL(/\/help/);
+```
+
+El patrón `Promise.all` importa aquí por la misma razón que las descargas: necesitas el
+listener registrado antes del clic que dispara el evento, y `Promise.all` te permite
+expresar "empieza a esperar" y "realiza la acción" sin una condición de carrera entre
+ambos.
+
+## Shadow DOM
+
+Los locators de Playwright automáticamente atraviesan shadow roots **abiertos** —
+`getByRole`, `getByText`, y similares funcionan igual sin importar si el contenido está en
+el DOM normal o dentro de un shadow root abierto, sin necesitar sintaxis especial:
+
+```ts
+// Works transparently, even if <my-custom-button> uses an open shadow root
+// internally to render its actual <button>
+await page.getByRole('button', { name: 'Submit' }).click();
+```
+
+Los shadow roots **cerrados** son, por diseño (una restricción de la plataforma del
+navegador, no una limitación de Playwright), completamente no inspeccionables desde
+fuera — si un componente que necesitas probar usa un shadow root cerrado, vale la pena
+plantearlo con los desarrolladores, ya que también hace que el componente sea invisible
+para la tecnología de asistencia de la misma manera.
+
+## Errores comunes
+
+- **Disparar una acción antes de registrar un handler de evento `dialog`, `download`, o
+  `page` (nueva pestaña).** Los tres son sensibles al timing; el evento puede dispararse
+  antes de que un handler registrado después pueda capturarlo, dejando la prueba colgada o
+  sin el archivo.
+- **Intentar localizar elementos dentro de un iframe sin `frameLocator`.**
+  `page.getByRole(...)` solo busca en el documento de nivel superior; el contenido dentro
+  de un iframe necesita acotarse primero a través de `frameLocator`.
+- **Asumir que un fallo de locator dentro de un componente web personalizado significa que
+  el elemento no existe**, cuando podría significar que el componente usa un shadow root
+  cerrado en el que Playwright genuinamente no puede ver.
+
+## Puntos clave
+
+- Las descargas, diálogos, y nuevas pestañas son todos sensibles al timing — registra el
+  listener de evento _antes_ de la acción que dispara el evento, no después.
+- Usa `frameLocator` para acotar dentro del contenido de un iframe; los locators de página
+  normales no pueden ver dentro de uno.
+- El shadow DOM abierto es transparente para los locators de Playwright; el shadow DOM
+  cerrado es genuinamente inaccesible por diseño del navegador, no un hueco de Playwright.

@@ -1,12 +1,158 @@
 ---
 title: 'Localisateurs'
+sidebar_position: 2
+description: Localisateurs basés sur le rôle et orientés utilisateur en priorité, chaînage et filtrage, mode strict, et pourquoi CSS/XPath devraient être un dernier recours.
 ---
 
 # Localisateurs
 
-Localisateurs basés sur le rôle en priorité, chaînage et filtrage, le mode strict, et pourquoi les sélecteurs CSS/XPath devraient être le dernier recours.
+<LevelBadge level="beginner" /> <TimeEstimate minutes={30} />
 
-<Callout type="warning" title="Traduction en cours">
-  Cette page n'est pas encore entièrement traduite en français. Le résumé ci-dessus l'est ; pour le
-  contenu complet, passez à l'anglais avec le sélecteur de langue dans la barre de navigation.
-</Callout>
+## Pourquoi c'est important dans le travail QA réel
+
+Les localisateurs sont le plus grand levier unique déterminant si une suite est résiliente
+ou fragile. Un test construit sur des sélecteurs CSS liés à des classes de style casse à
+chaque fois qu'un designer change un nom de classe, même si la fonctionnalité elle-même n'a
+pas changé du tout — c'est du pur coût de maintenance sans aucun bénéfice correspondant.
+Les localisateurs construits autour de ce qu'un _utilisateur_ perçoit (un bouton nommé
+« Soumettre », un champ nommé « Email ») ne cassent que quand le comportement visible par
+l'utilisateur change réellement, ce qui est exactement le moment où vous voudriez le
+savoir.
+
+## Localisateurs basés sur le rôle et orientés utilisateur, en priorité
+
+`getByRole`, `getByLabel`, `getByText`, et `getByTestId` de Playwright sont le point de
+départ recommandé, à peu près dans cet ordre de priorité :
+
+```ts
+// getByRole — correspond au rôle d'accessibilité et au nom accessible,
+// exactement comme un lecteur d'écran identifierait l'élément. Le choix
+// par défaut le plus fort.
+await page.getByRole('button', { name: 'Submit' }).click();
+await page.getByRole('checkbox', { name: 'Accept terms' }).check();
+await page.getByRole('heading', { name: 'Welcome back', level: 1 });
+
+// getByLabel — pour les champs de formulaire, correspond au <label> associé
+await page.getByLabel('Email').fill('user@example.com');
+
+// getByText — correspond au contenu texte visible, pour les éléments sans
+// rôle sémantique
+await page.getByText('No results found');
+
+// getByTestId — une échappatoire explicite pour les éléments sans rôle,
+// label, ou texte stable significatif (un bouton uniquement icône, un
+// élément décoratif)
+await page.getByTestId('todo-title');
+```
+
+`getByRole` est le choix par défaut le plus fort car il lie votre test au même contrat
+dont dépendent les outils d'accessibilité — s'il casse, soit l'UI a réellement changé
+d'une manière visible par l'utilisateur, soit l'UI est simplement devenue moins
+accessible, deux choses qui valent la peine d'être sues.
+
+## Pourquoi CSS/XPath devraient être un dernier recours
+
+```ts
+// Fragile : lié à l'implémentation du style, casse lors d'un refactoring
+// CSS qui ne change rien au comportement réel
+await page.click('.btn.btn-primary.mt-2 > span');
+
+// Fragile : lié à la structure du DOM, casse si un div wrapper est ajouté
+await page.click('xpath=//div[3]/section/button[1]');
+```
+
+Les classes CSS et la structure du DOM sont des détails d'implémentation qui changent pour
+des raisons qui n'ont rien à voir avec le comportement dont se soucie votre test — une
+nouvelle classe issue d'une mise à niveau de framework CSS, un `<div>` wrapper ajouté pour
+la mise en page, aucun des deux ne représentant une vraie régression. Tester des détails
+d'implémentation au lieu du comportement visible par l'utilisateur est l'un des
+[antipatterns d'automatisation](/playwright/level-4-professional-practice/anti-patterns-catalogue)
+les plus courants, et les sélecteurs CSS/XPath sont généralement comment cela arrive.
+
+Il reste des usages légitimes pour les sélecteurs CSS — cibler une relation structurelle
+spécifique que les autres localisateurs de Playwright ne peuvent pas exprimer, ou
+travailler contre un markup que vous ne contrôlez pas et auquel vous ne pouvez pas ajouter
+d'ID de test. Recourez-y en dernier, délibérément, pas par défaut.
+
+## La convention `data-testid`
+
+Pour les éléments sans bon rôle, label, ou texte stable — un bouton uniquement icône, un
+`<div>` conteneur sur lequel vous devez affirmer la visibilité — ajoutez un crochet
+explicite et stable :
+
+```html
+<button data-testid="delete-item-42" aria-label="Delete item">🗑</button>
+```
+
+```ts
+await page.getByTestId('delete-item-42').click();
+```
+
+Cela doit être un accord avec les développeurs, pas quelque chose que les testeurs
+ajoutent unilatéralement après coup — la convention (nom d'attribut, format d'ID) devrait
+être décidée une fois et suivie de manière cohérente, et les attributs `data-testid`
+devraient être ajoutés _dans le cadre_ de la construction d'une fonctionnalité, pas
+rétrofités pendant une passe de test. L'attribut d'ID de test par défaut de Playwright est
+`data-testid` ; il est configurable dans `playwright.config.ts` via `testIdAttribute` si
+votre équipe a déjà une convention différente (par ex. `data-test`).
+
+## Chaînage et filtrage
+
+Les localisateurs se composent — réduisez un localisateur large exactement à l'élément
+que vous voulez dire :
+
+```ts
+// Chaînage : trouve une ligne spécifique, puis un bouton à l'intérieur
+const row = page.getByRole('row', { name: 'Buy milk' });
+await row.getByRole('button', { name: 'Delete' }).click();
+
+// Filtrage : trouve tous les éléments de liste, puis réduit à celui
+// contenant un texte spécifique
+await page.getByRole('listitem').filter({ hasText: 'Buy milk' }).getByRole('checkbox').check();
+```
+
+C'est ainsi que vous gérez les éléments répétés (une liste d'éléments de todo, un tableau
+de lignes) sans recourir à des sélecteurs CSS nth-child fragiles — cadrez sur l'instance
+spécifique par ce qui la rend unique (son texte, un élément imbriqué), pas par position.
+
+## Mode strict
+
+Par défaut, un localisateur Playwright doit se résoudre à **exactement un élément** — s'il
+correspond à zéro ou plus d'un, l'action lance immédiatement une erreur plutôt que d'agir
+silencieusement sur le mauvais élément (ou le premier de plusieurs correspondances, ce qui
+est comment les bugs se cachent).
+
+```ts
+// Lance une erreur s'il y a plus d'un bouton avec ce nom accessible sur la page
+await page.getByRole('button', { name: 'Delete' }).click();
+```
+
+Si plusieurs éléments correspondent légitimement, réduisez avec le chaînage/filtrage
+(comme ci-dessus) plutôt que de désactiver la rigueur — `locator.first()` ou `.nth(n)`
+existent, mais y recourir sans vraie raison signifie généralement que le localisateur
+n'est pas encore assez spécifique, et le test ciblera silencieusement le mauvais élément
+si la structure de la page change d'ordre.
+
+## Erreurs courantes
+
+- **Recourir par défaut à `data-testid` pour tout.** C'est une échappatoire valide, pas le
+  premier choix — les localisateurs basés sur le rôle/label gardent vos tests alignés
+  avec le comportement réel visible par l'utilisateur et l'accessibilité ; abuser des ID
+  de test perd cet alignement.
+- **Recourir à `.first()` pour faire taire une erreur de mode strict sans enquêter sur
+  pourquoi il y a plusieurs correspondances.** Souvent la vraie correction est un
+  localisateur plus spécifique (filtrer par texte proche, ou cadrer sur un parent), pas
+  supprimer l'erreur.
+- **Copier-coller de longs sélecteurs CSS/XPath depuis la fonction « copier le sélecteur »
+  des DevTools du navigateur.** Ce sont parmi les sélecteurs les plus fragiles possibles —
+  liés à la structure DOM exacte sans aucune signification sémantique.
+
+## Points clés
+
+- Préférez `getByRole` en premier, puis `getByLabel`/`getByText`, puis `getByTestId` comme
+  échappatoire explicite — recourez à CSS/XPath en dernier, et délibérément.
+- Chaînez et filtrez les localisateurs pour cadrer sur une instance spécifique parmi des
+  éléments répétés, au lieu de dépendre de sélecteurs positionnels fragiles.
+- Le mode strict qui lance une erreur sur plusieurs correspondances est une
+  fonctionnalité, pas une friction — il détecte une ambiguïté que vous découvririez
+  autrement plus tard comme un test instable ou silencieusement erroné.

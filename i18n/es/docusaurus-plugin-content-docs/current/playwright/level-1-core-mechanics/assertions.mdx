@@ -1,13 +1,151 @@
 ---
 title: 'Aserciones'
+sidebar_position: 4
+description: Aserciones web-first con auto-reintento, aserciones suaves, y matchers personalizados.
 ---
 
 # Aserciones
 
-Aserciones web-first con reintento automático, aserciones suaves (soft), y matchers personalizados.
+<LevelBadge level="beginner" /> <TimeEstimate minutes={20} />
 
-<Callout type="warning" title="Traducción en curso">
-  Esta página todavía no está traducida por completo al español. El resumen de arriba sí lo está;
-  para el contenido completo, cambia el idioma a inglés con el selector de idioma en la barra de
-  navegación.
+## Por qué importa en el trabajo real de QA
+
+Cómo afirmas importa tanto como qué afirmas. Una aserción mal elegida o bien falla
+intermitentemente (comprobando el estado antes de que la app termine de actualizarse) o
+falla silenciosamente de la forma equivocada (ocultando cuál de varias comprobaciones
+realmente falló). El diseño de aserciones de Playwright aborda ambos, pero solo si lo usas
+como está pensado.
+
+## Aserciones web-first
+
+`expect(locator)` (en contraste con `expect(value)`) es una **aserción web-first** — no
+comprueba el estado actual una vez; reintenta la comprobación hasta que pasa o expira un
+timeout, exactamente como las comprobaciones de accionabilidad cubiertas en la [página
+anterior](/playwright/level-1-core-mechanics/auto-waiting-and-actionability).
+
+```ts
+// Reintenta hasta que sea verdadero, o expire el timeout de expect (5s por
+// defecto, configurable)
+await expect(page.getByText('Order confirmed')).toBeVisible();
+await expect(page.getByRole('button', { name: 'Submit' })).toBeEnabled();
+await expect(page.getByTestId('cart-count')).toHaveText('3');
+await expect(page).toHaveURL('/checkout/confirmation');
+await expect(page).toHaveTitle(/Checkout/);
+```
+
+Compara esto con una aserción **sin reintento** sobre un valor plano:
+
+```ts
+// Lee el texto UNA VEZ, ahora mismo, y afirma sobre esa instantánea — sin reintento
+const text = await page.getByTestId('cart-count').textContent();
+expect(text).toBe('3');
+```
+
+Si el conteo del carrito no ha terminado de actualizarse en el momento en que se llama a
+`textContent()`, esta versión falla inmediatamente — una fuente clásica de flakiness
+relacionada con el timing. Prefiere siempre la forma web-first
+(`expect(locator).toHaveText(...)`) en vez de extraer un valor manualmente y afirmar sobre
+él, específicamente por el auto-reintento.
+
+## Elegir el matcher correcto
+
+Una muestra de los matchers web-first más comunes — ver la [documentación de aserciones de
+Playwright](https://playwright.dev/docs/test-assertions) para la lista completa:
+
+| Matcher                                 | Comprueba                                                                          |
+| --------------------------------------- | ---------------------------------------------------------------------------------- |
+| `toBeVisible()` / `toBeHidden()`        | Visibilidad del elemento                                                           |
+| `toBeEnabled()` / `toBeDisabled()`      | Estado interactivo                                                                 |
+| `toHaveText(text)`                      | Contenido de texto exacto (o regex)                                                |
+| `toContainText(text)`                   | Contenido de texto parcial                                                         |
+| `toHaveValue(value)`                    | Valor actual de un input de formulario                                             |
+| `toHaveCount(n)`                        | Número de elementos que coinciden                                                  |
+| `toHaveAttribute(name, value)`          | Un atributo HTML específico                                                        |
+| `toHaveURL(url)` / `toHaveTitle(title)` | Estado a nivel de página                                                           |
+| `toHaveScreenshot(name)`                | Comparación visual — ver [Nivel 3](/playwright/level-3-advanced/visual-regression) |
+
+## Aserciones suaves (soft)
+
+Por defecto, la primera aserción fallida en una prueba detiene esa prueba inmediatamente —
+las líneas siguientes nunca se ejecutan. `expect.soft()` registra un fallo pero deja que la
+prueba siga ejecutándose, útil cuando deliberadamente quieres ver _todos_ los problemas en
+una sola ejecución en vez de arreglarlos un fallo a la vez:
+
+```ts
+test('profile page shows all expected fields', async ({ page }) => {
+  await page.goto('/profile');
+
+  await expect.soft(page.getByTestId('name')).toHaveText('Ada Lovelace');
+  await expect.soft(page.getByTestId('email')).toHaveText('ada@example.com');
+  await expect.soft(page.getByTestId('role')).toHaveText('Administrator');
+
+  // The test only fails at this point, after every soft assertion above has
+  // had a chance to run and report its own pass/fail independently.
+});
+```
+
+<Callout type="pitfall">
+  Las aserciones suaves son útiles para comprobaciones genuinamente independientes en la misma
+  página (verificar que varios campos no relacionados se renderizan correctamente) — no son un
+  sustituto general para el `expect()` normal. Si el fallo de una aserción significa que el resto de
+  la prueba está comprobando un estado roto o sin sentido (p. ej. afirmar sobre una página que
+  debería haber navegado fuera pero no lo hizo), usa una aserción normal para que la prueba se
+  detenga inmediatamente en vez de producir fallos confusos más adelante.
 </Callout>
+
+## Matchers personalizados
+
+Para aserciones que escribes con suficiente frecuencia como para que un nombre específico
+de dominio sería más claro, extiende `expect` con un matcher personalizado:
+
+```ts
+// fixtures.ts
+import { expect as baseExpect } from '@playwright/test';
+
+export const expect = baseExpect.extend({
+  async toBeValidEmail(received: string) {
+    const pass = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(received);
+    return {
+      pass,
+      message: () => `expected ${received} ${pass ? 'not ' : ''}to be a valid email`,
+    };
+  },
+});
+```
+
+```ts
+import { expect } from './fixtures';
+
+test('signup pre-fills a valid email suggestion', async ({ page }) => {
+  const suggested = await page.getByTestId('suggested-email').textContent();
+  expect(suggested).toBeValidEmail();
+});
+```
+
+Recurre a esto cuando la misma lógica de aserción no trivial se repite en muchas pruebas y
+un matcher con nombre haría más clara la intención de la prueba — no para comprobaciones
+puntuales, donde una aserción simple es más fácil de leer.
+
+## Errores comunes
+
+- **Extraer manualmente un valor con `.textContent()`/`.innerText()` y afirmar sobre él por
+  separado**, en vez de usar la forma web-first `expect(locator).toHaveText(...)` — pierde
+  el auto-reintento y reintroduce flakiness relacionada con el timing.
+- **Abusar de las aserciones suaves para evitar lidiar con fallos de prueba de uno en
+  uno.** Si una prueba tiene habitualmente varios fallos de aserción suave no
+  relacionados, a menudo es una señal de que está comprobando demasiadas cosas no
+  relacionadas y debería dividirse en pruebas enfocadas y atómicas en su lugar (ver
+  [cómo escribir buenos casos de prueba](/qa-process/writing-good-test-cases)).
+- **Escribir un matcher personalizado para una comprobación única y puntual.** La
+  indirección cuesta más de lo que ahorra a menos que la misma lógica se reutilice
+  genuinamente.
+
+## Puntos clave
+
+- Prefiere las aserciones web-first (`expect(locator)...`) en vez de leer manualmente un
+  valor y afirmar sobre la instantánea — el comportamiento de reintento es todo el punto.
+- Las aserciones suaves dejan que comprobaciones independientes en una prueba reporten
+  todas sus resultados, pero un primer fallo todavía debería detener la prueba cuando
+  aserciones posteriores estarían comprobando un estado sin sentido.
+- Los matchers personalizados valen la pena para lógica de aserción genuinamente repetida
+  y no trivial — no para comprobaciones puntuales.

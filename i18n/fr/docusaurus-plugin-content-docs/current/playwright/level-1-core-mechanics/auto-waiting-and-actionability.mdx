@@ -1,12 +1,149 @@
 ---
 title: 'Attente automatique et actionnabilité'
+sidebar_position: 3
+description: Ce que Playwright attend réellement avant d'agir, et pourquoi waitForTimeout est un anti-pattern.
 ---
 
 # Attente automatique et actionnabilité
 
-Ce que Playwright attend automatiquement avant d'agir sur un élément, et pourquoi waitForTimeout et les attentes fixes sont un anti-pattern.
+<LevelBadge level="beginner" /> <TimeEstimate minutes={20} />
 
-<Callout type="warning" title="Traduction en cours">
-  Cette page n'est pas encore entièrement traduite en français. Le résumé ci-dessus l'est ; pour le
-  contenu complet, passez à l'anglais avec le sélecteur de langue dans la barre de navigation.
-</Callout>
+## Pourquoi c'est important dans le travail QA réel
+
+L'instabilité liée au timing est de loin la catégorie la plus courante de test instable
+(voir [Déterminisme et instabilité](/automation-foundations/determinism-and-flakiness)), et
+c'est aussi la catégorie que Playwright fait le plus pour éliminer automatiquement.
+Comprendre ce que Playwright attend déjà — et ce qu'il n'attend pas — est ce qui vous
+permet d'arrêter d'écrire des attentes manuelles presque entièrement, au lieu de lutter
+contre le framework en ajoutant des sleeps dont il n'a pas besoin.
+
+## Ce que sont les vérifications d'actionnabilité
+
+Avant d'effectuer la plupart des actions (`click`, `fill`, `check`, et similaires),
+Playwright attend automatiquement que l'élément cible soit :
+
+- **Attaché** au DOM
+- **Visible** (a une boîte englobante non vide, pas `display: none` ni `visibility:
+hidden`)
+- **Stable** — pas encore en animation ou transition (sa boîte englobante n'a pas changé
+  entre deux frames d'animation consécutifs)
+- **Capable de recevoir des événements** — pas obstrué par un autre élément au-dessus
+- **Activé** — pas désactivé
+- Pour `fill` spécifiquement : **éditable** — pas en lecture seule
+
+Playwright sonde ces conditions jusqu'à ce qu'elles soient toutes satisfaites (ou qu'un
+timeout soit atteint, par défaut `use.actionTimeout` de la config, lui-même par défaut à
+0/illimité sauf configuration — la plupart des projets définissent un timeout explicite).
+C'est pourquoi :
+
+```ts
+await page.getByRole('button', { name: 'Submit' }).click();
+```
+
+...fonctionne simplement, même si ce bouton est initialement caché derrière un spinner de
+chargement et ne devient visible et activé que 400ms plus tard une fois qu'un appel API se
+résout. Aucune attente manuelle nécessaire — Playwright réessaie déjà la vérification
+d'actionnabilité, sans tenter le clic immédiatement et échouer.
+
+## Les assertions web-first attendent aussi
+
+Cela compte tout autant côté assertion — les assertions `expect(locator)...` (couvertes
+en profondeur sur la [page suivante](/playwright/level-1-core-mechanics/assertions))
+réessaient automatiquement jusqu'à ce que la condition soit vraie ou qu'un timeout expire :
+
+```ts
+// Réessaie jusqu'à ce que le texte apparaisse, ou que le timeout expect
+// expire — ne nécessite pas que l'élément soit déjà là au moment où
+// cette ligne s'exécute
+await expect(page.getByText('Order confirmed')).toBeVisible();
+```
+
+Entre l'attente automatique des actions et le réessai automatique des assertions,
+l'écrasante majorité des problèmes de timing qui nécessiteraient une attente manuelle
+dans d'autres outils sont déjà gérés.
+
+## Pourquoi `waitForTimeout` (et les sleeps fixes) sont un anti-pattern
+
+```ts
+// Anti-pattern
+await page.click('#save-button');
+await page.waitForTimeout(2000); // "attendez juste 2 secondes et espérez"
+await expect(page.getByText('Saved')).toBeVisible();
+```
+
+C'est faux dans les deux directions simultanément : si l'opération de sauvegarde prend
+plus de 2 secondes (un runner CI lent, une base de données chargée), le test échoue même
+si l'app fonctionne correctement — un faux négatif. Si cela prend moins de 2 secondes, le
+test perd du temps à attendre pour rien — et multiplié sur toute une suite, les sleeps
+arbitraires sont un contributeur majeur et invisible aux exécutions CI lentes.
+
+<GoodBad>
+<GoodExample title="Attendre la condition réelle">
+
+```ts
+await page.getByRole('button', { name: 'Save' }).click();
+await expect(page.getByText('Saved')).toBeVisible();
+```
+
+</GoodExample>
+<BadExample title="Attendre une durée arbitraire">
+
+```ts
+await page.click('#save-button');
+await page.waitForTimeout(2000);
+const text = await page.textContent('.status');
+expect(text).toBe('Saved');
+```
+
+</BadExample>
+</GoodBad>
+
+Le bon exemple attend exactement la condition qui compte et pas plus — rapide quand l'app
+est rapide, toujours correct quand l'app est lente, et il échoue immédiatement et
+clairement si « Saved » n'apparaît en fait jamais.
+
+## Quand vous avez réellement besoin d'une attente explicite
+
+Un petit nombre de cas ont réellement besoin de quelque chose au-delà de l'attente
+automatique des actions/assertions — recourez à une attente spécifique et ciblée, jamais
+un sleep fixe :
+
+```ts
+// Attend une réponse réseau spécifique (voir l'interception réseau au Niveau 3)
+await page.waitForResponse((response) => response.url().includes('/api/save') && response.ok());
+
+// Attend que la navigation se termine
+await page.waitForURL('/dashboard');
+
+// Attend une condition spécifique et nommée qui n'est pas visibilité/texte (rare —
+// la plupart des cas sont mieux servis par une assertion web-first)
+await page.waitForFunction(() => document.title === 'Ready');
+```
+
+Chacune de celles-ci attend une condition spécifique et observable — pas une durée
+arbitraire — donc elles sont rapides quand la condition est déjà vraie et toujours
+correctes quand elle ne l'est pas encore.
+
+## Erreurs courantes
+
+- **Ajouter `waitForTimeout` « juste pour être sûr » après une action.** Si l'assertion
+  suivante est une assertion web-first, elle réessaie déjà — le sleep est redondant au
+  mieux et ralentit activement la suite.
+- **Importer des habitudes d'attente explicite d'autres outils sans vérifier si Playwright
+  le gère déjà.** La plupart de ce qui nécessitait une attente manuelle dans Selenium est
+  inutile ici.
+- **Utiliser `waitForTimeout` pour contourner un vrai bug dans la configuration du test**
+  (par ex. une condition de course dans l'amorçage des données de test) au lieu de
+  corriger la vraie cause racine — le sleep masque le symptôme sans corriger le problème
+  de déterminisme sous-jacent.
+
+## Points clés
+
+- Playwright attend automatiquement l'actionnabilité (attaché, visible, stable, non
+  obstrué, activé/éditable) avant la plupart des actions, et les assertions web-first
+  réessaient jusqu'à réussir ou expirer.
+- `waitForTimeout` n'est presque jamais le bon outil — il est simultanément trop lent
+  (quand la condition est déjà vraie) et trop rapide (quand elle ne l'est pas encore,
+  causant des échecs instables).
+- Quand vous avez besoin d'une attente explicite, attendez une condition spécifique
+  (`waitForResponse`, `waitForURL`) — jamais une durée arbitraire.
