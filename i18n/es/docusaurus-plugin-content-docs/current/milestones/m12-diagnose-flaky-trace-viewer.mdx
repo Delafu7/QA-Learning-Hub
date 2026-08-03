@@ -1,0 +1,169 @@
+---
+title: "M12 — Diagnostica una prueba inestable usando el Trace Viewer"
+description: Usa un archivo de trace para encontrar la causa raíz real de un fallo intermitente que generas tú mismo.
+---
+
+# M12 — Diagnostica una prueba inestable usando el Trace Viewer
+
+<LevelBadge level="advanced" /> <TimeEstimate minutes={45} />
+
+**Ruta:** [Playwright Nivel 4](/playwright/level-4-professional-practice)
+
+## Objetivos de aprendizaje
+
+- Reproducir inestabilidad genuina e intermitente a demanda.
+- Usar el Trace Viewer para encontrar la causa raíz real de un fallo en lugar de
+  adivinar.
+- Aplicar el [playbook de triaje de inestabilidad](/playwright/level-4-professional-practice/flakiness-triage-playbook)
+  de principio a fin, en un ejemplo real (aunque fabricado).
+
+## Prerrequisitos
+
+- [El Playbook de Triaje de Inestabilidad](/playwright/level-4-professional-practice/flakiness-triage-playbook)
+- [Interceptación y Simulación de Red](/playwright/level-3-advanced/network-interception)
+
+## Escenario
+
+En lugar de buscar una prueba inestable real en la naturaleza (impredecible por
+naturaleza — no algo que un hito pueda entregarte de forma confiable), vas a construir una
+deliberadamente, para que la inestabilidad sea genuinamente reproducible a demanda. Esto
+refleja casi exactamente una causa raíz real y común: una respuesta de red con tiempos
+variables, combinada con una aserción que no espera por ella.
+
+```ts
+import {test, expect} from '@playwright/test';
+
+test('shows the fruit list after loading', async ({page}) => {
+  // Inject a random delay to simulate real-world network variance
+  await page.route('**/api/v1/fruits', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, Math.random() * 400));
+    await route.continue();
+  });
+
+  await page.goto('https://demo.playwright.dev/api-mocking/');
+
+  // Bug: .count() checks the DOM right now, with no retry — it doesn't
+  // wait for the (randomly-delayed) fetch to actually resolve first.
+  const count = await page.getByRole('listitem').count();
+  expect(count).toBeGreaterThan(0);
+});
+```
+
+## Tareas
+
+1. Configura esta prueba en un archivo de spec nuevo y confirma que pasa la mayoría de las
+   veces pero falla intermitentemente — ejecútala con `npx playwright test --repeat-each=20`
+   y cuenta cuántas veces falla.
+2. Ejecútala de nuevo con `--trace on` hasta capturar una ejecución fallida, luego abre ese
+   trace con `npx playwright show-trace`.
+3. Usando el Trace Viewer, encuentra el momento exacto en que se ejecutó la aserción frente
+   al momento en que la lista de fruta terminó realmente de renderizarse. Anota lo que
+   observas.
+4. Aplica la solución de las páginas de [Auto-espera y
+   Accionabilidad](/playwright/level-1-core-mechanics/auto-waiting-and-actionability) y del
+   [Playbook de Triaje de Inestabilidad](/playwright/level-4-professional-practice/flakiness-triage-playbook)
+   — reemplaza la comprobación sin reintento por una aserción web-first.
+5. Vuelve a ejecutar la versión corregida con `--repeat-each=20` y confirma cero fallos.
+
+## Criterios de aceptación
+
+- Tienes evidencia directa (un conteo de fallos del paso 1) de que la prueba original es
+  genuinamente inestable, no solo teóricamente.
+- Examinaste un trace real de un fallo real y puedes describir, específicamente, lo que
+  mostró la línea de tiempo (no solo "fue un problema de timing" — el trace debería
+  mostrarte el hueco exacto entre la ejecución de la aserción y la aparición real del
+  contenido).
+- La versión corregida pasa 20/20 en una ejecución repeat-each.
+- La solución usa una aserción web-first apropiada (`toHaveCount` o similar), no un parche
+  de `waitForTimeout`.
+
+## Pistas
+
+<details>
+<summary>Pista 1 — qué buscar en el trace</summary>
+
+En la línea de tiempo del Trace Viewer, encuentra la acción correspondiente a tu llamada a
+`count()` y observa la instantánea del DOM capturada en ese momento exacto — en una
+ejecución fallida, deberías ver que la lista de fruta todavía está vacía en ese punto,
+porque la respuesta de red artificialmente retrasada aún no se había resuelto.
+
+</details>
+
+<details>
+<summary>Pista 2 — la solución</summary>
+
+```ts
+await expect(page.getByRole('listitem')).not.toHaveCount(0);
+```
+
+o, si conoces el conteo esperado de una llamada API real (ver [Hito
+M09](/milestones/m09-hybrid-api-ui-test) para ese patrón):
+
+```ts
+await expect(page.getByRole('listitem').first()).toBeVisible();
+```
+
+Cualquiera de las dos funciona — la propiedad clave es que es una aserción web-first que
+reintenta hasta que sea verdadera o expire el timeout, a diferencia de `.count()`.
+
+</details>
+
+## Solución
+
+<details>
+<summary>Solución de referencia</summary>
+
+```ts
+import {test, expect} from '@playwright/test';
+
+test('shows the fruit list after loading', async ({page}) => {
+  await page.route('**/api/v1/fruits', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, Math.random() * 400));
+    await route.continue();
+  });
+
+  await page.goto('https://demo.playwright.dev/api-mocking/');
+
+  // Fixed: a web-first assertion retries until the condition is true
+  // (or the timeout elapses), instead of checking once, immediately.
+  await expect(page.getByRole('listitem').first()).toBeVisible();
+  await expect(page.getByRole('listitem')).not.toHaveCount(0);
+});
+```
+
+**Lo que el trace muestra realmente:** en una ejecución fallida de la versión original, la
+instantánea del DOM en el momento en que se ejecuta `.count()` muestra un `<ul>` vacío — el
+retraso inyectado aún no se había resuelto, así que `page.getByRole('listitem')` encontró
+legítimamente cero elementos *en ese instante exacto*. `.count()` no es un bug de
+Playwright; hizo exactamente lo que está documentado que hace (una consulta única, sin
+reintento) — el bug está en la prueba, por usar una comprobación sin reintento contra
+contenido cuyo momento de llegada no está garantizado que sea inmediato.
+
+Esta es la forma general de una gran parte de las pruebas inestables del mundo real: no un
+problema misterioso de la herramienta, sino un desajuste específico y localizable entre
+"cuándo llegan realmente estos datos" y "cuándo la prueba los comprueba" — exactamente lo
+que el proceso de diagnóstico guiado por trace del [playbook de
+triaje](/playwright/level-4-professional-practice/flakiness-triage-playbook) está diseñado
+para encontrar rápidamente.
+
+</details>
+
+## Objetivos adicionales
+
+- Amplía el retraso aleatorio inyectado (por ej. hasta 2 segundos) y observa cómo cambia la
+  tasa de fallos — ¿empeora, y eso coincide con tu comprensión de por qué?
+- Introduce deliberadamente una causa raíz de inestabilidad *diferente* (estado
+  compartido entre dos pruebas usando un nombre de elemento de todo fijo) y diagnostica esa
+  también, para practicar reconocer una firma de fallo distinta en el trace.
+
+## Checklist de autoevaluación
+
+<Checklist
+  id="m12-self-assessment"
+  items={[
+    'Tengo un conteo de fallos concreto que demuestra que la prueba original es genuinamente inestable',
+    'Examiné un trace real y puedo describir específicamente qué mostró la instantánea del DOM en el momento del fallo',
+    'Mi solución reemplaza la comprobación sin reintento con una aserción web-first apropiada',
+    'La prueba corregida pasó 20/20 en una ejecución repeat-each, no solo una vez',
+  ]}
+/>

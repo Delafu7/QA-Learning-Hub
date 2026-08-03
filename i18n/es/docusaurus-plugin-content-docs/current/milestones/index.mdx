@@ -1,0 +1,37 @@
+---
+title: Hitos y desafíos
+description: Catorce desafíos prácticos que convierten lo que lees en algo que sabes hacer.
+---
+
+import {milestones} from '@site/src/data/milestones';
+
+# Hitos y desafíos
+
+Leer sobre testing te lleva hasta la mitad del camino. Estos hitos son donde ocurre la otra
+mitad: escenarios realistas que resuelves tú mismo, cada uno con criterios de aceptación que
+puedes verificar objetivamente, pistas si te atascas, y una solución de referencia con
+comentarios sobre *por qué* está construida así.
+
+Están ordenados por dificultad, no por ruta — salta al que coincida con lo que estás
+aprendiendo ahora mismo, o trabaja en orden para una ruta estructurada de principiante a
+avanzado.
+
+<ProgressTracker milestones={milestones} />
+
+<MilestoneGrid>
+  {milestones.map((milestone) => (
+    <MilestoneCard key={milestone.id} milestone={milestone} />
+  ))}
+</MilestoneGrid>
+
+## Cómo usar una página de hito
+
+Cada página de hito sigue la misma estructura: objetivos de aprendizaje, prerrequisitos, un
+escenario, una lista numerada de tareas, criterios de aceptación, pistas colapsables, una
+solución de referencia colapsable, objetivos adicionales, y una checklist de
+autoevaluación. Intenta las tareas por tu cuenta antes de abrir las pistas — luchar
+productivamente durante unos minutos es donde ocurre la mayor parte del aprendizaje.
+
+Tu progreso se guarda en el almacenamiento local de tu navegador, así que es privado para tu
+dispositivo y sobrevive a recargas de página, pero no te seguirá a un navegador o
+computadora diferente.

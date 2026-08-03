@@ -1,0 +1,238 @@
+---
+title: "M14 — Capstone : domptez une suite de tests instable"
+description: Combinez triage, politique de quarantaine et changements CI pour stabiliser une suite instable de bout en bout.
+---
+
+# M14 — Capstone : domptez une suite de tests instable
+
+<LevelBadge level="advanced" /> <TimeEstimate minutes={90} />
+
+**Parcours :** [Playwright Niveau 4](/playwright/level-4-professional-practice) (capstone)
+
+C'est le dernier jalon du programme, et il est délibérément le plus grand : il combine
+diagnostic, correction de la cause racine, politique de quarantaine et configuration CI en
+un seul exercice, de la façon dont un vrai nettoyage de suite instable se déroule réellement.
+
+## Objectifs d'apprentissage
+
+- Diagnostiquer plusieurs causes racines distinctes d'instabilité dans la même suite.
+- Corriger chacune à la bonne couche au lieu de recourir à une solution générique unique.
+- Mettre en place un vrai mécanisme de quarantaine et une porte CI autour de celui-ci.
+- Vérifier la correction avec la même rigueur que celle exigée par le [playbook de
+  triage](/playwright/level-4-professional-practice/flakiness-triage-playbook).
+
+## Prérequis
+
+- [Jalon M12](/milestones/m12-diagnose-flaky-trace-viewer)
+- [Déterminisme et Instabilité](/automation-foundations/determinism-and-flakiness)
+- [Exécuter Playwright en CI](/playwright/level-4-professional-practice/playwright-in-ci)
+
+## Scénario
+
+Vous avez hérité de cette suite. Les deux tests sont véritablement instables, pour deux
+raisons différentes :
+
+```ts title="tests/fruits.spec.ts"
+import {test, expect} from '@playwright/test';
+
+// Anti-pattern, planted deliberately: module-level state shared across tests
+let requestLog: string[] = [];
+
+test('fruit list loads without duplicate requests', async ({page}) => {
+  await page.route('**/api/v1/fruits', async (route) => {
+    requestLog.push(route.request().url());
+    await new Promise((resolve) => setTimeout(resolve, Math.random() * 300));
+    await route.continue();
+  });
+
+  await page.goto('https://demo.playwright.dev/api-mocking/');
+  const count = await page.getByRole('listitem').count();
+  expect(count).toBeGreaterThan(0);
+
+  expect(requestLog.length).toBe(1);
+});
+
+test('a second visit also loads the fruit list', async ({page}) => {
+  await page.route('**/api/v1/fruits', async (route) => {
+    requestLog.push(route.request().url());
+    await route.continue();
+  });
+
+  await page.goto('https://demo.playwright.dev/api-mocking/');
+  const count = await page.getByRole('listitem').count();
+  expect(count).toBeGreaterThan(0);
+
+  // Bug: this assumes requestLog only ever contains this test's own
+  // request, but it's the SAME array from the module scope above.
+  expect(requestLog.length).toBe(1);
+});
+```
+
+## Tâches
+
+1. Exécutez cette suite avec `npx playwright test --repeat-each=15` (ou plusieurs fois sans
+   `repeat-each` si votre runner ne parallélise pas les répétitions de même nom de manière
+   prévisible) et confirmez que les deux tests échouent par intermittence. Notez le taux
+   d'échec approximatif de chacun.
+2. Diagnostiquez la cause racine du **test 1** à l'aide d'une trace d'une exécution en
+   échec (c'est la même catégorie de bug que le [Jalon
+   M12](/milestones/m12-diagnose-flaky-trace-viewer) — une vérification sans nouvelle
+   tentative en compétition avec un délai réseau injecté).
+3. Diagnostiquez la cause racine du **test 2**. C'est un problème différent : raisonnez sur
+   ce que `requestLog` contient réellement au moment où le test 2 s'exécute, en
+   particulier lorsque les tests s'exécutent dans le même processus worker. (Indice :
+   c'est l'antipattern d'[état mutable
+   partagé](/automation-foundations/test-data-strategy), pas un problème de timing.)
+4. Corrigez les deux, à leurs causes racines respectives correctes — pas avec des
+   nouvelles tentatives, pas avec des sleeps.
+5. Relancez avec `--repeat-each=15` et confirmez que les deux sont désormais fiables à
+   15/15.
+6. Mettez en place un mécanisme de quarantaine : ajoutez une convention d'étiquette
+   `@quarantine`, excluez les tests en quarantaine de votre porte CI principale
+   (`--grep-invert @quarantine`), et rédigez une brève note `QUARANTINE.md` documentant
+   (pour un cas hypothétique encore ouvert) ce qu'une entrée de test en quarantaine
+   devrait enregistrer : le nom du test, la date de mise en quarantaine, un responsable, et
+   une date cible de correction.
+7. Ajoutez un workflow CI minimal (réutilisant le schéma d'[Exécuter Playwright en
+   CI](/playwright/level-4-professional-practice/playwright-in-ci)) qui exécute la suite
+   principale (non mise en quarantaine) comme une porte bloquante.
+
+## Critères d'acceptation
+
+- Vous avez une preuve concrète du taux d'échec avant/après pour les deux tests (pas
+  seulement « ça semblait instable »).
+- Chaque correction traite la cause racine réelle identifiée dans les tâches 2-3 — la
+  correction du test 1 est une assertion web-first ; la correction du test 2 supprime
+  l'état mutable partagé (par ex., cantonner `requestLog` à l'intérieur de chaque test, ou
+  utiliser une fixture qui fournit un tableau frais par test).
+- Les deux tests passent 15/15 après la correction.
+- Une convention d'étiquette `@quarantine` fonctionnelle existe, avec une commande CI qui
+  l'exclut de l'exécution bloquante.
+- `QUARANTINE.md` (ou équivalent) documente les champs requis : nom du test, date,
+  responsable, date de correction — correspondant à la politique décrite dans
+  [Déterminisme et Instabilité](/automation-foundations/determinism-and-flakiness).
+
+## Indices
+
+<details>
+<summary>Indice 1 — le vrai bug du test 2</summary>
+
+`requestLog` est déclaré une fois, au niveau du module, et les deux tests écrivent dans le
+*même* tableau. Si le test 1 s'exécute en premier dans le même worker, au moment où le test
+2 s'exécute, `requestLog` peut déjà contenir l'URL du test 1 — faisant échouer
+`expect(requestLog.length).toBe(1)` du test 2 selon l'ordre d'exécution et l'affectation
+du worker, pas à cause de quoi que ce soit que le test 2 lui-même ait fait de mal.
+
+</details>
+
+<details>
+<summary>Indice 2 — la correction pour l'état partagé</summary>
+
+Déplacez la déclaration du tableau à l'intérieur de chaque test (ou, mieux, fournissez-la
+via une [fixture](/playwright/level-2-structuring-a-suite/fixtures-and-hooks) cantonnée par
+test) afin que chaque test obtienne son propre journal frais et isolé — aucune
+interférence entre tests quel que soit l'ordre d'exécution ou le parallélisme.
+
+</details>
+
+## Solution
+
+<details>
+<summary>Solution de référence</summary>
+
+```ts title="tests/fruits.spec.ts (fixed)"
+import {test, expect} from '@playwright/test';
+
+test('fruit list loads without duplicate requests', async ({page}) => {
+  const requestLog: string[] = []; // scoped to this test only
+
+  await page.route('**/api/v1/fruits', async (route) => {
+    requestLog.push(route.request().url());
+    await new Promise((resolve) => setTimeout(resolve, Math.random() * 300));
+    await route.continue();
+  });
+
+  await page.goto('https://demo.playwright.dev/api-mocking/');
+
+  // Fixed: web-first assertion, retries instead of checking once
+  await expect(page.getByRole('listitem').first()).toBeVisible();
+
+  expect(requestLog.length).toBe(1);
+});
+
+test('a second visit also loads the fruit list', async ({page}) => {
+  const requestLog: string[] = []; // its own, independent array
+
+  await page.route('**/api/v1/fruits', async (route) => {
+    requestLog.push(route.request().url());
+    await route.continue();
+  });
+
+  await page.goto('https://demo.playwright.dev/api-mocking/');
+
+  await expect(page.getByRole('listitem').first()).toBeVisible();
+
+  expect(requestLog.length).toBe(1);
+});
+```
+
+```yaml
+# .github/workflows/e2e.yml (relevant excerpt)
+- run: npx playwright test --grep-invert @quarantine
+```
+
+```markdown
+# QUARANTINE.md
+
+| Test | Quarantined on | Owner | Fix by |
+|---|---|---|---|
+| *(example)* `tests/checkout.spec.ts > applies a promo code` | 2026-01-15 | @alex | 2026-02-15 |
+
+Quarantined tests are tagged `@quarantine` and excluded from the blocking CI gate via
+`--grep-invert @quarantine`. They still run on a separate, non-blocking schedule so we keep
+visibility into whether they'd pass — a test stays here only as long as it has an owner and
+an active fix-by date; past that date, it should either be fixed or explicitly deleted, not
+silently left quarantined indefinitely.
+```
+
+**Pourquoi ce sont des bugs véritablement différents, et pourquoi cela compte :** le
+problème du test 1 est *temporel* (vérifier avant que les données n'arrivent) ; le problème
+du test 2 est *spatial* (partager de l'état entre des tests indépendants). Les deux se
+ressemblent de l'extérieur — « parfois ce test échoue tout simplement » — mais ils
+nécessitent des diagnostics différents (une trace pour le premier, un raisonnement sur la
+portée et l'ordre d'exécution pour le second) et des corrections différentes. C'est
+exactement pourquoi le [playbook de
+triage](/playwright/level-4-professional-practice/flakiness-triage-playbook) insiste pour
+diagnostiquer avant de corriger : appliquer une nouvelle tentative ou un sleep à l'un ou
+l'autre aurait rendu le symptôme plus discret sans corriger aucune cause réelle.
+
+</details>
+
+## Objectifs bonus
+
+- Ajoutez un troisième test délibérément instable avec une cause racine que vous inventez
+  vous-même, puis diagnostiquez-le et corrigez-le en utilisant le même processus — la
+  meilleure preuve que vous avez intériorisé le playbook est de pouvoir l'appliquer à un
+  cas pour lequel personne n'a écrit d'indices.
+- Configurez les tests en quarantaine pour qu'ils s'exécutent selon un horaire
+  (`on: schedule`) dans un workflow GitHub Actions séparé et non bloquant, en rapportant
+  les résultats quelque part de visible (même juste un résumé de workflow) sans bloquer
+  aucune PR.
+
+## Liste d'auto-évaluation
+
+<Checklist
+  id="m14-self-assessment"
+  items={[
+    "J'ai une preuve concrète du taux d'échec avant/après pour les deux tests originaux",
+    'Je peux expliquer pourquoi les deux bugs nécessitaient des diagnostics et des corrections différents',
+    'Les deux tests corrigés ont passé une vraie exécution repeat-each à au moins 15/15',
+    'Mon mécanisme de quarantaine exclut réellement les tests étiquetés d\'une commande CI bloquante',
+    'Mon QUARANTINE.md enregistre le responsable et la date de correction, pas juste une liste de noms de tests',
+  ]}
+/>
+
+Félicitations d'être arrivé au bout du parcours de jalons — si vous avez construit et
+vérifié les quatorze, vous disposez de preuves pratiques (pas seulement d'une compréhension
+de lecture) en conception de tests, processus QA et automatisation professionnelle avec
+Playwright.

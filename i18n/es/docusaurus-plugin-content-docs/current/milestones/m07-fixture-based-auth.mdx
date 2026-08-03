@@ -1,0 +1,194 @@
+---
+title: "M07 — Construye una configuración de autenticación basada en fixtures"
+description: Reemplaza el login por interfaz en cada prueba con una fixture de storageState y configuración global.
+---
+
+# M07 — Construye una configuración de autenticación basada en fixtures
+
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={60} />
+
+**Ruta:** [Playwright Nivel 2](/playwright/level-2-structuring-a-suite)
+
+## Objetivos de aprendizaje
+
+- Construir un proyecto de configuración que se autentique una vez y guarde `storageState`.
+- Conectar un proyecto de pruebas real que dependa de esa configuración y empiece ya
+  autenticado.
+- Medir y explicar la mejora de velocidad y fiabilidad frente a iniciar sesión por
+  interfaz en cada prueba.
+
+## Prerrequisitos
+
+- [Autenticación](/playwright/level-2-structuring-a-suite/authentication)
+- [playwright.config.ts en profundidad](/playwright/level-2-structuring-a-suite/playwright-config)
+
+## Escenario
+
+Usarás [the-internet.herokuapp.com/login](https://the-internet.herokuapp.com/login) — un
+sitio público de práctica de QA, estable y de larga data, con un formulario de login que
+realmente funciona. Las credenciales válidas son `tomsmith` / `SuperSecretPassword!`,
+documentadas públicamente en la propia página de login. Un login exitoso redirige a
+`/secure`, que muestra un mensaje "You logged into a secure area!" y un enlace "Logout".
+
+Te han entregado tres pruebas que cada una inicia sesión por la interfaz de forma
+independiente:
+
+```ts
+async function login(page) {
+  await page.goto('https://the-internet.herokuapp.com/login');
+  await page.getByLabel('Username').fill('tomsmith');
+  await page.getByLabel('Password').fill('SuperSecretPassword!');
+  await page.getByRole('button', {name: 'Login'}).click();
+}
+
+test('secure area shows a welcome message', async ({page}) => {
+  await login(page);
+  await expect(page.getByText('You logged into a secure area!')).toBeVisible();
+});
+
+test('secure area has a logout link', async ({page}) => {
+  await login(page);
+  await expect(page.getByRole('link', {name: 'Logout'})).toBeVisible();
+});
+
+test('secure area heading is correct', async ({page}) => {
+  await login(page);
+  await expect(page.getByRole('heading', {name: 'Secure Area'})).toBeVisible();
+});
+```
+
+## Tareas
+
+1. Crea un proyecto de configuración (`tests/auth.setup.ts`) que inicie sesión una vez y
+   guarde `storageState` en un archivo.
+2. Configura `playwright.config.ts` con un proyecto `setup` y un proyecto de pruebas real
+   que dependa (`dependencies`) de él y cargue el `storageState` guardado.
+3. Reescribe las tres pruebas de arriba para navegar directamente a `/secure` — sin ninguna
+   llamada de login dentro de ellas — dependiendo completamente del estado
+   pre-autenticado.
+4. Confirma que las tres pruebas siguen pasando, y que el formulario de login solo se envía
+   una vez por ejecución completa de la suite (añade temporalmente un `console.log` en el
+   archivo de configuración para confirmar que se ejecuta exactamente una vez, no tres
+   veces).
+
+## Criterios de aceptación
+
+- Ningún archivo de prueba aparte de `auth.setup.ts` contiene una llamada a
+  `getByLabel('Username')` o envía el formulario de login.
+- Las tres pruebas pasan al ejecutarse juntas.
+- El proyecto de configuración se ejecuta exactamente una vez por ejecución completa de la
+  suite, confirmado por tu propia verificación en la tarea 4.
+- `playwright/.auth/` (o donde guardes `storageState`) se añade a `.gitignore`.
+
+## Pistas
+
+<details>
+<summary>Pista 1 — la conexión de la configuración</summary>
+
+Necesitas dos proyectos: uno con `testMatch: /auth\.setup\.ts/` y sin `dependencies`, y uno
+(tu proyecto real de Chromium) con `dependencies: ['setup']` y `use: {storageState:
+'playwright/.auth/user.json'}`. Ve el patrón en la página de
+[Autenticación](/playwright/level-2-structuring-a-suite/authentication).
+
+</details>
+
+<details>
+<summary>Pista 2 — confirmar el área segura sin iniciar sesión</summary>
+
+Una vez que se carga `storageState` para un proyecto,
+`page.goto('https://the-internet.herokuapp.com/secure')` debería llevarte directamente a la
+página autenticada — sin redirección de vuelta a `/login` — porque la cookie de sesión de
+tu estado guardado ya está presente.
+
+</details>
+
+## Solución
+
+<details>
+<summary>Solución de referencia</summary>
+
+```ts
+// tests/auth.setup.ts
+import {test as setup} from '@playwright/test';
+
+const authFile = 'playwright/.auth/user.json';
+
+setup('authenticate', async ({page}) => {
+  await page.goto('https://the-internet.herokuapp.com/login');
+  await page.getByLabel('Username').fill('tomsmith');
+  await page.getByLabel('Password').fill('SuperSecretPassword!');
+  await page.getByRole('button', {name: 'Login'}).click();
+  await page.waitForURL('**/secure');
+
+  await page.context().storageState({path: authFile});
+});
+```
+
+```ts
+// playwright.config.ts
+export default defineConfig({
+  projects: [
+    {name: 'setup', testMatch: /auth\.setup\.ts/},
+    {
+      name: 'chromium',
+      use: {...devices['Desktop Chrome'], storageState: 'playwright/.auth/user.json'},
+      dependencies: ['setup'],
+    },
+  ],
+});
+```
+
+```ts
+// tests/secure-area.spec.ts
+import {test, expect} from '@playwright/test';
+
+test.beforeEach(async ({page}) => {
+  await page.goto('https://the-internet.herokuapp.com/secure');
+});
+
+test('secure area shows a welcome message', async ({page}) => {
+  await expect(page.getByText('You logged into a secure area!')).toBeVisible();
+});
+
+test('secure area has a logout link', async ({page}) => {
+  await expect(page.getByRole('link', {name: 'Logout'})).toBeVisible();
+});
+
+test('secure area heading is correct', async ({page}) => {
+  await expect(page.getByRole('heading', {name: 'Secure Area'})).toBeVisible();
+});
+```
+
+```
+# .gitignore
+playwright/.auth/
+```
+
+Con esta estructura, `npx playwright test` ejecuta primero el proyecto `setup` (una vez),
+luego las tres pruebas del proyecto `chromium` empiezan todas ya autenticadas vía el
+`storageState` guardado — el login ocurre exactamente una vez por ejecución completa, no
+tres veces, lo cual es a la vez más rápido y significa que un bug en el formulario de login
+no puede romper accidentalmente las tres pruebas no relacionadas a la vez.
+
+</details>
+
+## Objetivos adicionales
+
+- Añade una cuarta prueba que verifique que navegar a `/secure` **sin** el `storageState`
+  guardado (crea un segundo proyecto sin `storageState` configurado) redirige
+  correctamente de vuelta a `/login` — demostrando que la protección es real, no solo que
+  tu camino feliz funciona.
+- Cronometra una ejecución completa de esta suite frente a una versión donde las tres
+  pruebas inician sesión de forma independiente, y anota la diferencia.
+
+## Checklist de autoevaluación
+
+<Checklist
+  id="m07-self-assessment"
+  items={[
+    'Ningún archivo de prueba aparte del de configuración envía el formulario de login',
+    'Las tres pruebas pasan juntas, partiendo de un estado pre-autenticado',
+    'Confirmé que el proyecto de configuración se ejecuta exactamente una vez por ejecución completa',
+    'El archivo storageState guardado está en gitignore, no se commitea',
+  ]}
+/>

@@ -1,0 +1,156 @@
+---
+title: "M04 — Tus primeras tres pruebas de Playwright"
+description: Estructura un proyecto y escribe tres pruebas contra una app de demostración pública.
+---
+
+# M04 — Tus primeras tres pruebas de Playwright
+
+<LevelBadge level="beginner" /> <TimeEstimate minutes={45} />
+
+**Ruta:** [Playwright Nivel 0-1](/playwright/level-0-orientation)
+
+## Objetivos de aprendizaje
+
+- Estructurar un proyecto real de Playwright desde cero.
+- Escribir pruebas usando localizadores basados en rol y en test-ID contra una app real en
+  ejecución.
+- Usar aserciones web-first correctamente.
+
+## Prerrequisitos
+
+- [Instalación y estructura del proyecto](/playwright/level-0-orientation/installation-and-scaffolding)
+- [Localizadores](/playwright/level-1-core-mechanics/locators)
+- [Aserciones](/playwright/level-1-core-mechanics/assertions)
+
+## Escenario
+
+Vas a probar [demo.playwright.dev/todomvc](https://demo.playwright.dev/todomvc) — una app
+pequeña, estable y pública de TodoMVC mantenida específicamente para practicar Playwright.
+Tiene: un input de texto (placeholder "What needs to be done?") para añadir elementos, una
+casilla por elemento para marcarlo completo, un botón de eliminar por elemento, una casilla
+"Mark all as complete", enlaces de filtro (All/Active/Completed), y un botón "Clear
+completed".
+
+## Tareas
+
+1. Estructura un nuevo proyecto de Playwright (`npm init playwright@latest`) en un
+   directorio nuevo.
+2. Escribe la **Prueba 1**: añadir un elemento hace que aparezca en la lista con el texto
+   correcto.
+3. Escribe la **Prueba 2**: completar un elemento (marcando su casilla) lo marca
+   visualmente como completo y queda excluido cuando se aplica el filtro "Active".
+4. Escribe la **Prueba 3**: eliminar un elemento lo quita de la lista, y los elementos
+   restantes no se ven afectados.
+5. Ejecuta las tres pruebas en modo headless, luego ejecútalas de nuevo con `--headed` para
+   verlas ejecutarse.
+
+## Criterios de aceptación
+
+- Las tres pruebas pasan consistentemente al ejecutar `npx playwright test`.
+- Ninguna prueba usa `page.click('.some-css-class')` o un selector XPath — todos los
+  localizadores están basados en rol, etiqueta, texto, o usan los atributos `data-testid`
+  existentes de la app.
+- Ninguna prueba usa `waitForTimeout` ni ningún sleep fijo.
+- Cada prueba es independiente — ejecutar cualquiera de ellas sola (`npx playwright test -g
+  "adds"`) pasa sin necesitar que las demás se hayan ejecutado antes.
+
+## Pistas
+
+<details>
+<summary>Pista 1 — encontrar el localizador correcto para la casilla de un elemento específico</summary>
+
+Cada elemento de todo tiene `data-testid="todo-item"`. Habrá más de uno en la página una vez
+que hayas añadido un elemento, así que acota al específico por su texto antes de buscar la
+casilla dentro de él — el mismo patrón de filtrar-luego-localizar de la página de
+[Localizadores](/playwright/level-1-core-mechanics/locators).
+
+</details>
+
+<details>
+<summary>Pista 2 — esperar a que se aplique el filtro "Active"</summary>
+
+El filtro es un enlace (`page.getByRole('link', {name: 'Active'})`). Después de hacer clic
+en él, no añadas un sleep — asegura directamente lo que debería ser verdad ahora (ej. que el
+localizador del elemento completado no es visible bajo el filtro Active). Una aserción
+web-first correctamente escrita esperará a que la vista filtrada se actualice por sí sola.
+
+</details>
+
+## Solución
+
+<details>
+<summary>Solución de referencia</summary>
+
+```ts
+import {test, expect} from '@playwright/test';
+
+test.beforeEach(async ({page}) => {
+  await page.goto('https://demo.playwright.dev/todomvc');
+});
+
+test('adding an item shows it in the list', async ({page}) => {
+  await page.getByPlaceholder('What needs to be done?').fill('Buy milk');
+  await page.getByPlaceholder('What needs to be done?').press('Enter');
+
+  await expect(page.getByTestId('todo-title')).toHaveText('Buy milk');
+});
+
+test('completing an item hides it from the Active filter', async ({page}) => {
+  await page.getByPlaceholder('What needs to be done?').fill('Buy milk');
+  await page.getByPlaceholder('What needs to be done?').press('Enter');
+
+  const item = page.getByTestId('todo-item').filter({hasText: 'Buy milk'});
+  await item.getByRole('checkbox').check();
+  await expect(item).toHaveClass(/completed/);
+
+  await page.getByRole('link', {name: 'Active'}).click();
+  await expect(page.getByTestId('todo-item')).toHaveCount(0);
+});
+
+test('deleting an item removes only that item', async ({page}) => {
+  await page.getByPlaceholder('What needs to be done?').fill('Buy milk');
+  await page.getByPlaceholder('What needs to be done?').press('Enter');
+  await page.getByPlaceholder('What needs to be done?').fill('Walk the dog');
+  await page.getByPlaceholder('What needs to be done?').press('Enter');
+
+  const milkItem = page.getByTestId('todo-item').filter({hasText: 'Buy milk'});
+  await milkItem.hover(); // the delete button is only shown on hover
+  await milkItem.getByRole('button', {name: 'Delete'}).click();
+
+  await expect(page.getByTestId('todo-item')).toHaveCount(1);
+  await expect(page.getByTestId('todo-title')).toHaveText('Walk the dog');
+});
+```
+
+Vale la pena notar algunas cosas: `hover()` antes de hacer clic en Delete importa porque el
+botón de eliminar solo se renderiza visiblemente al pasar el mouse por encima en esta app —
+un comportamiento real de la UI que tu prueba tiene que tener en cuenta, no algo que evitar.
+Cada prueba añade su propio elemento(s) de todo al principio en vez de depender de que una
+prueba anterior haya añadido uno — esa es la independencia que exigen los criterios de
+aceptación, ya que una sesión de navegador compartida entre pruebas de otro modo crearía
+exactamente el tipo de flakiness dependiente del orden cubierto en [Determinismo y
+flakiness](/automation-foundations/determinism-and-flakiness).
+
+</details>
+
+## Objetivos adicionales
+
+- Añade una cuarta prueba para la casilla "Mark all as complete" (`page.getByLabel('Mark
+  all as complete')`).
+- Añade una prueba para que el botón "Clear completed" elimine solo los elementos
+  completados.
+- Refactoriza los pasos repetidos de "añadir un elemento" en una pequeña función auxiliar o
+  tu primera [fixture](/playwright/level-2-structuring-a-suite/fixtures-and-hooks) (material
+  del Nivel 2 — vista previa opcional si quieres adelantarte).
+
+## Checklist de autoevaluación
+
+<Checklist
+  id="m04-self-assessment"
+  items={[
+    'Las tres pruebas pasan al ejecutarse juntas y al ejecutarse individualmente',
+    'Usé cero selectores de clase CSS y cero XPath',
+    'Usé cero llamadas a waitForTimeout',
+    'Puedo explicar por qué cada prueba crea su propio elemento de todo en vez de depender de una prueba anterior',
+  ]}
+/>

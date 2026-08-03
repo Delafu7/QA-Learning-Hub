@@ -1,0 +1,191 @@
+---
+title: "M03 — Construisez un plan de test pour une petite fonctionnalité"
+description: Rédigez un plan de test ciblé pour une fonctionnalité réelle à l'aide du modèle réutilisable.
+---
+
+# M03 — Construisez un plan de test pour une petite fonctionnalité
+
+<LevelBadge level="beginner" /> <TimeEstimate minutes={60} />
+
+**Parcours :** [Processus et pratique QA](/qa-process)
+
+## Objectifs d'apprentissage
+
+- Dimensionner un plan de test proportionnellement au risque réel d'une fonctionnalité.
+- Appliquer une réflexion basée sur le risque pour décider ce qui reçoit une couverture
+  approfondie par rapport à une passe légère.
+- Rédiger des critères d'entrée et de sortie explicites et vérifiables.
+
+## Prérequis
+
+- [Plans de test et stratégie de test](/qa-process/test-plan-strategy)
+- [Test basé sur le risque](/testing-fundamentals/risk-based-testing)
+
+## Scénario
+
+Votre équipe livre une nouvelle fonctionnalité : **import en masse de contacts via CSV**.
+Les utilisateurs peuvent téléverser un fichier CSV avec des colonnes nom, email, téléphone
+et entreprise ; le système valide chaque ligne et l'importe ou signale une erreur par ligne,
+puis affiche un résumé (« 142 importés, 3 ignorés pour cause d'erreurs »). Faits clés :
+
+- Taille de fichier max : 5 Mo. Lignes max : 10 000.
+- Les emails en double (correspondant à un contact existant) sont ignorés, pas écrasés, et
+  comptés séparément dans le résumé.
+- C'est une nouvelle fonctionnalité, remplaçant un flux manuel « ajouter les contacts un
+  par un » auquel les utilisateurs existants sont habitués.
+- La fonctionnalité sera disponible pour tous les comptes payants au lancement — une part
+  significative de la base d'utilisateurs.
+- Il n'y a pas de file d'import séparée en staging — les imports s'exécutent de manière
+  synchrone sur les données de production dès que l'utilisateur confirme.
+
+## Tâches
+
+1. En utilisant le [modèle de plan de test](/qa-process/test-plan-strategy), rédigez un
+   plan ciblé pour cette fonctionnalité. Incluez au minimum le périmètre, les objectifs,
+   l'approche de test, l'environnement/données de test, les critères d'entrée et de sortie.
+2. Dans la section approche de test, précisez explicitement quelles [techniques de
+   conception de tests](/testing-fundamentals/test-design-techniques) s'appliquent à
+   quelles parties de la fonctionnalité (par ex. où les valeurs limites comptent, où une
+   table de décision aide).
+3. Faites une évaluation légère du risque (voir [Test basé sur le
+   risque](/testing-fundamentals/risk-based-testing)) pour au moins trois aspects distincts
+   de cette fonctionnalité, et laissez-la façonner visiblement votre approche de test —
+   certaines parties devraient recevoir plus de couverture que d'autres, et votre plan
+   devrait expliquer pourquoi.
+4. Rédigez des critères de sortie assez spécifiques pour que deux personnes différentes
+   soient d'accord sur leur satisfaction.
+
+## Critères d'acceptation
+
+- Le plan indique explicitement ce qui est hors périmètre, pas seulement ce qui est inclus.
+- Au moins un domaine pertinent pour les valeurs limites (taille de fichier ou nombre de
+  lignes) et un domaine pertinent pour les tables de décision (la logique de
+  validation/import/omission par ligne) sont signalés avec la technique spécifique nommée.
+- L'évaluation du risque couvre au moins trois aspects et change visiblement la profondeur
+  de test recommandée pour au moins l'un d'eux (pas une profondeur uniforme partout).
+- Les critères de sortie sont objectifs et vérifiables — pas de langage vague comme
+  « suffisamment testé ».
+
+## Indices
+
+<details>
+<summary>Indice 1 — où se trouve le risque réel</summary>
+
+Remarquez « les imports s'exécutent de manière synchrone sur les données de production » et
+« remplace un flux manuel auquel les utilisateurs payants existants sont habitués ». Ces
+deux faits devraient orienter votre évaluation du risque vers quelque chose de spécifique :
+que se passe-t-il en cas d'échec partiel en cours d'import (certaines lignes importées,
+puis quelque chose tourne mal) ? Est-ce récupérable, et l'utilisateur a-t-il un moyen clair
+de savoir exactement ce qui s'est passé ?
+
+</details>
+
+<details>
+<summary>Indice 2 — limites du périmètre</summary>
+
+La description de la fonctionnalité ne mentionne pas ce qui se passe avec des fichiers CSV
+mal formés (encodage incorrect, colonnes supplémentaires, en-têtes manquants) — est-ce dans
+le périmètre de ce plan de test, ou une préoccupation distincte ? Énoncez votre hypothèse
+explicitement plutôt que de la laisser ambiguë.
+
+</details>
+
+## Solution
+
+<details>
+<summary>Solution de référence</summary>
+
+```markdown
+# Plan de test : Import en masse de contacts via CSV
+
+## Périmètre
+Téléverser un fichier CSV (jusqu'à 5 Mo, jusqu'à 10 000 lignes) avec des colonnes nom/email/
+téléphone/entreprise ; validation et import par ligne ; logique d'omission des emails en
+double ; le résumé post-import. Explicitement hors périmètre pour ce plan : fichiers CSV
+avec encodage non-UTF-8 ou délimiteurs non standards (supposé géré par une passe de
+validation « fichier mal formé » séparée, à confirmer avec le développement avant
+validation finale) et tests de performance/charge au-delà de la limite de 10 000 lignes
+indiquée.
+
+## Objectifs
+Vérifier le comportement d'import correct sur des données valides, des conditions limites
+(taille de fichier, nombre de lignes), la gestion des doublons, et la récupération après
+échec partiel, étant donné que ceci remplace un flux dont dépendent des utilisateurs
+payants existants et s'exécute de manière synchrone sur des données en direct.
+
+## Approche de test
+- Partitionnement en classes d'équivalence + analyse des valeurs limites sur la taille de
+  fichier (juste en dessous/à/au-dessus de 5 Mo) et le nombre de lignes (0 ligne, 1 ligne,
+  9999, 10 000, 10 001).
+- Table de décision pour le résultat par ligne : données valides + nouvel email (importé),
+  données valides + email en double (ignoré, compté), données invalides quel que soit le
+  statut de l'email (rejeté, raison affichée), couvrant la logique de
+  validation/import/omission au niveau ligne.
+- Passe exploratoire spécifiquement sur les imports interrompus/partiels (fermer l'onglet
+  en cours d'import, une coupure réseau en cours de requête) étant donné la nature
+  synchrone et sur données de production de cette fonctionnalité — c'est le domaine à plus
+  haut risque selon l'évaluation ci-dessous.
+- Revue manuelle de la précision de l'écran de résumé par rapport à l'état réel de la base
+  de données après chaque import de test.
+
+## Environnement et données de test
+Staging (avec une configuration de base de données équivalente à la production), en
+utilisant des fixtures CSV générées pour chaque cas limite, plus un petit ensemble de
+contacts préexistants pour tester le comportement d'omission des emails en double.
+
+## Critères d'entrée
+Fonctionnalité déployée en staging ; DoR satisfait sur le ticket d'origine ; fichiers
+fixtures CSV préparés pour chaque cas de test prévu.
+
+## Critères de sortie
+Tous les cas de test prévus exécutés ; tous les cas limites et de table de décision
+réussissent ; aucun défaut ouvert de gravité Critique/Élevée ; le scénario d'échec
+partiel/interruption a été testé au moins une fois et son comportement réel documenté
+(même s'il révèle un défaut à trier séparément, « documenté et trié » satisfait ce critère
+— « zéro défaut » n'est pas requis pour valider, étant donné qu'il s'agit d'une nouvelle
+fonctionnalité à risque plus élevé).
+
+## Risques et hypothèses
+1. **Import partiel/interrompu (risque élevé) :** les écritures synchrones sur des données
+   de production sans file d'attente de staging signifient qu'un échec en cours d'import
+   pourrait laisser les données dans un état incohérent et peu clair. Reçoit la couverture
+   la plus approfondie (charte exploratoire dédiée, pas seulement des cas scriptés).
+2. **Logique de validation/doublons par ligne (risque moyen) :** bien définie, vérifiable
+   via une table de décision — risque modéré car c'est du nouveau code, mais la logique
+   elle-même est entièrement spécifiée et non ambiguë.
+3. **Gestion des fichiers mal formés (supposée hors périmètre, risque faible *pour ce
+   plan*) :** signalée comme hypothèse ouverte nécessitant confirmation, non testée ici —
+   si le développement confirme que ce n'est pas géré par une passe séparée, ce plan devra
+   être révisé avant validation.
+
+## Rôles et responsabilités
+[Nom du testeur] exécute le plan ; [Nom de l'ingénieur] disponible pour trier tout défaut
+trouvé lors de la session exploratoire d'import interrompu.
+
+## Calendrier
+Les tests commencent une fois les critères d'entrée satisfaits ; objectif de validation
+sous 3 jours ouvrés étant donné qu'il s'agit d'une nouvelle fonctionnalité orientée
+utilisateur déployée vers une large base de comptes existante.
+```
+
+</details>
+
+## Objectifs bonus
+
+- Rédigez le plan de test équivalent sous forme de liste de contrôle que votre équipe
+  pourrait réellement coller dans un modèle de ticket.
+- Identifiez ce qui changerait dans ce plan si la fonctionnalité était déployée derrière un
+  feature flag vers 1 % des comptes d'abord, plutôt qu'à tous les comptes payants en même
+  temps.
+
+## Liste d'auto-évaluation
+
+<Checklist
+  id="m03-self-assessment"
+  items={[
+    'Mon plan indique explicitement ce qui est hors périmètre, pas seulement ce qui est inclus',
+    "J'ai nommé des techniques de conception de tests spécifiques et les ai appliquées à des parties spécifiques de la fonctionnalité",
+    'Mon évaluation du risque a visiblement changé la profondeur de test de différents domaines',
+    "Mes critères de sortie sont assez objectifs pour que deux personnes soient d'accord sur leur satisfaction",
+  ]}
+/>

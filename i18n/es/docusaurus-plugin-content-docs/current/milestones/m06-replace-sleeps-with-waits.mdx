@@ -1,0 +1,163 @@
+---
+title: "M06 — Reemplaza sleeps con esperas adecuadas"
+description: Encuentra cada waitForTimeout en una suite y reemplázalo con una espera determinista.
+---
+
+# M06 — Reemplaza sleeps con esperas adecuadas
+
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={40} />
+
+**Ruta:** [Playwright Nivel 1](/playwright/level-1-core-mechanics)
+
+## Objetivos de aprendizaje
+
+- Identificar qué condición está realmente intentando (y fallando en) esperar una llamada a
+  `waitForTimeout`.
+- Reemplazarla con la espera específica y correcta: una aserción web-first o un
+  `waitForResponse`/`waitForURL` dirigido.
+- Explicar por qué el reemplazo es tanto más rápido como más confiable, no solo "código más
+  limpio".
+
+## Prerrequisitos
+
+- [Espera automática y accionabilidad](/playwright/level-1-core-mechanics/auto-waiting-and-actionability)
+- [Aserciones](/playwright/level-1-core-mechanics/assertions)
+
+## Escenario
+
+Te han entregado este fragmento de suite de pruebas contra
+[demo.playwright.dev/todomvc](https://demo.playwright.dev/todomvc), escrito por alguien que
+tuvo fallos intermitentes y lo "arregló" añadiendo sleeps en cada lugar donde la prueba
+parecía fallar:
+
+```ts
+test('adding and filtering todos', async ({page}) => {
+  await page.goto('https://demo.playwright.dev/todomvc');
+  await page.waitForTimeout(1000); // wait for page to load
+
+  await page.getByPlaceholder('What needs to be done?').fill('Buy milk');
+  await page.getByPlaceholder('What needs to be done?').press('Enter');
+  await page.waitForTimeout(500); // wait for it to be added
+
+  await page.getByPlaceholder('What needs to be done?').fill('Walk the dog');
+  await page.getByPlaceholder('What needs to be done?').press('Enter');
+  await page.waitForTimeout(500);
+
+  const item = page.getByTestId('todo-item').filter({hasText: 'Buy milk'});
+  await item.getByRole('checkbox').check();
+  await page.waitForTimeout(1000); // wait for the class to update
+
+  await page.getByRole('link', {name: 'Active'}).click();
+  await page.waitForTimeout(1000); // wait for the filter to apply
+
+  const remaining = await page.locator('[data-testid="todo-item"]').count();
+  expect(remaining).toBe(1);
+});
+```
+
+## Tareas
+
+1. Para cada llamada a `waitForTimeout`, identifica exactamente qué condición está
+   intentando esperar realmente.
+2. Reemplaza cada una con el mecanismo correcto: eliminarla por completo (porque una
+   aserción web-first posterior ya maneja la espera), o una espera dirigida si realmente se
+   necesita.
+3. Reemplaza el `.count()` manual final más `expect(...).toBe(...)` con una aserción
+   web-first adecuada.
+4. Cronometra ambas versiones (`time npx playwright test`) y anota la diferencia.
+
+## Criterios de aceptación
+
+- No quedan llamadas a `waitForTimeout`.
+- La prueba sigue pasando de forma confiable (ejecútala al menos 5 veces seguidas con
+  `--repeat-each=5` para confirmarlo).
+- La versión reescrita es medible más rápida que la original.
+- Cada espera eliminada se reemplaza por algo que espera una *condición específica*, no
+  simplemente se elimina sin nada en su lugar donde una condición real necesitaba espera.
+
+## Pistas
+
+<details>
+<summary>Pista 1 — el primer waitForTimeout</summary>
+
+`page.goto()` ya espera a que la navegación se complete por defecto. ¿Qué viene
+inmediatamente después? Si es una llamada a `page.getByPlaceholder(...).fill(...)`, esa
+propia acción esperará a que el input sea accionable — el sleep antes de ella es
+redundante.
+
+</details>
+
+<details>
+<summary>Pista 2 — las esperas de actualización de clase y filtro</summary>
+
+Ambas son seguidas (eventualmente) por algo sobre lo que podrías afirmar directamente en
+vez de adivinar cuánto esperar. ¿Qué cambia al completar un elemento sobre él? ¿Qué cambia
+al hacer clic en el filtro "Active" sobre la lista de elementos visibles? Afirma
+directamente sobre eso.
+
+</details>
+
+## Solución
+
+<details>
+<summary>Solución de referencia</summary>
+
+```ts
+test('adding and filtering todos', async ({page}) => {
+  await page.goto('https://demo.playwright.dev/todomvc');
+  // No se necesita espera: la siguiente acción (fill) ya espera a que el
+  // input sea accionable.
+
+  await page.getByPlaceholder('What needs to be done?').fill('Buy milk');
+  await page.getByPlaceholder('What needs to be done?').press('Enter');
+  // No se necesita espera: el siguiente fill en el mismo input esperará
+  // a que sea accionable de nuevo, lo cual solo ocurre una vez que el
+  // elemento anterior realmente se ha añadido y el input está
+  // limpio/listo.
+
+  await page.getByPlaceholder('What needs to be done?').fill('Walk the dog');
+  await page.getByPlaceholder('What needs to be done?').press('Enter');
+
+  const item = page.getByTestId('todo-item').filter({hasText: 'Buy milk'});
+  await item.getByRole('checkbox').check();
+  // Espera la condición ESPECÍFICA (clase "completed" aplicada) en vez
+  // de una duración arbitraria:
+  await expect(item).toHaveClass(/completed/);
+
+  await page.getByRole('link', {name: 'Active'}).click();
+  // Espera la condición específica (solo 1 elemento visible bajo Active)
+  // vía una aserción web-first, que reintenta hasta que sea verdadera:
+  await expect(page.getByTestId('todo-item')).toHaveCount(1);
+});
+```
+
+Cada sleep se reemplaza no por "nada", sino por una espera implícita ya integrada en la
+siguiente acción, o una aserción web-first explícita sobre la condición real que el autor
+original esperaba que el sleep fuera "lo bastante largo" para cubrir. La versión reescrita
+es más rápida porque continúa en el instante en que cada condición realmente es verdadera,
+en vez de esperar siempre la duración fija completa sin importar qué tan rápido respondiera
+realmente la app.
+
+</details>
+
+## Objetivos adicionales
+
+- Introduce deliberadamente una ralentización (ej. limita la red vía
+  [`page.route`](/playwright/level-3-advanced/network-interception) con un retraso
+  artificial) y confirma que la prueba reescrita sigue pasando de forma confiable, mientras
+  imaginas qué le pasaría a la versión original basada en sleeps bajo la misma
+  ralentización.
+- Escribe una explicación de un párrafo, como si fuera para una descripción de PR, de por
+  qué este cambio es seguro y no solo más rápido.
+
+## Checklist de autoevaluación
+
+<Checklist
+  id="m06-self-assessment"
+  items={[
+    'No quedan llamadas a waitForTimeout en mi prueba reescrita',
+    'La prueba pasó 5/5 veces en una ejecución repeat-each, no solo una vez',
+    'Puedo explicar qué condición específica reemplazó cada sleep eliminado',
+    'Medí y puedo indicar la diferencia de velocidad entre las dos versiones',
+  ]}
+/>

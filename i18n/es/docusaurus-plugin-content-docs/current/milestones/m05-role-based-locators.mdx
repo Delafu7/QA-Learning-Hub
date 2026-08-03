@@ -1,0 +1,174 @@
+---
+title: "M05 — Refactoriza selectores CSS a localizadores basados en rol"
+description: Toma una especificación frágil llena de selectores y reconstrúyela con localizadores orientados al usuario.
+---
+
+# M05 — Refactoriza selectores CSS a localizadores basados en rol
+
+<LevelBadge level="beginner" /> <TimeEstimate minutes={40} />
+
+**Ruta:** [Playwright Nivel 1](/playwright/level-1-core-mechanics)
+
+## Objetivos de aprendizaje
+
+- Reconocer a simple vista selectores frágiles y atados a la implementación.
+- Convertirlos a localizadores basados en rol/etiqueta/texto sin cambiar lo que verifica la
+  prueba.
+- Usar el modo estricto correctamente cuando varios elementos podrían coincidir.
+
+## Prerrequisitos
+
+- [Localizadores](/playwright/level-1-core-mechanics/locators)
+
+## Escenario
+
+Has heredado esta prueba contra
+[demo.playwright.dev/todomvc](https://demo.playwright.dev/todomvc). Funciona hoy, pero está
+fuertemente acoplada al marcado exacto actual — cualquier refactorización de CSS que no
+cambie en absoluto el comportamiento visible para el usuario rompería esta prueba:
+
+```ts
+import {test, expect} from '@playwright/test';
+
+test('todo flow', async ({page}) => {
+  await page.goto('https://demo.playwright.dev/todomvc');
+
+  await page.click('.new-todo');
+  await page.fill('.new-todo', 'Buy milk');
+  await page.press('.new-todo', 'Enter');
+
+  await page.click('.new-todo');
+  await page.fill('.new-todo', 'Walk the dog');
+  await page.press('.new-todo', 'Enter');
+
+  await page.click('ul.todo-list li:nth-child(1) input.toggle');
+
+  const count = await page.locator('ul.todo-list li').count();
+  expect(count).toBe(2);
+
+  await page.click('ul.todo-list li:nth-child(1) button.destroy');
+
+  const remaining = await page.locator('ul.todo-list li').count();
+  expect(remaining).toBe(1);
+});
+```
+
+## Tareas
+
+1. Identifica cada selector en esta prueba que está atado a clases CSS o posición del DOM
+   en vez de semántica orientada al usuario.
+2. Reescribe la prueba usando localizadores basados en rol, en etiqueta, o el `data-testid`
+   propio de la app donde sea posible.
+3. Divide la única prueba grande en varias pruebas más pequeñas, atómicas y bien nombradas
+   — esta actualmente verifica tres cosas no relacionadas (añadir elementos, completar un
+   elemento, eliminar un elemento) bajo un nombre vago.
+4. Confirma que tus pruebas reescritas siguen pasando y siguen verificando los mismos
+   comportamientos que la original.
+
+## Criterios de aceptación
+
+- No hay `nth-child`, ni selectores de clase CSS crudos (`.new-todo`, `.toggle`,
+  `.destroy`), ni XPath en ninguna parte de las pruebas reescritas.
+- La única prueba original se divide en al menos 3 pruebas separadas, cada una nombrada de
+  forma atómica.
+- Cada prueba reescrita sigue pasando.
+- Al menos un localizador reescrito usa encadenamiento/filtrado (de la página de
+  [Localizadores](/playwright/level-1-core-mechanics/locators)) en vez de indexación
+  posicional (`nth-child`) para apuntar a un elemento específico.
+
+## Pistas
+
+<details>
+<summary>Pista 1</summary>
+
+El input `.new-todo` tiene un placeholder — usa `getByPlaceholder`. Se usa repetidamente en
+la prueba original; cada una de esas llamadas debería convertirse en el mismo localizador.
+
+</details>
+
+<details>
+<summary>Pista 2 — reemplazar `nth-child(1)`</summary>
+
+`nth-child(1)` asume posición, lo cual se rompe en cuanto el orden de los elementos cambia
+por cualquier razón. Reemplázalo con `.filter({hasText: '...'})` acotado al texto del
+elemento específico, el mismo patrón usado en el [Hito M04](/milestones/m04-first-playwright-tests).
+
+</details>
+
+## Solución
+
+<details>
+<summary>Solución de referencia</summary>
+
+```ts
+import {test, expect} from '@playwright/test';
+
+test.beforeEach(async ({page}) => {
+  await page.goto('https://demo.playwright.dev/todomvc');
+});
+
+async function addTodo(page, text: string) {
+  await page.getByPlaceholder('What needs to be done?').fill(text);
+  await page.getByPlaceholder('What needs to be done?').press('Enter');
+}
+
+test('adding two items shows both in the list', async ({page}) => {
+  await addTodo(page, 'Buy milk');
+  await addTodo(page, 'Walk the dog');
+
+  await expect(page.getByTestId('todo-item')).toHaveCount(2);
+});
+
+test('completing an item marks it complete without affecting others', async ({page}) => {
+  await addTodo(page, 'Buy milk');
+  await addTodo(page, 'Walk the dog');
+
+  const milkItem = page.getByTestId('todo-item').filter({hasText: 'Buy milk'});
+  await milkItem.getByRole('checkbox').check();
+
+  await expect(milkItem).toHaveClass(/completed/);
+  await expect(
+    page.getByTestId('todo-item').filter({hasText: 'Walk the dog'}),
+  ).not.toHaveClass(/completed/);
+});
+
+test('deleting an item removes only that item', async ({page}) => {
+  await addTodo(page, 'Buy milk');
+  await addTodo(page, 'Walk the dog');
+
+  const milkItem = page.getByTestId('todo-item').filter({hasText: 'Buy milk'});
+  await milkItem.hover();
+  await milkItem.getByRole('button', {name: 'Delete'}).click();
+
+  await expect(page.getByTestId('todo-item')).toHaveCount(1);
+  await expect(page.getByTestId('todo-title')).toHaveText('Walk the dog');
+});
+```
+
+Cada prueba ahora indica claramente, en su nombre, exactamente un comportamiento que
+verifica. Ninguna de ellas depende de la posición de los elementos — seleccionan por
+contenido de texto, lo cual solo se rompe si el texto real del elemento cambia, exactamente
+el [principio de resiliencia de
+localizadores](/playwright/level-1-core-mechanics/locators) que este hito está practicando.
+
+</details>
+
+## Objetivos adicionales
+
+- Encuentra y corrige cualquier suposición restante sobre el orden de los elementos en tus
+  pruebas reescritas.
+- Extrae `addTodo` a una [fixture](/playwright/level-2-structuring-a-suite/fixtures-and-hooks)
+  propiamente dicha en vez de una función auxiliar simple (material del Nivel 2 — vista
+  previa opcional).
+
+## Checklist de autoevaluación
+
+<Checklist
+  id="m05-self-assessment"
+  items={[
+    'Cero selectores de clase CSS y cero nth-child quedan en mis pruebas reescritas',
+    'Cada prueba reescrita sigue pasando y verifica el mismo comportamiento que la original',
+    'La única prueba grande ahora está dividida en pruebas atómicas nombradas individualmente',
+    'Usé filtrado por texto en vez de indexación posicional al menos una vez',
+  ]}
+/>

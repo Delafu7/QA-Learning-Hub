@@ -1,0 +1,142 @@
+---
+title: "M09 — Añade una prueba híbrida de API + UI"
+description: Verifica de forma cruzada que la interfaz refleje con precisión lo que la API real devuelve.
+---
+
+# M09 — Añade una prueba híbrida de API + UI
+
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={45} />
+
+**Ruta:** [Playwright Nivel 3](/playwright/level-3-advanced) / [Testing de APIs](/api-testing)
+
+## Objetivos de aprendizaje
+
+- Combinar las fixtures `request` y `page` en una sola prueba con un propósito real.
+- Escribir una prueba que verifique la consistencia entre frontend y backend, no solo el
+  comportamiento del frontend de forma aislada.
+- Reconocer la diferencia entre este patrón y "sembrar vía API, verificar vía UI" de
+  [Testing de API con la fixture request](/playwright/level-3-advanced/api-testing-with-playwright).
+
+## Prerrequisitos
+
+- [Testing de API con la fixture request](/playwright/level-3-advanced/api-testing-with-playwright)
+- [Testing de APIs con Playwright](/api-testing/testing-apis-with-playwright)
+
+## Escenario
+
+Usarás de nuevo
+[demo.playwright.dev/api-mocking](https://demo.playwright.dev/api-mocking/) — esta vez
+**sin ninguna simulación**. Su interfaz obtiene y muestra datos de frutas desde
+`api/v1/fruits`, a los que también puedes llamar directamente. Tu tarea es escribir una
+prueba que verifique que la interfaz *realmente muestra lo que la API real devuelve* — un
+tipo de prueba híbrida genuinamente distinto a sembrar datos vía API y comprobar que la
+interfaz los refleja. Esta comprueba que el frontend y el backend no se han desincronizado
+entre sí, lo cual importa específicamente porque un frontend y un backend a menudo se
+construyen, despliegan y cambian de forma algo independiente.
+
+## Tareas
+
+1. Escribe una prueba que llame a `GET api/v1/fruits` directamente usando la fixture
+   `request` y capture los datos de la respuesta.
+2. En la misma prueba, navega a la página de la interfaz.
+3. Verifica que el número de elementos de fruta renderizados en la interfaz coincide con
+   el número de elementos que devolvió la API.
+4. Verifica que al menos un nombre de fruta específico de la respuesta real de la API es
+   visible en la interfaz.
+5. Escribe un comentario breve en tu prueba explicando, con tus propias palabras, qué tipo
+   de bug detectaría esta prueba que una prueba solo-de-UI (con nombres de fruta
+   hardcodeados esperados) no detectaría.
+
+## Criterios de aceptación
+
+- La prueba hace una llamada de API real y sin simular y una navegación de página real —
+  ningún `page.route()` en ninguna parte de esta prueba.
+- Al menos una aserción compara un *conteo* derivado de la respuesta de API en vivo frente
+  a lo renderizado, no un número hardcodeado.
+- Al menos una aserción verifica contenido específico (un nombre de fruta) tomado de la
+  respuesta real de la API en el momento de la ejecución de la prueba, no un string
+  literal escrito a mano.
+- El comentario explicativo de la tarea 5 está presente y es específico (no "esto prueba
+  la API y la UI juntas").
+
+## Pistas
+
+<details>
+<summary>Pista 1 — obtener un valor de la respuesta de la API para tu aserción de UI</summary>
+
+```ts
+const response = await request.get('https://demo.playwright.dev/api-mocking/api/v1/fruits');
+const fruits = await response.json();
+// fruits ahora es un array del que puedes extraer valores para tus
+// aserciones posteriores
+```
+
+</details>
+
+<details>
+<summary>Pista 2 — contar elementos renderizados</summary>
+
+La lista de frutas se renderiza como elementos `<li>`, que obtienen un rol ARIA implícito
+`listitem` — `page.getByRole('listitem')` debería darte un conteo para comparar contra
+`fruits.length`.
+
+</details>
+
+## Solución
+
+<details>
+<summary>Solución de referencia</summary>
+
+```ts
+import {test, expect} from '@playwright/test';
+
+test('the UI shows exactly the fruits the API returns', async ({request, page}) => {
+  const response = await request.get('https://demo.playwright.dev/api-mocking/api/v1/fruits');
+  expect(response.status()).toBe(200);
+  const fruits: {name: string; id: number}[] = await response.json();
+
+  await page.goto('https://demo.playwright.dev/api-mocking/');
+
+  // Verificación de conteo: detecta un bug donde la API añade/quita
+  // elementos pero la lógica de renderizado de la UI silenciosamente
+  // omite o duplica algunos de ellos.
+  await expect(page.getByRole('listitem')).toHaveCount(fruits.length);
+
+  // Verificación de contenido, usando un valor real de la respuesta
+  // en vivo en vez de un nombre de fruta hardcodeado: detecta un bug
+  // donde la UI renderiza el NÚMERO correcto de elementos pero con
+  // contenido obsoleto, en caché, o mal traducido.
+  const firstFruitName = fruits[0].name;
+  await expect(page.getByText(firstFruitName, {exact: true})).toBeVisible();
+});
+```
+
+**Qué detecta esto que una prueba solo-de-UI con expectativas hardcodeadas no detectaría:**
+si alguien hardcodea `expect(page.getByText('Strawberry')).toBeVisible()` en una prueba de
+UI, esa prueba sigue pasando incluso si los datos reales de la API cambian por completo
+(mientras "Strawberry" siga apareciendo) — nunca nota si el *conteo* está mal, o si la API y
+la UI se han desincronizado genuinamente (un bug de renderizado que omite el 3er elemento en
+cada respuesta, por ejemplo, sin importar cómo se llame ese elemento en una ejecución dada).
+
+</details>
+
+## Objetivos adicionales
+
+- Extiende la prueba para verificar que cada nombre de fruta de la API aparece en algún
+  lugar de la UI, no solo el primero.
+- Discute (como comentario, o con un compañero si haces este hito en grupo): ¿qué haría
+  que esta prueba fuera inestable si los datos de la API real pudieran cambiar entre las
+  dos llamadas (la llamada directa a la API y lo que sea que haga internamente el fetch
+  propio de la página)? ¿Es esto un riesgo real aquí, y si lo fuera, cómo lo mitigarías?
+
+## Checklist de autoevaluación
+
+<Checklist
+  id="m09-self-assessment"
+  items={[
+    'Mi prueba hace una llamada de API real y una carga de página real, sin simulación',
+    'Al menos una aserción usa un conteo derivado de la respuesta de API en vivo, no un número hardcodeado',
+    'Al menos una aserción verifica contenido específico extraído de la respuesta de la API, no un string literal que escribí',
+    'Puedo explicar qué tipo de bug detecta esta prueba que una prueba solo-de-UI con expectativas hardcodeadas pasaría por alto',
+  ]}
+/>

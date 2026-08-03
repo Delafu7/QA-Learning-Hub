@@ -1,0 +1,182 @@
+---
+title: "M02 — Convierte un bug confuso en un reporte excelente"
+description: Reescribe un reporte de bug vago y sin evidencia para que un desarrollador pueda actuar de inmediato.
+---
+
+# M02 — Convierte un bug confuso en un reporte excelente
+
+<LevelBadge level="beginner" /> <TimeEstimate minutes={30} />
+
+**Ruta:** [Proceso y Oficio de QA](/qa-process)
+
+## Objetivos de aprendizaje
+
+- Reconocer qué le falta a un reporte de bug vago.
+- Escribir pasos de reproducción lo bastante precisos para que otra persona obtenga el
+  mismo resultado.
+- Establecer severidad y prioridad de forma independiente, con razonamiento.
+
+## Prerrequisitos
+
+- [Reporte de bugs](/qa-process/bug-reporting)
+
+## Escenario
+
+Un compañero de tu equipo, probando rápidamente antes de una demo, presentó este reporte y
+siguió con otra cosa:
+
+> **Título:** la exportación no funciona
+>
+> Intenté exportar mi reporte y simplemente no funciona. Por favor arréglenlo YA, esto está
+> bloqueando la demo de mañana!!
+
+Eso es todo el reporte. Te han pedido investigar y convertirlo en algo con lo que el equipo
+de backend pueda realmente trabajar. Mediante tu propia investigación (imagina que
+reprodujiste esto tú mismo contra una funcionalidad de reportes que permite a un usuario
+filtrar una tabla de datos por rango de fechas y exportar el resultado filtrado como CSV),
+has establecido los siguientes hechos — tu trabajo es convertir *estos hechos* en un reporte
+correctamente estructurado:
+
+- Se reproduce específicamente cuando el rango de fechas seleccionado abarca una
+  **transición de horario de verano (DST)** (por ejemplo, filtrar "8 mar – 12 mar 2026" en
+  una cuenta con sede en EE. UU.).
+- La columna de fecha del CSV exportado muestra marcas de tiempo desplazadas una hora en
+  las filas del día de la transición.
+- Los rangos de fechas que no cruzan una transición DST se exportan correctamente.
+- Reprodujiste esto en el entorno de staging, Chrome 128, con sesión iniciada como usuario
+  estándar (no administrador).
+- Es consistente — se reprodujo 4 de 4 intentos, siempre en las filas específicas del día
+  de transición.
+- La consola del navegador no muestra errores; esto parece un problema de cálculo de marca
+  de tiempo del lado del servidor, no un bug de renderizado del frontend.
+
+## Tareas
+
+1. Escribe un título específico y descriptivo que permita a alguien escaneando una lista de
+   bugs entender el problema real sin abrir el ticket.
+2. Escribe el entorno, las precondiciones y los pasos de reproducción numerados y exactos
+   usando los hechos dados arriba.
+3. Escribe el resultado esperado frente al resultado real, con precisión.
+4. Asigna severidad y prioridad de forma *independiente*, cada una con una justificación
+   de una frase.
+5. Anota qué evidencia adjuntarías si esto fuera un bug real (no necesitas producir
+   capturas de pantalla reales — solo indica qué capturarías y por qué).
+
+## Criterios de aceptación
+
+- El título identifica la condición de disparo específica (transición DST), no solo
+  "la exportación está rota".
+- Los pasos de reproducción están numerados y son lo bastante específicos para que alguien
+  no familiarizado con la funcionalidad pueda seguirlos exactamente.
+- El resultado esperado y el real están ambos indicados con precisión (no "está mal" — qué
+  valor específico se espera frente a qué valor específico aparece).
+- Severidad y prioridad se establecen con razonamiento independiente — no la misma
+  justificación copiada dos veces.
+- El reporte anota la tasa de reproducción (4/4) y los detalles de entorno dados en el
+  escenario.
+
+## Pistas
+
+<details>
+<summary>Pista 1 — pensar en severidad vs. prioridad</summary>
+
+La severidad trata sobre el impacto si el bug no se corrige: ¿a cuántos usuarios afecta,
+qué tan grave es un desplazamiento de una hora en un reporte exportado (afecta a algo
+posterior, como facturación o registros de cumplimiento)? La prioridad trata sobre urgencia
+dado todo lo demás que está pasando — el reporte original dice que esto bloquea una demo
+mañana. ¿Son en realidad la misma consideración aquí, o son distintas?
+
+</details>
+
+<details>
+<summary>Pista 2 — qué sigue faltando incluso en los "hechos" dados</summary>
+
+Nota que el escenario no dice si esto ocurre en *todas* las zonas horarias, o solo en las
+que observan DST — y no dice si es específicamente la transición de "adelanto" de primavera,
+"atraso" de otoño, o ambas. Un reporte genuinamente excelente marcaría esto como una
+pregunta abierta para más investigación, en vez de asumir silenciosamente la respuesta.
+
+</details>
+
+## Solución
+
+<details>
+<summary>Solución de referencia</summary>
+
+```
+Título: La exportación CSV muestra marcas de tiempo desplazadas 1 hora
+  en filas de un día de transición de horario de verano
+
+Entorno: Staging, Chrome 128, sesión iniciada como usuario estándar
+  (no administrador), cuenta con sede en EE. UU.
+
+Precondiciones: La cuenta tiene datos de reportes que abarcan al menos
+  una fecha de transición DST (ej. 8 de marzo de 2026 en zonas horarias
+  de EE. UU.)
+
+Pasos para reproducir:
+  1. Ir a Reportes > Tabla de Datos
+  2. Configurar el filtro de rango de fechas a un período que incluya
+     un día de transición DST (ej. 8 mar - 12 mar 2026)
+  3. Hacer clic en "Exportar como CSV"
+  4. Abrir el archivo exportado e inspeccionar la columna de marca de
+     tiempo de las filas del día de transición
+
+Resultado esperado: Todas las marcas de tiempo en el CSV exportado
+  coinciden exactamente con las marcas de tiempo mostradas en la tabla
+  de datos en pantalla
+
+Resultado real: Las filas fechadas en el día de transición DST
+  muestran marcas de tiempo desplazadas exactamente 1 hora en
+  comparación con lo mostrado en pantalla. Las filas de días sin
+  transición en la misma exportación son correctas.
+
+Evidencia: [captura de la tabla de datos en pantalla], [el archivo CSV
+  exportado], [una comparación lado a lado destacando las filas
+  afectadas]
+
+Severidad: Alta — los datos exportados son objetivamente incorrectos
+  para las filas afectadas, y si estos datos alimentan algún proceso
+  posterior (facturación, reportes de cumplimiento), las marcas de
+  tiempo incorrectas podrían tener consecuencias reales más allá de
+  la visualización.
+Prioridad: Alta — también bloquea la demo de mañana, lo cual es una
+  razón separada y acotada en el tiempo para priorizar de inmediato,
+  independientemente de la evaluación de severidad.
+
+Alcance: Reproducido 4/4 intentos, consistentemente solo en filas del
+  día de transición. Sin errores en la consola del navegador —
+  probablemente un problema de cálculo de marca de tiempo del lado
+  del servidor en vez de un bug de renderizado del frontend.
+
+Pregunta abierta: aún no confirmado si esto afecta ambas transiciones
+  DST (adelanto de primavera y atraso de otoño) o solo una, y si se
+  reproduce en zonas horarias que no son de EE. UU. pero sí observan
+  DST. Se recomienda que la persona asignada verifique ambas antes de
+  considerar esto completamente entendido.
+```
+
+Nota que severidad y prioridad coinciden en "Alta" aquí, pero por razones genuinamente
+distintas — vale la pena decirlo explícitamente en vez de implicar que es el mismo juicio
+hecho dos veces.
+
+</details>
+
+## Objetivos adicionales
+
+- Escribe el reporte de bug equivalente tal como aparecería en el sistema de tickets real
+  de tu equipo (Jira, Linear, GitHub Issues) si usas uno.
+- Redacta un mensaje de Slack de una frase que enviarías al equipo de backend marcando
+  esto como urgente, que no solo repita todo el ticket.
+
+## Checklist de autoevaluación
+
+<Checklist
+  id="m02-self-assessment"
+  items={[
+    'Mi título identifica la condición de disparo específica, no solo el síntoma general',
+    'Cada paso de reproducción es una acción concreta, no un objetivo reformulado',
+    'Establecí severidad y prioridad de forma independiente, con justificaciones distintas (incluso si ambas son Alta)',
+    'Marqué al menos una pregunta abierta en vez de asumir silenciosamente una respuesta',
+  ]}
+/>

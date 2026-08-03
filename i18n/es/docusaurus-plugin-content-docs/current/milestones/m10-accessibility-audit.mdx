@@ -1,0 +1,159 @@
+---
+title: "M10 — Ejecuta una auditoría de accesibilidad y triaje los hallazgos"
+description: Ejecuta axe-core contra una página real y convierte las violaciones en un backlog priorizado.
+---
+
+# M10 — Ejecuta una auditoría de accesibilidad y triaje los hallazgos
+
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={50} />
+
+**Ruta:** [Playwright Nivel 3](/playwright/level-3-advanced)
+
+## Objetivos de aprendizaje
+
+- Ejecutar un escaneo automático de accesibilidad con `@axe-core/playwright` y leer
+  resultados estructurados.
+- Triajear violaciones por severidad en una lista priorizada y accionable.
+- Reconocer qué no puede detectar un escaneo automático, y anotar qué necesitaría
+  verificación manual.
+
+## Prerrequisitos
+
+- [Testing de accesibilidad](/playwright/level-3-advanced/accessibility-testing)
+
+## Escenario
+
+Auditarás [demo.playwright.dev/todomvc](https://demo.playwright.dev/todomvc) — la misma
+app de hitos anteriores. Este hito es deliberadamente abierto en cuanto a los hallazgos
+específicos: vas a ejecutar un escaneo real y trabajar con lo que realmente reporte, no una
+lista predeterminada, porque así es como se ve el testing de accesibilidad real. Los
+resultados de escaneos automáticos también cambian con el tiempo a medida que las
+herramientas y las apps objetivo se actualizan, así que trabajar con tus propios resultados
+en vivo es una práctica más honesta que una clave de respuestas fija.
+
+## Tareas
+
+1. En un proyecto nuevo, instala `@axe-core/playwright` y escribe una prueba que ejecute
+   `new AxeBuilder({page}).analyze()` contra la app TodoMVC.
+2. Imprime el `id`, `impact` y `description` de cada violación (no afirmes todavía que
+   `violations` esté vacío — primero necesitas ver qué hay realmente ahí).
+3. Para cada violación encontrada, escribe una fila en una tabla de triaje: ID de la
+   violación, nivel de impacto, una descripción en lenguaje sencillo del efecto en el mundo
+   real sobre un usuario, y una prioridad propuesta (Crítica/Alta/Media/Baja — ve [severidad
+   vs. prioridad](/qa-process/bug-reporting)) con tu razonamiento.
+4. Decide, y justifica, cuáles violaciones (si las hay) deberían **bloquear** — hacer
+   fallar la suite de pruebas — frente a cuáles se rastrean pero no bloquean por ahora.
+5. Anota al menos una cosa con la que un usuario de lector de pantalla podría tener
+   dificultades en esta página que crees que el escaneo automático no detectaría, y explica
+   por qué está fuera del alcance del escaneo.
+
+## Criterios de aceptación
+
+- Tu prueba se ejecuta con éxito e imprime datos reales de violaciones (o confirma cero
+  violaciones — cualquiera de las dos es un hallazgo válido, pero debe ser el resultado
+  *real* de ejecutar el escaneo, no asumido).
+- Cada violación encontrada tiene una fila de triaje con un efecto real declarado y una
+  prioridad, no solo la salida cruda de axe-core copiada literalmente.
+- Tu decisión de bloqueo está justificada con razonamiento, no solo "bloquear todo" o "no
+  bloquear nada".
+- El hueco de testing manual de la tarea 5 está genuinamente fuera de lo que un escáner
+  basado en reglas podría plausiblemente detectar (no algo que axe-core realmente
+  verifica, como texto alternativo faltante).
+
+## Pistas
+
+<details>
+<summary>Pista 1 — si el escaneo encuentra cero violaciones</summary>
+
+Ese es un resultado legítimo y real — TodoMVC es una app de referencia pequeña y bien
+construida, y es totalmente posible que axe-core no reporte nada. Si eso pasa, no
+fabriques hallazgos para completar la tabla de triaje — en su lugar, escribe tu sección de
+triaje explicando *por qué* cero violaciones no significa que la página sea totalmente
+accesible (conéctalo con la sección "qué pueden y no pueden detectar los chequeos
+automáticos" de la página de [Testing de
+accesibilidad](/playwright/level-3-advanced/accessibility-testing)), y completa la tarea 5
+como tu entregable real para este escenario.
+
+</details>
+
+<details>
+<summary>Pista 2 — qué podría revelar el testing manual que un escaneo no puede</summary>
+
+Intenta navegar la página usando solo el teclado (sin mouse) y ve si puedes añadir,
+completar y eliminar un elemento de todo sin tocar el mouse en ningún momento. Considera
+también: ¿coincide el orden de lectura (lo que anunciaría un lector de pantalla, de arriba
+a abajo) con el orden lógico que seguiría un usuario vidente?
+
+</details>
+
+## Solución
+
+<details>
+<summary>Enfoque de referencia</summary>
+
+```ts
+import {test, expect} from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+
+test('accessibility audit of the TodoMVC app', async ({page}) => {
+  await page.goto('https://demo.playwright.dev/todomvc');
+
+  // Añade un todo primero para que el escaneo cubra también el estado
+  // con lista poblada, no solo la página inicial vacía.
+  await page.getByPlaceholder('What needs to be done?').fill('Buy milk');
+  await page.getByPlaceholder('What needs to be done?').press('Enter');
+
+  const results = await new AxeBuilder({page}).analyze();
+
+  for (const violation of results.violations) {
+    console.log(`[${violation.impact}] ${violation.id}: ${violation.description}`);
+  }
+
+  // Una vez que hayas revisado la salida y decidido qué violaciones
+  // (si las hay) deberían bloquear la suite, reemplaza esto con una
+  // aserción real — ej. afirmar cero violaciones de impacto 'critical'
+  // o 'serious' específicamente, si esa es la decisión de bloqueo que
+  // alcanzó tu triaje:
+  const gatingViolations = results.violations.filter(
+    (v) => v.impact === 'critical' || v.impact === 'serious',
+  );
+  expect(gatingViolations).toEqual([]);
+});
+```
+
+**Plantilla de tabla de triaje** (rellena con tus resultados reales):
+
+| ID de violación | Impacto | Efecto real | Prioridad | ¿Bloquea la suite? |
+|---|---|---|---|---|
+| *(de tu escaneo)* | | | | |
+
+**Un hueco solo-manual, sin importar tus resultados específicos de escaneo:** si el orden
+en el que un lector de pantalla anunciaría el input "What needs to be done?", el contador
+de elementos, y los enlaces de filtro tiene sentido lógico como experiencia secuencial —
+axe-core verifica elementos individuales contra reglas WCAG, pero no tiene modelo de si el
+flujo general por la página tiene sentido como experiencia, lo cual es fundamentalmente un
+juicio que solo un humano (idealmente alguien que use un lector de pantalla a diario) puede
+hacer.
+
+</details>
+
+## Objetivos adicionales
+
+- Acota tu escaneo para excluir una región específica (`.exclude(...)`) y confirma que las
+  violaciones excluidas, si las hay, desaparecen del resultado.
+- Ejecuta el escaneo de nuevo después de completar y luego eliminar un elemento de todo,
+  para verificar si los estados transitorios (un elemento a mitad de eliminación, una
+  lista vacía tras limpiar) introducen alguna violación nueva no presente en el estado
+  inicial.
+
+## Checklist de autoevaluación
+
+<Checklist
+  id="m10-self-assessment"
+  items={[
+    'Ejecuté un escaneo real y trabajé con resultados reales, no hallazgos asumidos',
+    'Cada violación que encontré tiene un efecto real declarado y una prioridad, no solo el texto crudo de axe-core',
+    'Mi decisión de bloqueo tiene un razonamiento explícito detrás',
+    'Mi hueco de testing manual está genuinamente fuera de la detección automática, no algo que axe-core ya verifica',
+  ]}
+/>

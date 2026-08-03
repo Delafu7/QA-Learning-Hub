@@ -1,0 +1,173 @@
+---
+title: "M08 — Simulez une réponse API pour tester un état d'erreur"
+description: Utilisez l'interception de routes pour forcer des états d'erreur et vides et vérifiez que l'application se dégrade correctement.
+---
+
+# M08 — Simulez une réponse API pour tester un état d'erreur
+
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={40} />
+
+**Parcours :** [Playwright Niveau 3](/playwright/level-3-advanced)
+
+## Objectifs d'apprentissage
+
+- Intercepter un vrai appel réseau et le remplacer par des données simulées ou une réponse
+  d'erreur.
+- Utiliser le test exploratoire pour découvrir le comportement réel de l'application avant
+  d'écrire une assertion à son sujet.
+- Distinguer « la simulation a fonctionné » (l'API réelle n'a jamais été appelée) de
+  « l'application l'a géré correctement » (deux choses distinctes qui méritent d'être
+  vérifiées séparément).
+
+## Prérequis
+
+- [Interception et simulation de réseau](/playwright/level-3-advanced/network-interception)
+
+## Scénario
+
+Vous allez utiliser [demo.playwright.dev/api-mocking](https://demo.playwright.dev/api-mocking/)
+— l'application de démonstration officielle de Playwright créée spécifiquement pour
+s'entraîner à cela. Elle récupère une liste de fruits depuis `api/v1/fruits` (retournant du
+JSON comme `[{"name": "Strawberry", "id": 3}, ...]`) et affiche les résultats. C'est la même
+application utilisée dans la documentation officielle de Playwright sur la simulation
+réseau.
+
+Contrairement aux jalons précédents, celui-ci commence par l'**exploration, pas un test
+préécrit à corriger** — vous ne savez pas encore exactement comment l'application se
+comporte quand la liste de fruits est vide ou que l'API échoue, et le découvrir fait partie
+de l'exercice.
+
+## Tâches
+
+1. Exécutez `npx playwright codegen https://demo.playwright.dev/api-mocking/` et observez
+   la page. Notez à quoi ressemble un chargement réussi normal.
+2. Écrivez un test qui simule `**/api/v1/fruits` pour retourner un tableau vide (`[]`) en
+   utilisant `route.fulfill({json: []})`. Exécutez-le en mode **headed** et observez ce que
+   l'application affiche réellement sans fruits — notez ce que vous voyez.
+3. Écrivez un second test qui simule la même route pour retourner un statut `500` avec un
+   corps d'erreur. Exécutez-le en headed et observez ce qui se passe — l'application
+   affiche-t-elle un message d'erreur, reste-t-elle indéfiniment en état de chargement, ou
+   échoue-t-elle silencieusement ?
+4. Pour chaque scénario simulé, écrivez au moins une assertion qui vérifie ce que vous avez
+   réellement observé — pas une supposition écrite avant d'exécuter le test.
+5. Ajoutez une assertion (dans au moins un test) qui prouve que la simulation a réellement
+   intercepté la requête — que l'API réelle n'a jamais été atteinte. (Indice : une variable
+   compteur incrémentée à l'intérieur de votre gestionnaire de route, vérifiée après les
+   assertions principales du test).
+
+## Critères d'acceptation
+
+- Les deux tests (liste vide, erreur 500) passent de manière fiable.
+- Au moins une assertion dans chaque test reflète un comportement réellement observé, pas
+  une supposition écrite avant d'exécuter le test.
+- Au moins un test prouve que le véritable appel réseau n'a jamais atteint l'API réelle
+  (via un compteur, ou via `page.waitForRequest`/l'inspection du journal réseau montrant
+  seulement la réponse simulée).
+- Aucun test n'utilise `waitForTimeout` pour « laisser le temps à l'application de
+  réagir » — utilisez plutôt une assertion web-first sur l'état résultant réel.
+
+## Indices
+
+<details>
+<summary>Indice 1 — une assertion fiable pour « aucun fruit affiché »</summary>
+
+La liste de fruits est rendue comme une liste HTML (`<ul><li>...</li></ul>`), qui obtient un
+rôle ARIA implicite `listitem` par élément sans marquage supplémentaire nécessaire. `await
+expect(page.getByRole('listitem')).toHaveCount(0)` est une manière solide, basée sur la
+structure, d'affirmer « rien n'a été rendu » sans deviner un texte d'état vide spécifique
+qui peut exister ou non.
+
+</details>
+
+<details>
+<summary>Indice 2 — prouver que la simulation a intercepté la requête</summary>
+
+```ts
+let apiWasCalled = false;
+await page.route('**/api/v1/fruits', async (route) => {
+  apiWasCalled = true;
+  await route.fulfill({json: []});
+});
+await page.goto('https://demo.playwright.dev/api-mocking/');
+// ... vos assertions sur l'état résultant de l'UI ...
+expect(apiWasCalled).toBe(true); // confirme que votre gestionnaire s'est exécuté
+```
+
+Cela confirme que *votre gestionnaire* s'est exécuté — combiné au fait que l'application
+affiche des données simulées (pas réelles), cela démontre que le backend réel n'a jamais été
+atteint.
+
+</details>
+
+## Solution
+
+<details>
+<summary>Solution de référence</summary>
+
+```ts
+import {test, expect} from '@playwright/test';
+
+test('shows no fruits when the API returns an empty list', async ({page}) => {
+  let apiWasCalled = false;
+
+  await page.route('**/api/v1/fruits', async (route) => {
+    apiWasCalled = true;
+    await route.fulfill({json: []});
+  });
+
+  await page.goto('https://demo.playwright.dev/api-mocking/');
+
+  await expect(page.getByRole('listitem')).toHaveCount(0);
+  expect(apiWasCalled).toBe(true);
+});
+
+test('does not show real fruit data when the API returns a 500', async ({page}) => {
+  await page.route('**/api/v1/fruits', async (route) => {
+    await route.fulfill({
+      status: 500,
+      contentType: 'application/json',
+      body: JSON.stringify({error: 'Internal server error'}),
+    });
+  });
+
+  await page.goto('https://demo.playwright.dev/api-mocking/');
+
+  // Un vrai fruit qui n'apparaîtrait que si la simulation avait échoué
+  // et que l'API réelle avait été atteinte d'une manière ou d'une autre :
+  await expect(page.getByText('Strawberry')).not.toBeVisible();
+});
+```
+
+<Callout type="qa-insight">
+  Remarquez que l'assertion du second test est délibérément conservatrice — elle prouve que
+  les vraies données n'ont pas fuité, sans affirmer un état d'erreur d'UI spécifique que les
+  instructions de ce jalon vous demandaient de découvrir *vous-même* en exécutant réellement
+  l'application. Si votre propre exploration à la tâche 3 a révélé un message d'erreur ou un
+  indicateur de chargement spécifique, ajoutez-le comme assertion supplémentaire et plus
+  forte dans votre propre version — c'est une amélioration authentique, et c'est exactement
+  le genre de découverte qui mérite d'être signalée aux développeurs si l'application
+  n'affiche actuellement **aucun** retour visible sur une erreur 500 (un vrai bug courant que
+  cet exercice est conçu pour révéler).
+</Callout>
+
+</details>
+
+## Objectifs bonus
+
+- Si votre exploration à la tâche 3 a révélé que l'application n'affiche *aucun* retour
+  visible sur une erreur 500 (un vrai bug courant), rédigez un rapport de bug d'un
+  paragraphe en utilisant le format de [Rapport de bugs](/qa-process/bug-reporting).
+- Ajoutez un troisième scénario : une réponse lente (`route.fulfill` après un délai
+  artificiel) et vérifiez qu'un état de chargement apparaît puis se résout correctement.
+
+## Liste d'auto-évaluation
+
+<Checklist
+  id="m08-self-assessment"
+  items={[
+    "J'ai exécuté chaque scénario en headed et basé mes assertions sur ce que j'ai réellement observé",
+    "Au moins un test prouve que l'API réelle n'a jamais été atteinte",
+    "Aucun test n'utilise waitForTimeout",
+    'Je peux expliquer la différence entre « la simulation a fonctionné » et « l\'application l\'a géré correctement »',
+  ]}
+/>

@@ -1,0 +1,153 @@
+---
+title: "M01 — Diseña casos de prueba para un formulario de login"
+description: Aplica particionamiento de equivalencia, análisis de valores límite y una tabla de decisión a un formulario de login realista.
+---
+
+# M01 — Diseña casos de prueba para un formulario de login
+
+<LevelBadge level="beginner" /> <TimeEstimate minutes={45} />
+
+**Ruta:** [Fundamentos del Testing](/testing-fundamentals)
+
+## Objetivos de aprendizaje
+
+- Aplicar particionamiento de equivalencia y análisis de valores límite juntos sobre un
+  campo real.
+- Construir una tabla de decisión para una regla de negocio multi-condición.
+- Producir un conjunto de casos de prueba trazable hasta requisitos específicos.
+
+## Prerrequisitos
+
+- [Particionamiento de equivalencia](/testing-fundamentals/test-design-techniques/equivalence-partitioning)
+- [Análisis de valores límite](/testing-fundamentals/test-design-techniques/boundary-value-analysis)
+- [Tablas de decisión](/testing-fundamentals/test-design-techniques/decision-tables)
+- [Cómo escribir buenos casos de prueba](/qa-process/writing-good-test-cases)
+
+## Escenario
+
+Te han entregado los requisitos de un formulario de login para una herramienta interna
+pequeña:
+
+- **Email**: obligatorio, debe tener formato de email válido.
+- **Contraseña**: obligatoria, 8-64 caracteres.
+- **Bloqueo de cuenta**: tras **5 intentos fallidos consecutivos**, la cuenta se bloquea
+  durante 15 minutos. Un login exitoso reinicia el contador de intentos fallidos a cero.
+- **Casilla "Recordarme"**: opcional. Si está marcada, la sesión dura 30 días en vez de las
+  24 horas por defecto.
+
+Todavía no existen casos de prueba. Tu trabajo es diseñar un conjunto enfocado y no
+redundante que cubra los límites del campo de contraseña y la lógica de la regla de
+bloqueo — no escribir automatización, solo diseñar los casos de prueba.
+
+## Tareas
+
+1. Usando particionamiento de equivalencia y análisis de valores límite, diseña casos de
+   prueba para el **campo de contraseña** cubriendo: por debajo del mínimo, en el mínimo,
+   una longitud típica válida, en el máximo, por encima del máximo, y entrada vacía.
+2. Usando una tabla de decisión, diseña casos de prueba para la **regla de bloqueo**.
+   Considera al menos estas condiciones: si la contraseña es correcta, si este es el 5º
+   intento fallido consecutivo, y si la cuenta está actualmente bloqueada.
+3. Escribe cada caso de prueba usando el formato atómico y bien nombrado de [Cómo escribir
+   buenos casos de prueba](/qa-process/writing-good-test-cases) — un título claro,
+   precondiciones, pasos y resultado esperado.
+4. Identifica al menos una ambigüedad de requisitos que tu tabla de decisión haya
+   revelado (hay al menos una escondida en las reglas de arriba) y escribe la pregunta
+   específica que le harías a producto/desarrollo para resolverla.
+
+## Criterios de aceptación
+
+- Los casos de prueba del campo de contraseña cubren los seis puntos de límite/partición
+  listados en la tarea 1, cada uno como un caso de prueba atómico separado.
+- La tabla de decisión tiene una fila por combinación distinta de las tres condiciones
+  (2³ = 8 filas, o menos con un colapso justificado de "no importa").
+- Cada fila de la tabla de decisión indica un resultado esperado explícito — sin celdas en
+  blanco o "por definir".
+- Al menos una ambigüedad genuina está anotada como una pregunta específica y respondible
+  (no "los requisitos no están claros").
+
+## Pistas
+
+<details>
+<summary>Pista 1 — límites de la contraseña</summary>
+
+El mínimo es 8, el máximo es 64. Tus puntos de límite deberían ser 7 (por debajo del
+mínimo), 8 (en el mínimo), 9 (justo por encima del mínimo, opcional pero buena práctica),
+algún valor medio típico como 20, 63 (justo por debajo del máximo), 64 (en el máximo), y 65
+(por encima del máximo). No olvides la cadena vacía como su propia partición — es un modo
+de fallo distinto (validación de campo requerido) que "demasiado corta".
+
+</details>
+
+<details>
+<summary>Pista 2 — la ambigüedad a buscar</summary>
+
+Lee de nuevo la regla de bloqueo: "un login exitoso reinicia el contador de intentos
+fallidos a cero". ¿Qué pasa en el *6º* intento si los intentos 1-5 fallaron todos — la
+cuenta ya está bloqueada antes de que se envíe siquiera el intento 6, o el intento 5
+bloquea la cuenta y el intento 6 nunca se evalúa? Las reglas tal como están escritas no
+dicen si "bloqueada" se verifica *antes* o *después* de evaluar una contraseña enviada en
+el intento límite.
+
+</details>
+
+## Solución
+
+<details>
+<summary>Solución de referencia</summary>
+
+**Casos de prueba del campo de contraseña:**
+
+| ID | Entrada | Esperado |
+|---|---|---|
+| PWD-01 | Cadena vacía | Rechazado — "la contraseña es obligatoria" |
+| PWD-02 | 7 caracteres | Rechazado — "la contraseña debe tener al menos 8 caracteres" |
+| PWD-03 | 8 caracteres | Aceptado |
+| PWD-04 | 20 caracteres (típico) | Aceptado |
+| PWD-05 | 64 caracteres | Aceptado |
+| PWD-06 | 65 caracteres | Rechazado — "la contraseña debe tener como máximo 64 caracteres" |
+
+**Tabla de decisión del bloqueo:**
+
+| Contraseña correcta | 5º intento fallido consecutivo | Actualmente bloqueada | Resultado |
+|:---:|:---:|:---:|---|
+| — | — | V | Rechazado — cuenta bloqueada, sin importar si la contraseña es correcta |
+| V | — | F | Login exitoso, el contador de intentos fallidos se reinicia a 0 |
+| F | F | F | Login rechazado, el contador de intentos fallidos aumenta en 1 |
+| F | V | F | Login rechazado, la cuenta queda bloqueada durante 15 minutos |
+
+Nota que esto colapsa las 2³=8 combinaciones completas a 4 filas significativas usando "no
+importa" (—) para que `actualmente bloqueada` anule todo lo demás, y para que `5º intento
+fallido` sea irrelevante una vez que la contraseña es correcta — esta es la técnica de
+"reducir el tamaño de la tabla" de la página de [tablas de
+decisión](/testing-fundamentals/test-design-techniques/decision-tables).
+
+**La ambigüedad:** las reglas no especifican si una cuenta bloqueada rechaza un intento de
+login *antes* de verificar la corrección de la contraseña, o *después*. Esto importa para
+la seguridad (¿una cuenta bloqueada filtra si una contraseña enviada habría sido correcta?)
+y para la UX (¿el mensaje de error del 5º intento fallido dice "bloqueada" o "contraseña
+incorrecta, este fue tu último intento antes del bloqueo"?). La tabla de referencia arriba
+resuelve esto tratando `actualmente bloqueada` como verificada primero — pero esa es una
+suposición que un tester real debería confirmar con el equipo, no decidir
+unilateralmente.
+
+</details>
+
+## Objetivos adicionales
+
+- Añade particionamiento de equivalencia para el campo de email (formato válido, sin `@`,
+  sin dominio, vacío).
+- Diseña casos de prueba para el comportamiento de duración de sesión de "recordarme".
+- Convierte tu pregunta sobre la ambigüedad en una nota escrita como si la estuvieras
+  añadiendo al ticket durante una sesión de [tres amigos](/qa-process/collaboration-agile-three-amigos).
+
+## Checklist de autoevaluación
+
+<Checklist
+  id="m01-self-assessment"
+  items={[
+    'Diseñé los seis casos de prueba de límite/partición de contraseña sin mirar la solución primero',
+    'Mi tabla de decisión tiene un resultado explícito para cada fila, sin celdas en blanco',
+    'Puedo explicar, en una frase, por qué el análisis de valores límite y el particionamiento de equivalencia normalmente se usan juntos',
+    'Identifiqué una ambigüedad genuina de requisitos, no solo reafirmé que los requisitos siempre son imperfectos',
+  ]}
+/>

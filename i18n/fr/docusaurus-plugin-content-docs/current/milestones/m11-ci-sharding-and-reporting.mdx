@@ -1,0 +1,169 @@
+---
+title: "M11 — Configurez le sharding et les rapports dans GitHub Actions"
+description: Répartissez une suite en shards en CI et fusionnez les rapports HTML en un seul artefact.
+---
+
+# M11 — Configurez le sharding et les rapports dans GitHub Actions
+
+<LevelBadge level="advanced" /> <TimeEstimate minutes={60} />
+
+**Parcours :** [Playwright Niveau 4](/playwright/level-4-professional-practice)
+
+## Objectifs d'apprentissage
+
+- Configurer une matrice GitHub Actions pour répartir une suite Playwright en shards sur
+  des jobs parallèles.
+- Fusionner des rapports blob shardés en un seul rapport HTML unifié.
+- Configurer correctement le workflow pour que l'échec de n'importe quel shard fasse
+  échouer toute l'exécution.
+
+## Prérequis
+
+- [Exécuter Playwright en CI](/playwright/level-4-professional-practice/playwright-in-ci)
+
+## Scénario
+
+Vous avez un petit projet Playwright (réutilisez les tests de
+[M04](/milestones/m04-first-playwright-tests) et
+[M05](/milestones/m05-role-based-locators) si vous les avez, ou écrivez 4 à 6 tests rapides
+contre [demo.playwright.dev/todomvc](https://demo.playwright.dev/todomvc) sinon — les tests
+spécifiques importent peu ici, ce jalon porte sur le câblage CI autour d'eux). Vous avez
+besoin d'un workflow GitHub Actions qui exécute cette suite sur **2 shards** en parallèle et
+produit un rapport HTML fusionné et téléchargeable — le schéma d'[Exécuter Playwright en
+CI](/playwright/level-4-professional-practice/playwright-in-ci), appliqué de bout en bout.
+
+## Tâches
+
+1. Poussez votre projet vers un dépôt GitHub (un nouveau dépôt jetable convient).
+2. Écrivez `.github/workflows/e2e.yml` avec un job `test` utilisant une stratégie
+   `matrix: {shard: [1, 2]}` et `fail-fast: false`.
+3. Chaque shard devrait exécuter `npx playwright test --shard=${{ matrix.shard }}/2` et
+   produire un rapport `blob`, téléversé comme artefact.
+4. Ajoutez un second job, `merge-reports`, qui dépend de `test`, télécharge les deux
+   artefacts de rapport blob, les fusionne avec `npx playwright merge-reports`, et téléverse
+   le rapport HTML fusionné comme artefact final.
+5. Poussez un commit incluant un test échouant délibérément, confirmez que le workflow
+   rapporte correctement l'échec, et confirmez que le rapport fusionné montre l'échec quel
+   que soit le shard sur lequel il est tombé.
+6. Annulez l'échec délibéré et confirmez une exécution propre.
+
+## Critères d'acceptation
+
+- Le workflow exécute les deux shards en parallèle (visible dans l'UI Actions comme deux
+  jobs concurrents).
+- Un test échouant délibérément dans n'importe quel shard fait que le workflow global
+  rapporte un échec — il ne passe pas silencieusement parce que l'autre shard était vert.
+- L'artefact de rapport HTML fusionné final contient les résultats des deux shards en un
+  seul endroit.
+- `fail-fast: false` est défini, et vous pouvez expliquer en une phrase pourquoi c'est
+  important ici.
+
+## Indices
+
+<details>
+<summary>Indice 1 — la configuration du rapporteur pour les jobs shardés</summary>
+
+Votre `playwright.config.ts` a besoin de `reporter: [['blob']]` (au moins quand
+`process.env.CI` est défini) pour les jobs de test shardés — le rapporteur `blob` est
+spécifiquement conçu pour être fusionné après coup. Utiliser `html` directement dans chaque
+shard produit des rapports qui ne peuvent pas être combinés de cette manière.
+
+</details>
+
+<details>
+<summary>Indice 2 — nommage des artefacts entre shards</summary>
+
+Donnez à l'artefact téléversé de chaque shard un nom unique incluant le numéro de shard
+(par ex. `blob-report-${{ matrix.shard }}`), puis dans le job de fusion utilisez
+`actions/download-artifact` avec un `pattern` correspondant à tous, et
+`merge-multiple: true` pour les rassembler dans un répertoire local avant d'exécuter
+`merge-reports`.
+
+</details>
+
+## Solution
+
+<details>
+<summary>Solution de référence</summary>
+
+```yaml
+# .github/workflows/e2e.yml
+name: E2E tests
+on: [push, pull_request]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 20, cache: npm}
+      - run: npm ci
+      - run: npx playwright install --with-deps
+      - run: npx playwright test --shard=${{ matrix.shard }}/2
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: blob-report-${{ matrix.shard }}
+          path: blob-report/
+          retention-days: 1
+
+  merge-reports:
+    if: always()
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 20, cache: npm}
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: blob-report-*
+          path: all-blob-reports
+          merge-multiple: true
+      - run: npx playwright merge-reports --reporter html ./all-blob-reports
+      - uses: actions/upload-artifact@v4
+        with:
+          name: html-report
+          path: playwright-report/
+          retention-days: 14
+```
+
+```ts
+// playwright.config.ts (extrait pertinent)
+export default defineConfig({
+  reporter: process.env.CI ? [['blob']] : [['html']],
+  // ...
+});
+```
+
+`fail-fast: false` est important car sans cela, GitHub Actions annule le(s) shard(s)
+restant(s) dès qu'un échoue — vous ne verriez que les échecs d'un seul shard par push,
+cachant le tableau complet de ce qui a réellement cassé, ce qui va à l'encontre de
+l'exécution de toute la suite.
+
+</details>
+
+## Objectifs bonus
+
+- Ajoutez un résumé de job (en utilisant `$GITHUB_STEP_SUMMARY`) qui affiche un lien vers
+  l'artefact du rapport fusionné.
+- Passez de 2 à 4 shards et observez la différence de temps réel sur votre suite
+  spécifique.
+
+## Liste d'auto-évaluation
+
+<Checklist
+  id="m11-self-assessment"
+  items={[
+    'Les deux shards s\'exécutent en parallèle et je peux le voir dans l\'UI Actions',
+    'Un échec dans l\'un ou l\'autre shard fait échouer le workflow global',
+    'Le rapport fusionné contient les résultats des deux shards',
+    'Je peux expliquer pourquoi fail-fast: false compte pour ce workflow spécifique',
+  ]}
+/>

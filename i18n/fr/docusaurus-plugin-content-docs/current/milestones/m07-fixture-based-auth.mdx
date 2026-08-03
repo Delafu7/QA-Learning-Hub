@@ -1,0 +1,196 @@
+---
+title: "M07 — Construisez une configuration d'authentification basée sur les fixtures"
+description: Remplacez la connexion via l'interface dans chaque test par une fixture storageState et une configuration globale.
+---
+
+# M07 — Construisez une configuration d'authentification basée sur les fixtures
+
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={60} />
+
+**Parcours :** [Playwright Niveau 2](/playwright/level-2-structuring-a-suite)
+
+## Objectifs d'apprentissage
+
+- Construire un projet de configuration qui s'authentifie une fois et enregistre
+  `storageState`.
+- Connecter un vrai projet de tests qui dépend de cette configuration et démarre déjà
+  authentifié.
+- Mesurer et expliquer l'amélioration de vitesse et de fiabilité par rapport à la
+  connexion via l'interface dans chaque test.
+
+## Prérequis
+
+- [Authentification](/playwright/level-2-structuring-a-suite/authentication)
+- [playwright.config.ts en profondeur](/playwright/level-2-structuring-a-suite/playwright-config)
+
+## Scénario
+
+Vous utiliserez [the-internet.herokuapp.com/login](https://the-internet.herokuapp.com/login)
+— un site public de pratique QA stable et de longue date, avec un formulaire de connexion
+qui fonctionne réellement. Les identifiants valides sont `tomsmith` /
+`SuperSecretPassword!`, documentés publiquement sur la page de connexion elle-même. Une
+connexion réussie redirige vers `/secure`, qui affiche un message « You logged into a secure
+area! » et un lien « Logout ».
+
+On vous a confié trois tests qui se connectent chacun via l'interface indépendamment :
+
+```ts
+async function login(page) {
+  await page.goto('https://the-internet.herokuapp.com/login');
+  await page.getByLabel('Username').fill('tomsmith');
+  await page.getByLabel('Password').fill('SuperSecretPassword!');
+  await page.getByRole('button', {name: 'Login'}).click();
+}
+
+test('secure area shows a welcome message', async ({page}) => {
+  await login(page);
+  await expect(page.getByText('You logged into a secure area!')).toBeVisible();
+});
+
+test('secure area has a logout link', async ({page}) => {
+  await login(page);
+  await expect(page.getByRole('link', {name: 'Logout'})).toBeVisible();
+});
+
+test('secure area heading is correct', async ({page}) => {
+  await login(page);
+  await expect(page.getByRole('heading', {name: 'Secure Area'})).toBeVisible();
+});
+```
+
+## Tâches
+
+1. Créez un projet de configuration (`tests/auth.setup.ts`) qui se connecte une fois et
+   enregistre `storageState` dans un fichier.
+2. Configurez `playwright.config.ts` avec un projet `setup` et un vrai projet de tests qui
+   `dependencies` dessus et charge le `storageState` enregistré.
+3. Réécrivez les trois tests ci-dessus pour naviguer directement vers `/secure` — sans
+   aucun appel de connexion à l'intérieur — en s'appuyant entièrement sur l'état
+   pré-authentifié.
+4. Confirmez que les trois tests passent toujours, et que le formulaire de connexion n'est
+   soumis qu'une seule fois par exécution complète de la suite (ajoutez temporairement un
+   `console.log` dans le fichier de configuration pour confirmer qu'il s'exécute
+   exactement une fois, pas trois).
+
+## Critères d'acceptation
+
+- Aucun fichier de test autre que `auth.setup.ts` ne contient d'appel à
+  `getByLabel('Username')` ou ne soumet le formulaire de connexion.
+- Les trois tests passent quand ils sont exécutés ensemble.
+- Le projet de configuration s'exécute exactement une fois par exécution complète de la
+  suite, confirmé par votre propre vérification à la tâche 4.
+- `playwright/.auth/` (ou l'endroit où vous enregistrez `storageState`) est ajouté à
+  `.gitignore`.
+
+## Indices
+
+<details>
+<summary>Indice 1 — le câblage de la configuration</summary>
+
+Vous avez besoin de deux projets : un avec `testMatch: /auth\.setup\.ts/` et sans
+`dependencies`, et un (votre vrai projet Chromium) avec `dependencies: ['setup']` et
+`use: {storageState: 'playwright/.auth/user.json'}`. Voir le schéma sur la page
+[Authentification](/playwright/level-2-structuring-a-suite/authentication).
+
+</details>
+
+<details>
+<summary>Indice 2 — confirmer la zone sécurisée sans se connecter</summary>
+
+Une fois `storageState` chargé pour un projet, `page.goto('https://the-internet.herokuapp.com/secure')`
+devrait vous amener directement sur la page authentifiée — sans redirection vers `/login`
+— car le cookie de session de votre état enregistré est déjà présent.
+
+</details>
+
+## Solution
+
+<details>
+<summary>Solution de référence</summary>
+
+```ts
+// tests/auth.setup.ts
+import {test as setup} from '@playwright/test';
+
+const authFile = 'playwright/.auth/user.json';
+
+setup('authenticate', async ({page}) => {
+  await page.goto('https://the-internet.herokuapp.com/login');
+  await page.getByLabel('Username').fill('tomsmith');
+  await page.getByLabel('Password').fill('SuperSecretPassword!');
+  await page.getByRole('button', {name: 'Login'}).click();
+  await page.waitForURL('**/secure');
+
+  await page.context().storageState({path: authFile});
+});
+```
+
+```ts
+// playwright.config.ts
+export default defineConfig({
+  projects: [
+    {name: 'setup', testMatch: /auth\.setup\.ts/},
+    {
+      name: 'chromium',
+      use: {...devices['Desktop Chrome'], storageState: 'playwright/.auth/user.json'},
+      dependencies: ['setup'],
+    },
+  ],
+});
+```
+
+```ts
+// tests/secure-area.spec.ts
+import {test, expect} from '@playwright/test';
+
+test.beforeEach(async ({page}) => {
+  await page.goto('https://the-internet.herokuapp.com/secure');
+});
+
+test('secure area shows a welcome message', async ({page}) => {
+  await expect(page.getByText('You logged into a secure area!')).toBeVisible();
+});
+
+test('secure area has a logout link', async ({page}) => {
+  await expect(page.getByRole('link', {name: 'Logout'})).toBeVisible();
+});
+
+test('secure area heading is correct', async ({page}) => {
+  await expect(page.getByRole('heading', {name: 'Secure Area'})).toBeVisible();
+});
+```
+
+```
+# .gitignore
+playwright/.auth/
+```
+
+Avec cette structure, `npx playwright test` exécute d'abord le projet `setup` (une fois),
+puis les trois tests du projet `chromium` démarrent tous déjà authentifiés via le
+`storageState` enregistré — la connexion se produit exactement une fois par exécution
+complète, pas trois fois, ce qui est à la fois plus rapide et signifie qu'un bug dans le
+formulaire de connexion ne peut pas faire échouer accidentellement les trois tests non
+liés en même temps.
+
+</details>
+
+## Objectifs bonus
+
+- Ajoutez un quatrième test vérifiant que naviguer vers `/secure` **sans** le
+  `storageState` enregistré (créez un second projet sans `storageState` défini) redirige
+  correctement vers `/login` — prouvant que la protection est réelle, pas seulement que
+  votre chemin nominal fonctionne.
+- Chronométrez une exécution complète de cette suite face à une version où les trois tests
+  se connectent indépendamment, et notez la différence.
+
+## Liste d'auto-évaluation
+
+<Checklist
+  id="m07-self-assessment"
+  items={[
+    'Aucun fichier de test autre que celui de configuration ne soumet le formulaire de connexion',
+    'Les trois tests passent ensemble, en partant d\'un état pré-authentifié',
+    "J'ai confirmé que le projet de configuration s'exécute exactement une fois par exécution complète",
+    "Le fichier storageState enregistré est dans le gitignore, pas commité",
+  ]}
+/>

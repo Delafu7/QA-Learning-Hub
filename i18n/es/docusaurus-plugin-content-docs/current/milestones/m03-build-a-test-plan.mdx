@@ -1,0 +1,188 @@
+---
+title: "M03 — Construye un plan de pruebas para una funcionalidad pequeña"
+description: Escribe un plan de pruebas acotado para una funcionalidad real usando la plantilla reutilizable.
+---
+
+# M03 — Construye un plan de pruebas para una funcionalidad pequeña
+
+<LevelBadge level="beginner" /> <TimeEstimate minutes={60} />
+
+**Ruta:** [Proceso y Oficio de QA](/qa-process)
+
+## Objetivos de aprendizaje
+
+- Acotar un plan de pruebas de forma proporcional al riesgo real de una funcionalidad.
+- Aplicar pensamiento basado en riesgo para decidir qué recibe cobertura profunda frente a
+  un pase ligero.
+- Escribir criterios de entrada y salida explícitos y verificables.
+
+## Prerrequisitos
+
+- [Planes de prueba y estrategia de prueba](/qa-process/test-plan-strategy)
+- [Testing basado en riesgo](/testing-fundamentals/risk-based-testing)
+
+## Escenario
+
+Tu equipo está lanzando una nueva funcionalidad: **importación masiva de contactos vía
+CSV**. Los usuarios pueden subir un archivo CSV con columnas para nombre, email, teléfono y
+empresa; el sistema valida cada fila y la importa o reporta un error por fila, y luego
+muestra un resumen ("142 importados, 3 omitidos por errores"). Datos clave:
+
+- Tamaño máximo de archivo: 5MB. Máximo de filas: 10,000.
+- Los emails duplicados (que coincidan con un contacto existente) se omiten, no se
+  sobrescriben, y se cuentan por separado en el resumen.
+- Esta es una funcionalidad nueva, que reemplaza un flujo manual de "añadir contactos uno a
+  uno" al que los usuarios existentes están acostumbrados.
+- La funcionalidad estará disponible para todas las cuentas de pago al lanzamiento — una
+  parte significativa de la base de usuarios.
+- No hay una cola de importación separada en staging — las importaciones se ejecutan de
+  forma síncrona contra datos de producción tan pronto como el usuario confirma.
+
+## Tareas
+
+1. Usando la [plantilla de plan de pruebas](/qa-process/test-plan-strategy), escribe un
+   plan acotado para esta funcionalidad. Incluye al menos alcance, objetivos, enfoque de
+   pruebas, entorno/datos de prueba, criterios de entrada y criterios de salida.
+2. En la sección de enfoque de pruebas, indica explícitamente qué [técnicas de diseño de
+   pruebas](/testing-fundamentals/test-design-techniques) aplican a qué partes de la
+   funcionalidad (ej. dónde importan los valores límite, dónde ayuda una tabla de
+   decisión).
+3. Haz una evaluación de riesgo ligera (ver [Testing basado en
+   riesgo](/testing-fundamentals/risk-based-testing)) para al menos tres aspectos distintos
+   de esta funcionalidad, y deja que moldee visiblemente tu enfoque de pruebas — algunas
+   partes deberían recibir más cobertura que otras, y tu plan debería explicar por qué.
+4. Escribe criterios de salida lo bastante específicos como para que dos personas distintas
+   estén de acuerdo en si se han cumplido.
+
+## Criterios de aceptación
+
+- El plan indica explícitamente qué está fuera de alcance, no solo qué está dentro.
+- Al menos un área relevante para valores límite (tamaño de archivo o número de filas) y
+  un área relevante para tablas de decisión (la lógica de validación/importación/omisión
+  por fila) están señaladas con la técnica específica nombrada.
+- La evaluación de riesgo cubre al menos tres aspectos y cambia visiblemente la
+  profundidad de pruebas recomendada para al menos uno de ellos (no una profundidad
+  uniforme en todas partes).
+- Los criterios de salida son objetivos y verificables — sin lenguaje vago como
+  "suficientemente probado".
+
+## Pistas
+
+<details>
+<summary>Pista 1 — dónde está el riesgo real</summary>
+
+Nota "las importaciones se ejecutan de forma síncrona contra datos de producción" y
+"reemplaza un flujo manual al que los usuarios existentes están acostumbrados". Esos dos
+hechos deberían empujar tu evaluación de riesgo hacia algo específico: ¿qué pasa en un
+fallo parcial a mitad de importación (algunas filas importadas, y luego algo sale mal)?
+¿Es recuperable, y tiene el usuario una forma clara de saber exactamente qué pasó?
+
+</details>
+
+<details>
+<summary>Pista 2 — límites de alcance</summary>
+
+La descripción de la funcionalidad no menciona qué pasa con archivos CSV malformados
+(codificación incorrecta, columnas extra, encabezados faltantes) — ¿está eso dentro del
+alcance de este plan de pruebas, o es una preocupación separada? Declara tu suposición
+explícitamente en vez de dejarla ambigua.
+
+</details>
+
+## Solución
+
+<details>
+<summary>Solución de referencia</summary>
+
+```markdown
+# Plan de Pruebas: Importación Masiva de Contactos vía CSV
+
+## Alcance
+Subir un archivo CSV (hasta 5MB, hasta 10,000 filas) con columnas de nombre/email/teléfono/
+empresa; validación e importación por fila; lógica de omisión de email duplicado; el
+resumen posterior a la importación. Explícitamente fuera de alcance para este plan:
+archivos CSV con codificación no UTF-8 o delimitadores no estándar (se asume manejado por
+un pase de validación de "archivo malformado" separado, a confirmar con desarrollo antes
+del cierre) y pruebas de rendimiento/carga más allá del límite de 10,000 filas indicado.
+
+## Objetivos
+Verificar el comportamiento de importación correcto en datos válidos, condiciones límite
+(tamaño de archivo, número de filas), manejo de duplicados, y recuperación ante fallos
+parciales, dado que esto reemplaza un flujo del que dependen usuarios de pago existentes y
+se ejecuta de forma síncrona contra datos en vivo.
+
+## Enfoque de pruebas
+- Particionamiento de equivalencia + análisis de valores límite en tamaño de archivo
+  (justo por debajo/en/por encima de 5MB) y número de filas (0 filas, 1 fila, 9999, 10,000,
+  10,001).
+- Tabla de decisión para el resultado por fila: datos válidos + email nuevo (importado),
+  datos válidos + email duplicado (omitido, contado), datos inválidos sin importar el
+  estado del email (rechazado, razón mostrada), cubriendo la lógica de
+  validación/importación/omisión a nivel de fila.
+- Pase exploratorio específicamente sobre importaciones interrumpidas/parciales (cerrar la
+  pestaña a mitad de importación, una caída de red a mitad de petición) dado el carácter
+  síncrono y sobre datos de producción de esta funcionalidad — esta es el área de mayor
+  riesgo según la evaluación de riesgo de abajo.
+- Revisión manual de la precisión de la pantalla de resumen contra el estado real de la
+  base de datos tras cada importación de prueba.
+
+## Entorno y datos de prueba
+Staging (con configuración de base de datos equivalente a producción), usando fixtures CSV
+generados para cada caso límite, más un pequeño conjunto de contactos preexistentes para
+probar el comportamiento de omisión de email duplicado.
+
+## Criterios de entrada
+Funcionalidad desplegada en staging; DoR cumplido en el ticket de origen; archivos fixture
+CSV preparados para cada caso de prueba planificado.
+
+## Criterios de salida
+Todos los casos de prueba planificados ejecutados; todos los casos de límite y tabla de
+decisión pasan; sin defectos abiertos de severidad Crítica/Alta; el escenario de fallo
+parcial/interrupción se ha probado al menos una vez y su comportamiento real está
+documentado (incluso si revela un defecto a triajear por separado, "documentado y
+triajeado" satisface este criterio — "cero defectos" no es requerido para cerrar, dado que
+esta es una funcionalidad nueva y de mayor riesgo).
+
+## Riesgos y suposiciones
+1. **Importación parcial/interrumpida (Riesgo Alto):** las escrituras síncronas sobre datos
+   de producción sin cola de staging significan que un fallo a mitad de importación podría
+   dejar los datos en un estado inconsistente y poco claro. Recibe la cobertura más
+   profunda (carta exploratoria dedicada, no solo casos guionizados).
+2. **Lógica de validación/duplicados por fila (Riesgo Medio):** bien definida, verificable
+   vía tabla de decisión — riesgo moderado porque es código nuevo, pero la lógica en sí está
+   completamente especificada y no es ambigua.
+3. **Manejo de archivos malformados (asumido fuera de alcance, Riesgo Bajo *para este
+   plan*):** marcado como suposición abierta que requiere confirmación, no probado aquí —
+   si desarrollo confirma que esto no lo maneja un pase separado, este plan necesitará
+   revisión antes del cierre.
+
+## Roles y responsabilidades
+[Nombre del tester] ejecuta el plan; [Nombre del ingeniero] disponible para triajear
+cualquier defecto encontrado en la sesión exploratoria de importación interrumpida.
+
+## Cronograma
+Las pruebas comienzan una vez que se cumplen los criterios de entrada; el objetivo es el
+cierre en 3 días hábiles dado que esta es una funcionalidad nueva orientada al usuario
+lanzándose a una base de cuentas existente grande.
+```
+
+</details>
+
+## Objetivos adicionales
+
+- Escribe el plan de pruebas equivalente como una checklist que tu equipo pudiera pegar
+  realmente en una plantilla de ticket.
+- Identifica qué cambiaría en este plan si la funcionalidad se lanzara detrás de un feature
+  flag al 1% de las cuentas primero, en vez de a todas las cuentas de pago a la vez.
+
+## Checklist de autoevaluación
+
+<Checklist
+  id="m03-self-assessment"
+  items={[
+    'Mi plan indica explícitamente qué está fuera de alcance, no solo qué está dentro',
+    'Nombré técnicas de diseño de pruebas específicas y las apliqué a partes específicas de la funcionalidad',
+    'Mi evaluación de riesgo cambió visiblemente la profundidad de pruebas de diferentes áreas',
+    'Mis criterios de salida son lo bastante objetivos para que dos personas estén de acuerdo en si se cumplen',
+  ]}
+/>

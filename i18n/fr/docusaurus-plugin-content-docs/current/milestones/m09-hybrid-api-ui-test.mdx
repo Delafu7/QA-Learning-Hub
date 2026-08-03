@@ -1,0 +1,142 @@
+---
+title: "M09 — Ajoutez un test hybride API + UI"
+description: Vérifiez que l'interface reflète fidèlement ce que l'API réelle retourne.
+---
+
+# M09 — Ajoutez un test hybride API + UI
+
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={45} />
+
+**Parcours :** [Playwright Niveau 3](/playwright/level-3-advanced) / [Test d'API](/api-testing)
+
+## Objectifs d'apprentissage
+
+- Combiner les fixtures `request` et `page` dans un seul test avec un vrai objectif.
+- Écrire un test qui vérifie la cohérence frontend/backend, pas seulement le comportement
+  du frontend isolément.
+- Reconnaître la différence entre ce schéma et « amorcer via l'API, vérifier via l'UI » de
+  [Test d'API avec la fixture request](/playwright/level-3-advanced/api-testing-with-playwright).
+
+## Prérequis
+
+- [Test d'API avec la fixture request](/playwright/level-3-advanced/api-testing-with-playwright)
+- [Test d'API avec Playwright](/api-testing/testing-apis-with-playwright)
+
+## Scénario
+
+Vous allez de nouveau utiliser
+[demo.playwright.dev/api-mocking](https://demo.playwright.dev/api-mocking/) — cette fois
+**sans aucune simulation**. Son UI récupère et affiche des données de fruits depuis
+`api/v1/fruits`, que vous pouvez aussi appeler directement. Votre travail consiste à écrire
+un test qui vérifie que l'UI affiche *réellement* ce que l'API réelle retourne — un type de
+test hybride véritablement différent de l'amorçage de données via API et de la vérification
+via l'UI. Celui-ci vérifie que le frontend et le backend ne se sont pas désynchronisés,
+ce qui compte spécifiquement parce qu'un frontend et un backend sont souvent construits,
+déployés et modifiés de manière quelque peu indépendante.
+
+## Tâches
+
+1. Écrivez un test qui appelle `GET api/v1/fruits` directement en utilisant la fixture
+   `request` et capture les données de la réponse.
+2. Dans le même test, naviguez vers la page de l'UI.
+3. Vérifiez que le nombre d'éléments de fruits rendus dans l'UI correspond au nombre
+   d'éléments retournés par l'API.
+4. Vérifiez qu'au moins un nom de fruit spécifique de la vraie réponse API est visible
+   dans l'UI.
+5. Écrivez un court commentaire dans votre test expliquant, avec vos propres mots, quel
+   type de bug ce test détecterait qu'un test uniquement UI (avec des noms de fruits en
+   dur) ne détecterait pas.
+
+## Critères d'acceptation
+
+- Le test fait un vrai appel API non simulé et une vraie navigation de page — aucun
+  `page.route()` nulle part dans ce test.
+- Au moins une assertion compare un *nombre* dérivé de la réponse API en direct à ce qui
+  est rendu, pas un nombre en dur.
+- Au moins une assertion vérifie un contenu spécifique (un nom de fruit) pris de la vraie
+  réponse API au moment de l'exécution du test, pas une chaîne littérale écrite à la main.
+- Le commentaire explicatif de la tâche 5 est présent et spécifique (pas « ceci teste
+  l'API et l'UI ensemble »).
+
+## Indices
+
+<details>
+<summary>Indice 1 — obtenir une valeur de la réponse API pour votre assertion UI</summary>
+
+```ts
+const response = await request.get('https://demo.playwright.dev/api-mocking/api/v1/fruits');
+const fruits = await response.json();
+// fruits est maintenant un tableau dont vous pouvez extraire des
+// valeurs pour vos assertions ultérieures
+```
+
+</details>
+
+<details>
+<summary>Indice 2 — compter les éléments rendus</summary>
+
+La liste de fruits est rendue comme des éléments `<li>`, qui obtiennent un rôle ARIA
+implicite `listitem` — `page.getByRole('listitem')` devrait vous donner un nombre à comparer
+à `fruits.length`.
+
+</details>
+
+## Solution
+
+<details>
+<summary>Solution de référence</summary>
+
+```ts
+import {test, expect} from '@playwright/test';
+
+test('the UI shows exactly the fruits the API returns', async ({request, page}) => {
+  const response = await request.get('https://demo.playwright.dev/api-mocking/api/v1/fruits');
+  expect(response.status()).toBe(200);
+  const fruits: {name: string; id: number}[] = await response.json();
+
+  await page.goto('https://demo.playwright.dev/api-mocking/');
+
+  // Vérification du nombre : détecte un bug où l'API ajoute/retire des
+  // éléments mais où la logique de rendu de l'UI en perd ou en duplique
+  // silencieusement certains.
+  await expect(page.getByRole('listitem')).toHaveCount(fruits.length);
+
+  // Vérification du contenu, en utilisant une vraie valeur de la
+  // réponse en direct plutôt qu'un nom de fruit en dur : détecte un
+  // bug où l'UI rend le bon NOMBRE d'éléments mais avec un contenu
+  // périmé, mis en cache, ou mal traduit.
+  const firstFruitName = fruits[0].name;
+  await expect(page.getByText(firstFruitName, {exact: true})).toBeVisible();
+});
+```
+
+**Ce que cela détecte qu'un test UI seul avec des attentes en dur ne détecterait pas :** si
+quelqu'un écrit en dur `expect(page.getByText('Strawberry')).toBeVisible()` dans un test
+UI, ce test continue de passer même si les vraies données de l'API changent complètement
+(tant que « Strawberry » y figure encore) — il ne remarque jamais si le *nombre* est faux,
+ou si l'API et l'UI se sont véritablement désynchronisées (un bug de rendu qui supprime le
+3ᵉ élément de chaque réponse, par exemple, quel que soit le nom de cet élément à un moment
+donné).
+
+</details>
+
+## Objectifs bonus
+
+- Étendez le test pour vérifier que chaque nom de fruit de l'API apparaît quelque part
+  dans l'UI, pas seulement le premier.
+- Discutez (en commentaire, ou avec un collègue si vous faites ce jalon en groupe) : qu'est-ce
+  qui rendrait ce test instable si les vraies données de l'API pouvaient changer entre les
+  deux appels (l'appel API direct et ce que fait le fetch interne propre à la page) ? Est-ce
+  un risque réel ici, et si c'était le cas, comment l'atténueriez-vous ?
+
+## Liste d'auto-évaluation
+
+<Checklist
+  id="m09-self-assessment"
+  items={[
+    'Mon test fait un vrai appel API et un vrai chargement de page, sans simulation',
+    "Au moins une assertion utilise un nombre dérivé de la réponse API en direct, pas un nombre en dur",
+    "Au moins une assertion vérifie un contenu spécifique extrait de la réponse API, pas une chaîne littérale que j'ai écrite",
+    'Je peux expliquer quel type de bug ce test détecte qu\'un test UI seul avec des attentes en dur manquerait',
+  ]}
+/>

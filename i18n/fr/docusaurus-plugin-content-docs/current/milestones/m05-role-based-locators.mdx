@@ -1,0 +1,177 @@
+---
+title: "M05 — Passez des sélecteurs CSS aux localisateurs basés sur le rôle"
+description: Prenez une spécification fragile pleine de sélecteurs et reconstruisez-la avec des localisateurs orientés utilisateur.
+---
+
+# M05 — Passez des sélecteurs CSS aux localisateurs basés sur le rôle
+
+<LevelBadge level="beginner" /> <TimeEstimate minutes={40} />
+
+**Parcours :** [Playwright Niveau 1](/playwright/level-1-core-mechanics)
+
+## Objectifs d'apprentissage
+
+- Repérer au premier coup d'œil les sélecteurs fragiles liés à l'implémentation.
+- Les convertir en localisateurs basés sur le rôle/label/texte sans changer ce que le test
+  vérifie.
+- Utiliser correctement le mode strict quand plusieurs éléments pourraient correspondre.
+
+## Prérequis
+
+- [Localisateurs](/playwright/level-1-core-mechanics/locators)
+
+## Scénario
+
+Vous avez hérité de ce test contre
+[demo.playwright.dev/todomvc](https://demo.playwright.dev/todomvc). Il fonctionne
+aujourd'hui, mais il est étroitement couplé au balisage exact actuel — n'importe quelle
+refactorisation CSS qui ne change en rien le comportement visible par l'utilisateur casserait
+ce test :
+
+```ts
+import {test, expect} from '@playwright/test';
+
+test('todo flow', async ({page}) => {
+  await page.goto('https://demo.playwright.dev/todomvc');
+
+  await page.click('.new-todo');
+  await page.fill('.new-todo', 'Buy milk');
+  await page.press('.new-todo', 'Enter');
+
+  await page.click('.new-todo');
+  await page.fill('.new-todo', 'Walk the dog');
+  await page.press('.new-todo', 'Enter');
+
+  await page.click('ul.todo-list li:nth-child(1) input.toggle');
+
+  const count = await page.locator('ul.todo-list li').count();
+  expect(count).toBe(2);
+
+  await page.click('ul.todo-list li:nth-child(1) button.destroy');
+
+  const remaining = await page.locator('ul.todo-list li').count();
+  expect(remaining).toBe(1);
+});
+```
+
+## Tâches
+
+1. Identifiez chaque sélecteur de ce test qui est lié à des classes CSS ou à la position
+   dans le DOM plutôt qu'à une sémantique orientée utilisateur.
+2. Réécrivez le test en utilisant des localisateurs basés sur le rôle, le label, ou le
+   `data-testid` propre de l'application quand c'est possible.
+3. Divisez le seul grand test en plusieurs tests plus petits, atomiques et bien nommés — il
+   vérifie actuellement trois choses non liées (ajouter des éléments, terminer un élément,
+   supprimer un élément) sous un nom vague.
+4. Confirmez que vos tests réécrits passent toujours et vérifient toujours les mêmes
+   comportements que l'original.
+
+## Critères d'acceptation
+
+- Aucun `nth-child`, aucun sélecteur de classe CSS brut (`.new-todo`, `.toggle`,
+  `.destroy`), et aucun XPath nulle part dans les tests réécrits.
+- Le seul test original est divisé en au moins 3 tests distincts, chacun nommé de manière
+  atomique.
+- Chaque test réécrit passe toujours.
+- Au moins un localisateur réécrit utilise le chaînage/filtrage (de la page
+  [Localisateurs](/playwright/level-1-core-mechanics/locators)) plutôt que l'indexation
+  positionnelle (`nth-child`) pour cibler un élément spécifique.
+
+## Indices
+
+<details>
+<summary>Indice 1</summary>
+
+Le champ `.new-todo` a un placeholder — utilisez `getByPlaceholder`. Il est utilisé de
+manière répétée tout au long de l'original ; chacun de ces appels devrait devenir le même
+localisateur.
+
+</details>
+
+<details>
+<summary>Indice 2 — remplacer `nth-child(1)`</summary>
+
+`nth-child(1)` suppose une position, ce qui casse dès que l'ordre des éléments change pour
+une raison quelconque. Remplacez-le par `.filter({hasText: '...'})` ciblé sur le texte de
+l'élément spécifique, le même schéma utilisé dans le [Jalon
+M04](/milestones/m04-first-playwright-tests).
+
+</details>
+
+## Solution
+
+<details>
+<summary>Solution de référence</summary>
+
+```ts
+import {test, expect} from '@playwright/test';
+
+test.beforeEach(async ({page}) => {
+  await page.goto('https://demo.playwright.dev/todomvc');
+});
+
+async function addTodo(page, text: string) {
+  await page.getByPlaceholder('What needs to be done?').fill(text);
+  await page.getByPlaceholder('What needs to be done?').press('Enter');
+}
+
+test('adding two items shows both in the list', async ({page}) => {
+  await addTodo(page, 'Buy milk');
+  await addTodo(page, 'Walk the dog');
+
+  await expect(page.getByTestId('todo-item')).toHaveCount(2);
+});
+
+test('completing an item marks it complete without affecting others', async ({page}) => {
+  await addTodo(page, 'Buy milk');
+  await addTodo(page, 'Walk the dog');
+
+  const milkItem = page.getByTestId('todo-item').filter({hasText: 'Buy milk'});
+  await milkItem.getByRole('checkbox').check();
+
+  await expect(milkItem).toHaveClass(/completed/);
+  await expect(
+    page.getByTestId('todo-item').filter({hasText: 'Walk the dog'}),
+  ).not.toHaveClass(/completed/);
+});
+
+test('deleting an item removes only that item', async ({page}) => {
+  await addTodo(page, 'Buy milk');
+  await addTodo(page, 'Walk the dog');
+
+  const milkItem = page.getByTestId('todo-item').filter({hasText: 'Buy milk'});
+  await milkItem.hover();
+  await milkItem.getByRole('button', {name: 'Delete'}).click();
+
+  await expect(page.getByTestId('todo-item')).toHaveCount(1);
+  await expect(page.getByTestId('todo-title')).toHaveText('Walk the dog');
+});
+```
+
+Chaque test indique désormais clairement, dans son nom, exactement un comportement qu'il
+vérifie. Aucun d'eux ne dépend de la position des éléments — ils sélectionnent par contenu
+textuel, ce qui ne casse que si le texte réel de l'élément change, exactement le [principe
+de résilience des localisateurs](/playwright/level-1-core-mechanics/locators) que ce jalon
+met en pratique.
+
+</details>
+
+## Objectifs bonus
+
+- Trouvez et corrigez toute hypothèse restante sur l'ordre des éléments dans vos tests
+  réécrits.
+- Extrayez `addTodo` dans une véritable
+  [fixture](/playwright/level-2-structuring-a-suite/fixtures-and-hooks) plutôt qu'une simple
+  fonction auxiliaire (contenu du Niveau 2 — aperçu optionnel).
+
+## Liste d'auto-évaluation
+
+<Checklist
+  id="m05-self-assessment"
+  items={[
+    'Zéro sélecteur de classe CSS et zéro nth-child ne subsistent dans mes tests réécrits',
+    'Chaque test réécrit passe toujours et vérifie le même comportement que l\'original',
+    'Le seul grand test est maintenant divisé en tests atomiques nommés individuellement',
+    "J'ai utilisé le filtrage par texte plutôt que l'indexation positionnelle au moins une fois",
+  ]}
+/>

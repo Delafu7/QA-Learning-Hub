@@ -1,0 +1,212 @@
+---
+title: "M13 — Revisa un PR de automatización mal escrito"
+description: Produce una lista de comentarios de revisión para un PR lleno de antipatrones de automatización.
+---
+
+# M13 — Revisa un PR de automatización mal escrito
+
+<LevelBadge level="advanced" /> <TimeEstimate minutes={40} />
+
+**Ruta:** [Playwright Nivel 4](/playwright/level-4-professional-practice)
+
+## Objetivos de aprendizaje
+
+- Detectar antipatrones de automatización en un diff de PR, no solo en ejemplos
+  aislados.
+- Escribir comentarios de revisión específicos y accionables — no desaprobación vaga.
+- Priorizar qué problemas realmente necesitan bloquear el merge frente a cuáles valen un
+  comentario pero no son bloqueantes.
+
+## Prerrequisitos
+
+- [Mantenibilidad y Revisión de PR](/playwright/level-4-professional-practice/maintainability-and-pr-review)
+- [Catálogo de Antipatrones de Playwright](/playwright/level-4-professional-practice/anti-patterns-catalogue)
+
+## Escenario
+
+Un compañero de equipo ha abierto un PR añadiendo pruebas de checkout. El CI está en verde.
+Te ha pedido que lo revises antes de hacer merge. Aquí está el diff:
+
+```ts title="tests/checkout.spec.ts (new file)"
+import {test, expect} from '@playwright/test';
+
+let sharedOrderId;
+
+test('checkout test', async ({page}) => {
+  await page.goto('https://shop.example.com/login');
+  await page.fill('#email', 'testuser@example.com');
+  await page.fill('#password', 'Password123');
+  await page.click('.btn.btn-login');
+  await page.waitForTimeout(2000);
+
+  await page.click('body > div.app > div.catalog > div:nth-child(3) > button');
+  await page.waitForTimeout(1000);
+  await page.click('.cart-icon');
+  await page.click('text=Checkout');
+  await page.waitForTimeout(1000);
+
+  if (await page.locator('.promo-code-input').isVisible()) {
+    await page.fill('.promo-code-input', 'SAVE10');
+    await page.click('.apply-promo');
+  }
+
+  await page.click('.place-order-button');
+  await page.waitForTimeout(3000);
+
+  const url = page.url();
+  sharedOrderId = url.split('/').pop();
+  console.log('order created: ' + sharedOrderId);
+});
+
+test('order confirmation test', async ({page}) => {
+  await page.goto('https://shop.example.com/login');
+  await page.fill('#email', 'testuser@example.com');
+  await page.fill('#password', 'Password123');
+  await page.click('.btn.btn-login');
+  await page.waitForTimeout(2000);
+
+  await page.goto(`https://shop.example.com/orders/${sharedOrderId}`);
+  await page.waitForTimeout(1000);
+});
+```
+
+## Tareas
+
+1. Revisa el diff línea por línea y lista cada antipatrón que puedas identificar, citando
+   la entrada específica del catálogo que corresponde a cada uno.
+2. Para cada hallazgo, escríbelo como un comentario de revisión real — específico, y
+   sugiriendo una solución concreta, tal como realmente lo dejarías en un PR real.
+3. Decide qué hallazgos son bloqueantes de merge y cuáles vale la pena mencionar pero no
+   bloquear, y justifica la división.
+4. Escribe un breve comentario resumen profesional (2-3 frases) como si publicaras el
+   veredicto general de la revisión.
+
+## Criterios de aceptación
+
+- Identificas al menos 6 antipatrones distintos del catálogo (hay más de 6 presentes).
+- Cada comentario de revisión referencia la línea/patrón específico y sugiere una
+  alternativa concreta, no solo "esto está mal."
+- Tu división de bloqueante vs. no bloqueante tiene un razonamiento declarado.
+- Tu comentario resumen es algo con lo que realmente te sentirías cómodo publicando —
+  profesional, específico, no desdeñoso del esfuerzo del autor.
+
+## Pistas
+
+<details>
+<summary>Pista 1 — comenzando el escaneo</summary>
+
+Repasa el [catálogo de antipatrones](/playwright/level-4-professional-practice/anti-patterns-catalogue)
+una entrada a la vez y compara el diff con cada una específicamente, en lugar de intentar
+detectar todo en una lectura sin estructura. Encontrarás más de esta forma.
+
+</details>
+
+<details>
+<summary>Pista 2 — la variable `sharedOrderId`</summary>
+
+Mira cómo se declara y usa a través de las dos pruebas. ¿Qué pasa si ejecutas solo
+`order confirmation test` por sí sola, sin que `checkout test` se ejecute primero? ¿Qué
+pasa si Playwright ejecuta estas dos pruebas en paralelo, o en un orden diferente?
+
+</details>
+
+## Solución
+
+<details>
+<summary>Solución de referencia</summary>
+
+**Hallazgos:**
+
+1. **Orden de pruebas dependiente.** `sharedOrderId` es establecido por la primera prueba y
+   leído por la segunda — la segunda prueba depende silenciosamente de que la primera se
+   haya ejecutado, en orden, en el mismo worker. Se rompe bajo paralelización o `--shard`, y
+   falla de forma confusa si se ejecuta sola. *Solución: cada prueba debería crear su propia
+   orden (vía API, idealmente — ver el siguiente hallazgo).*
+2. **Login compartido codificado en duro.** `testuser@example.com` es usado, sin
+   parametrizar, por ambas pruebas — un riesgo real de contención entre pruebas si esta
+   suite crece y se ejecuta en paralelo contra un entorno compartido.
+3. **Sopa de XPath/CSS.** `body > div.app > div.catalog > div:nth-child(3) > button` es
+   máximamente frágil — atado a la posición y estructura exacta del DOM. *Solución:
+   localizador basado en rol, acotado al producto específico por nombre/texto.*
+4. **Sleeps por todas partes.** Cinco llamadas separadas a `waitForTimeout`, ninguna
+   esperando por una condición específica. *Solución: aserciones web-first sobre el estado
+   resultante real después de cada acción (por ej. `await expect(page).toHaveURL(/\/cart/)`
+   después de navegar al carrito).*
+5. **Login por UI en cada prueba.** Ambas pruebas inician sesión a través de la UI desde
+   cero. *Solución: `storageState` + un proyecto de setup, según
+   [Autenticación](/playwright/level-2-structuring-a-suite/authentication).*
+6. **Lógica condicional en una prueba.** La rama
+   `if (await page.locator('.promo-code-input').isVisible())` significa que esta prueba
+   cubre silenciosamente dos escenarios diferentes dependiendo de un estado de página
+   impredecible, sin garantía de que ninguna rama se ejecute en una ejecución dada.
+   *Solución: dividir en dos pruebas explícitas, o forzar el escenario de forma
+   determinista mediante datos de prueba sembrados.*
+7. **Nombres de prueba vagos.** `'checkout test'` y `'order confirmation test'` no
+   describen el comportamiento específico que se verifica — una notificación de fallo para
+   cualquiera de ellas te dice casi nada.
+8. **`console.log` en lugar de un mecanismo real para compartir datos**, además del
+   problema del orden dependiente en sí — incluso dejando de lado el problema del orden,
+   registrar en la consola no es cómo deberían moverse los datos entre pruebas.
+9. **Ninguna aserción real en la prueba de checkout en absoluto.** Realiza acciones y
+   captura un fragmento de URL en una variable, pero nunca afirma realmente que la orden se
+   creó exitosamente (una [prueba sin
+   aserciones](/playwright/level-4-professional-practice/anti-patterns-catalogue), en
+   espíritu — la única verificación real ocurre en la segunda prueba, acoplada a la
+   primera).
+
+**Comentarios de revisión** (una muestra de cómo se leerían en un PR real):
+
+> **Línea con `sharedOrderId`:** Esto crea una dependencia dura entre las dos pruebas —
+> `order confirmation test` fallará si se ejecuta sola, en un orden diferente, o en
+> paralelo con `checkout test`. ¿Podemos crear la orden vía API directamente en la segunda
+> prueba (o en una fixture compartida) en lugar de depender de estado a nivel de módulo de
+> la primera prueba?
+
+> **El selector `nth-child` para el elemento del catálogo:** Esto se romperá con
+> cualquier cambio de diseño no relacionado en la página del catálogo. ¿Podríamos añadir
+> un `data-testid` a cada tarjeta de producto, o seleccionar por el nombre visible del
+> producto con `getByRole('button', {name: '...'})` acotado al producto?
+
+> **Las cinco llamadas a `waitForTimeout`:** Estas hacen que la suite sea a la vez más
+> lenta de lo necesario y aun así no completamente confiable — un runner de CI lento
+> todavía podría superar en velocidad un sleep de 1-2 segundos. ¿Podemos reemplazar cada
+> una con una aserción sobre lo que debería ser verdad realmente después de ese paso (por
+> ej. el ícono del carrito mostrando un conteo actualizado, la URL cambiando a
+> `/checkout`)?
+
+**Bloqueante vs. no bloqueante:** el problema del orden dependiente (#1) y la ausencia
+total de aserciones reales (#9) son bloqueantes de merge — este PR no verifica realmente
+que el checkout funcione, y producirá fallos confusos y dependientes del orden en cuanto
+la suite crezca. Los problemas de selectores/sleeps/login (#2-5, #7-8) son reales y
+deberían arreglarse, pero razonablemente podrían abordarse como un seguimiento rápido si el
+equipo está bajo presión real de tiempo — siempre que ese seguimiento se rastree, no se
+olvide silenciosamente.
+
+**Comentario resumen:**
+
+> Gracias por armar esto — la cobertura de checkout es realmente necesaria. Antes de que
+> esto haga merge, creo que necesitamos arreglar la dependencia entre las dos pruebas (la
+> segunda no puede ejecutarse sola ahora mismo) y añadir aserciones reales a la primera
+> prueba, ya que ahora mismo no verifica realmente que la orden se completó con éxito. También
+> dejé comentarios sobre los selectores, sleeps y el patrón de login — encantado de hacer
+> pair programming en una reescritura si es útil, ya que hay bastante que desenredar aquí.
+
+</details>
+
+## Objetivos adicionales
+
+- Reescribe todo el PR como debería verse, aplicando cada solución de tu revisión.
+- Practica dando el mismo feedback en voz alta, como si fuera una conversación de revisión
+  de PR en vivo, en menos de 90 segundos.
+
+## Checklist de autoevaluación
+
+<Checklist
+  id="m13-self-assessment"
+  items={[
+    'Encontré al menos 6 antipatrones distintos y correctamente identificados',
+    'Cada comentario que escribí sugiere una solución específica, no solo una crítica',
+    'Mi división de bloqueante/no bloqueante tiene un razonamiento explícito',
+    'Mi comentario resumen es algo con lo que realmente me sentiría cómodo publicando en un PR real',
+  ]}
+/>

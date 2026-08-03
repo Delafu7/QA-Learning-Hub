@@ -1,0 +1,160 @@
+---
+title: "M10 — Réalisez un audit d'accessibilité et triez les résultats"
+description: Exécutez axe-core sur une page réelle et transformez les violations en backlog priorisé.
+---
+
+# M10 — Réalisez un audit d'accessibilité et triez les résultats
+
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={50} />
+
+**Parcours :** [Playwright Niveau 3](/playwright/level-3-advanced)
+
+## Objectifs d'apprentissage
+
+- Exécuter un scan d'accessibilité automatisé avec `@axe-core/playwright` et lire des
+  résultats structurés.
+- Trier les violations par gravité en une liste priorisée et exploitable.
+- Reconnaître ce qu'un scan automatisé ne peut pas détecter, et noter ce qui nécessiterait
+  une vérification manuelle.
+
+## Prérequis
+
+- [Test d'accessibilité](/playwright/level-3-advanced/accessibility-testing)
+
+## Scénario
+
+Vous allez auditer [demo.playwright.dev/todomvc](https://demo.playwright.dev/todomvc) — la
+même application que les jalons précédents. Ce jalon est délibérément ouvert quant aux
+résultats spécifiques : vous allez exécuter un vrai scan et travailler avec ce qu'il
+rapporte réellement, pas une liste prédéterminée, car c'est à quoi ressemble un vrai test
+d'accessibilité. Les résultats de scan automatisé changent aussi avec le temps à mesure que
+les outils et les applications cibles évoluent, donc travailler à partir de vos propres
+résultats en direct est une pratique plus honnête qu'un corrigé fixe.
+
+## Tâches
+
+1. Dans un nouveau projet, installez `@axe-core/playwright` et écrivez un test qui exécute
+   `new AxeBuilder({page}).analyze()` contre l'application TodoMVC.
+2. Affichez le `id`, `impact` et `description` de chaque violation (ne vous contentez pas
+   encore d'affirmer que `violations` est vide — vous devez d'abord voir ce qui s'y trouve
+   réellement).
+3. Pour chaque violation trouvée, écrivez une ligne dans un tableau de triage : ID de la
+   violation, niveau d'impact, une description en langage simple de l'effet réel sur un
+   utilisateur, et une priorité proposée (Critique/Élevée/Moyenne/Faible — voir [gravité vs.
+   priorité](/qa-process/bug-reporting)) avec votre raisonnement.
+4. Décidez, et justifiez, quelles violations (le cas échéant) devraient être
+   **bloquantes** — faire échouer la suite de tests — par rapport à celles suivies mais non
+   bloquantes pour l'instant.
+5. Notez au moins une chose avec laquelle un utilisateur de lecteur d'écran pourrait avoir
+   du mal sur cette page et que vous pensez que le scan automatisé ne détecterait pas, et
+   expliquez pourquoi c'est hors de portée du scan.
+
+## Critères d'acceptation
+
+- Votre test s'exécute avec succès et affiche de vraies données de violations (ou confirme
+  zéro violation — les deux sont un résultat valide, mais ce doit être le résultat *réel*
+  de l'exécution du scan, pas supposé).
+- Chaque violation trouvée a une ligne de triage avec un effet réel énoncé et une
+  priorité, pas seulement la sortie brute d'axe-core copiée telle quelle.
+- Votre décision de blocage est justifiée par un raisonnement, pas juste « tout bloquer »
+  ou « rien bloquer ».
+- La lacune de test manuel de la tâche 5 est véritablement hors de portée de ce qu'un
+  scanner basé sur des règles pourrait plausiblement détecter (pas quelque chose
+  qu'axe-core vérifie déjà, comme un texte alternatif manquant).
+
+## Indices
+
+<details>
+<summary>Indice 1 — si le scan trouve zéro violation</summary>
+
+C'est un résultat légitime et réel — TodoMVC est une petite application de référence bien
+construite, et il est tout à fait possible qu'axe-core ne rapporte rien. Si cela arrive, ne
+fabriquez pas de résultats pour remplir le tableau de triage — écrivez plutôt votre section
+de triage expliquant *pourquoi* zéro violation ne signifie pas que la page est pleinement
+accessible (reliez cela à la section « ce que les vérifications automatisées peuvent et ne
+peuvent pas détecter » de la page [Test
+d'accessibilité](/playwright/level-3-advanced/accessibility-testing)), et complétez la tâche
+5 comme votre véritable livrable pour ce scénario.
+
+</details>
+
+<details>
+<summary>Indice 2 — ce que le test manuel pourrait révéler qu'un scan ne peut pas</summary>
+
+Essayez de naviguer dans la page en utilisant uniquement le clavier (pas de souris) et voyez
+si vous pouvez ajouter, terminer et supprimer un élément de todo sans jamais toucher la
+souris. Considérez aussi : l'ordre de lecture (ce qu'un lecteur d'écran annoncerait, de haut
+en bas) correspond-il à l'ordre logique qu'un utilisateur voyant suivrait visuellement ?
+
+</details>
+
+## Solution
+
+<details>
+<summary>Approche de référence</summary>
+
+```ts
+import {test, expect} from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+
+test('accessibility audit of the TodoMVC app', async ({page}) => {
+  await page.goto('https://demo.playwright.dev/todomvc');
+
+  // Ajoutez d'abord un todo pour que le scan couvre aussi l'état avec
+  // liste peuplée, pas seulement la page initiale vide.
+  await page.getByPlaceholder('What needs to be done?').fill('Buy milk');
+  await page.getByPlaceholder('What needs to be done?').press('Enter');
+
+  const results = await new AxeBuilder({page}).analyze();
+
+  for (const violation of results.violations) {
+    console.log(`[${violation.impact}] ${violation.id}: ${violation.description}`);
+  }
+
+  // Une fois que vous avez examiné la sortie et décidé quelles
+  // violations (le cas échéant) devraient bloquer la suite, remplacez
+  // ceci par une vraie assertion — par ex. affirmer zéro violation
+  // d'impact 'critical' ou 'serious' spécifiquement, si c'est la
+  // décision de blocage à laquelle votre triage a abouti :
+  const gatingViolations = results.violations.filter(
+    (v) => v.impact === 'critical' || v.impact === 'serious',
+  );
+  expect(gatingViolations).toEqual([]);
+});
+```
+
+**Modèle de tableau de triage** (à remplir avec vos vrais résultats) :
+
+| ID de violation | Impact | Effet réel | Priorité | Bloque la suite ? |
+|---|---|---|---|---|
+| *(de votre scan)* | | | | |
+
+**Une lacune uniquement manuelle, quels que soient vos résultats de scan spécifiques :**
+que l'ordre dans lequel un lecteur d'écran annoncerait le champ « What needs to be done? »,
+le compteur d'éléments, et les liens de filtre ait un sens logique en tant qu'expérience
+séquentielle — axe-core vérifie des éléments individuels par rapport à des règles WCAG,
+mais n'a aucun modèle de si le flux global à travers la page a du sens en tant
+qu'expérience, ce qui est fondamentalement un jugement que seul un humain (idéalement
+quelqu'un qui utilise réellement un lecteur d'écran au quotidien) peut porter.
+
+</details>
+
+## Objectifs bonus
+
+- Limitez votre scan pour exclure une région spécifique (`.exclude(...)`) et confirmez que
+  les violations exclues, le cas échéant, disparaissent du résultat.
+- Relancez le scan après avoir terminé puis supprimé un élément de todo, pour vérifier si
+  les états transitoires (un élément en cours de suppression, une liste vide après
+  nettoyage) introduisent de nouvelles violations absentes de l'état initial.
+
+## Liste d'auto-évaluation
+
+<Checklist
+  id="m10-self-assessment"
+  items={[
+    "J'ai exécuté un vrai scan et travaillé à partir de résultats réels, pas de résultats supposés",
+    "Chaque violation que j'ai trouvée a un effet réel énoncé et une priorité, pas juste le texte brut d'axe-core",
+    'Ma décision de blocage a un raisonnement explicite derrière elle',
+    "Ma lacune de test manuel est véritablement hors de portée de la détection automatisée, pas quelque chose qu'axe-core vérifie déjà",
+  ]}
+/>

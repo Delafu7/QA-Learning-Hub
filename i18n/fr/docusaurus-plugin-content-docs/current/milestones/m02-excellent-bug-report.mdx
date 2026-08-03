@@ -1,0 +1,184 @@
+---
+title: "M02 — Transformez un bug confus en un excellent rapport"
+description: Réécrivez un rapport de bug vague et sans preuve pour qu'un développeur puisse agir immédiatement.
+---
+
+# M02 — Transformez un bug confus en un excellent rapport
+
+<LevelBadge level="beginner" /> <TimeEstimate minutes={30} />
+
+**Parcours :** [Processus et pratique QA](/qa-process)
+
+## Objectifs d'apprentissage
+
+- Reconnaître ce qui manque à un rapport de bug vague.
+- Rédiger des étapes de reproduction assez précises pour qu'une autre personne obtienne le
+  même résultat.
+- Définir gravité et priorité indépendamment, avec justification.
+
+## Prérequis
+
+- [Rapport de bugs](/qa-process/bug-reporting)
+
+## Scénario
+
+Un collègue de votre équipe, testant rapidement avant une démo, a déposé ce rapport puis est
+passé à autre chose :
+
+> **Titre :** l'export ne marche pas
+>
+> J'ai essayé d'exporter mon rapport et ça ne marche tout simplement pas. Merci de corriger
+> ASAP, ça bloque la démo de demain !!
+
+C'est tout le rapport. On vous a demandé d'investiguer et de le transformer en quelque
+chose que l'équipe backend puisse réellement exploiter. Grâce à votre propre investigation
+(imaginez que vous avez reproduit ceci vous-même sur une fonctionnalité de rapports
+permettant à un utilisateur de filtrer un tableau de données par plage de dates et
+d'exporter le résultat filtré en CSV), vous avez établi les faits suivants — votre travail
+est de transformer *ces faits* en un rapport correctement structuré :
+
+- Cela se reproduit spécifiquement quand la plage de dates sélectionnée traverse une
+  **transition d'heure d'été (DST)** (par exemple, filtrer « 8 mars – 12 mars 2026 » sur un
+  compte basé aux États-Unis).
+- La colonne de date du CSV exporté montre des horodatages décalés d'une heure pour les
+  lignes du jour de transition.
+- Les plages de dates qui ne traversent pas de transition DST s'exportent correctement.
+- Vous avez reproduit ceci sur l'environnement de staging, Chrome 128, connecté en tant
+  qu'utilisateur standard (non administrateur).
+- C'est cohérent — reproduit 4 fois sur 4, toujours sur les lignes spécifiques du jour de
+  transition.
+- La console du navigateur ne montre aucune erreur ; cela ressemble à un problème de calcul
+  d'horodatage côté serveur, pas à un bug de rendu côté frontend.
+
+## Tâches
+
+1. Rédigez un titre spécifique et descriptif qui permettrait à quelqu'un parcourant une
+   liste de bugs de comprendre le problème réel sans ouvrir le ticket.
+2. Rédigez l'environnement, les préconditions, et les étapes de reproduction numérotées et
+   précises en utilisant les faits donnés ci-dessus.
+3. Rédigez le résultat attendu par rapport au résultat réel, avec précision.
+4. Attribuez gravité et priorité de manière *indépendante*, chacune avec une justification
+   en une phrase.
+5. Notez quelle preuve vous joindriez si c'était un vrai bug (pas besoin de produire de
+   vraies captures d'écran — indiquez simplement ce que vous capteriez et pourquoi).
+
+## Critères d'acceptation
+
+- Le titre identifie la condition de déclenchement spécifique (transition DST), pas
+  seulement « l'export est cassé ».
+- Les étapes de reproduction sont numérotées et assez précises pour que quelqu'un ne
+  connaissant pas la fonctionnalité puisse les suivre exactement.
+- Les résultats attendu et réel sont tous deux énoncés avec précision (pas « c'est faux » —
+  quelle valeur spécifique est attendue par rapport à quelle valeur spécifique apparaît).
+- Gravité et priorité sont définies avec un raisonnement indépendant — pas la même
+  justification copiée-collée deux fois.
+- Le rapport note le taux de reproduction (4/4) et les détails d'environnement donnés dans
+  le scénario.
+
+## Indices
+
+<details>
+<summary>Indice 1 — réfléchir à gravité vs. priorité</summary>
+
+La gravité concerne l'impact si le bug n'est pas corrigé : combien d'utilisateurs, à quel
+point un décalage d'une heure sur un rapport exporté est-il grave (affecte-t-il quelque
+chose en aval, comme la facturation ou les registres de conformité) ? La priorité concerne
+l'urgence compte tenu de tout ce qui se passe par ailleurs — le rapport original affirme que
+ceci bloque une démo demain. S'agit-il réellement de la même considération ici, ou de
+considérations différentes ?
+
+</details>
+
+<details>
+<summary>Indice 2 — ce qui manque encore même dans les « faits » donnés</summary>
+
+Remarquez que le scénario ne précise pas si cela se produit dans *tous* les fuseaux
+horaires, ou seulement ceux observant l'heure d'été — et ne précise pas s'il s'agit
+spécifiquement de la transition de printemps, d'automne, ou des deux. Un rapport vraiment
+excellent signalerait cela comme une question ouverte à investiguer davantage, plutôt que de
+supposer silencieusement la réponse.
+
+</details>
+
+## Solution
+
+<details>
+<summary>Solution de référence</summary>
+
+```
+Titre : L'export CSV affiche des horodatages décalés d'1 heure pour
+  les lignes d'un jour de transition d'heure d'été
+
+Environnement : Staging, Chrome 128, connecté en tant qu'utilisateur
+  standard (non administrateur), compte basé aux États-Unis
+
+Préconditions : Le compte a des données de rapport couvrant au moins
+  une date de transition DST (ex. 8 mars 2026 dans les fuseaux
+  horaires américains)
+
+Étapes de reproduction :
+  1. Aller dans Rapports > Tableau de données
+  2. Régler le filtre de plage de dates sur une période incluant un
+     jour de transition DST (ex. 8 mars - 12 mars 2026)
+  3. Cliquer sur « Exporter en CSV »
+  4. Ouvrir le fichier exporté et inspecter la colonne d'horodatage
+     des lignes du jour de transition
+
+Résultat attendu : Tous les horodatages dans le CSV exporté
+  correspondent exactement aux horodatages affichés dans le tableau
+  de données à l'écran
+
+Résultat réel : Les lignes datées du jour de transition DST montrent
+  des horodatages décalés de exactement 1 heure par rapport à ce qui
+  est affiché à l'écran. Les lignes des jours sans transition dans le
+  même export sont correctes.
+
+Preuves : [capture d'écran du tableau de données à l'écran], [le
+  fichier CSV exporté], [une comparaison côte à côte mettant en
+  évidence les lignes affectées]
+
+Gravité : Élevée — les données exportées sont factuellement
+  incorrectes pour les lignes affectées, et si ces données alimentent
+  un processus en aval (facturation, rapports de conformité), des
+  horodatages incorrects pourraient avoir de vraies conséquences
+  au-delà de l'affichage.
+Priorité : Élevée — bloque aussi la démo de demain, ce qui est une
+  raison distincte et limitée dans le temps de prioriser
+  immédiatement, indépendamment de l'évaluation de gravité.
+
+Portée : Reproduit 4/4 tentatives, systématiquement sur les lignes du
+  jour de transition uniquement. Aucune erreur dans la console du
+  navigateur — probablement un problème de calcul d'horodatage côté
+  serveur plutôt qu'un bug de rendu côté frontend.
+
+Question ouverte : pas encore confirmé si cela affecte les deux
+  transitions DST (printemps et automne) ou une seule, et si cela se
+  reproduit pour des fuseaux horaires hors États-Unis observant
+  l'heure d'été. Recommandation : que la personne assignée vérifie
+  les deux avant de considérer ceci pleinement compris.
+```
+
+Remarquez que gravité et priorité se retrouvent toutes deux à « Élevée » ici, mais pour des
+raisons véritablement différentes — cela vaut la peine de le dire explicitement plutôt que
+de laisser entendre qu'il s'agit du même jugement fait deux fois.
+
+</details>
+
+## Objectifs bonus
+
+- Rédigez le rapport de bug équivalent tel qu'il apparaîtrait dans le système de tickets
+  réel de votre équipe (Jira, Linear, GitHub Issues) si vous en utilisez un.
+- Rédigez un message Slack d'une phrase que vous enverriez à l'équipe backend pour signaler
+  ceci comme urgent, qui ne répète pas simplement tout le ticket.
+
+## Liste d'auto-évaluation
+
+<Checklist
+  id="m02-self-assessment"
+  items={[
+    'Mon titre identifie la condition de déclenchement spécifique, pas seulement le symptôme général',
+    'Chaque étape de reproduction est une action concrète, pas un objectif reformulé',
+    "J'ai défini gravité et priorité indépendamment, avec des justifications différentes (même si les deux sont Élevée)",
+    "J'ai signalé au moins une question ouverte au lieu de supposer silencieusement une réponse",
+  ]}
+/>

@@ -1,0 +1,154 @@
+---
+title: "M01 — Concevez des cas de test pour un formulaire de connexion"
+description: Appliquez le partitionnement en classes d'équivalence, l'analyse des valeurs limites et une table de décision à un formulaire de connexion réaliste.
+---
+
+# M01 — Concevez des cas de test pour un formulaire de connexion
+
+<LevelBadge level="beginner" /> <TimeEstimate minutes={45} />
+
+**Parcours :** [Fondamentaux du test logiciel](/testing-fundamentals)
+
+## Objectifs d'apprentissage
+
+- Appliquer ensemble le partitionnement en classes d'équivalence et l'analyse des valeurs
+  limites sur un champ réel.
+- Construire une table de décision pour une règle métier à conditions multiples.
+- Produire un ensemble de cas de test traçable jusqu'à des exigences spécifiques.
+
+## Prérequis
+
+- [Partitionnement en classes d'équivalence](/testing-fundamentals/test-design-techniques/equivalence-partitioning)
+- [Analyse des valeurs limites](/testing-fundamentals/test-design-techniques/boundary-value-analysis)
+- [Tables de décision](/testing-fundamentals/test-design-techniques/decision-tables)
+- [Rédiger de bons cas de test](/qa-process/writing-good-test-cases)
+
+## Scénario
+
+On vous a confié les exigences d'un formulaire de connexion pour un petit outil interne :
+
+- **Email** : obligatoire, doit être au format email valide.
+- **Mot de passe** : obligatoire, 8-64 caractères.
+- **Verrouillage de compte** : après **5 tentatives échouées consécutives**, le compte est
+  verrouillé pendant 15 minutes. Une connexion réussie réinitialise le compteur de
+  tentatives échouées à zéro.
+- **Case « Se souvenir de moi »** : optionnelle. Si cochée, la session dure 30 jours au lieu
+  des 24 heures par défaut.
+
+Aucun cas de test n'existe encore. Votre travail consiste à concevoir un ensemble ciblé et
+non redondant couvrant les limites du champ mot de passe et la logique de la règle de
+verrouillage — pas à écrire de l'automatisation, seulement à concevoir les cas de test.
+
+## Tâches
+
+1. En utilisant le partitionnement en classes d'équivalence et l'analyse des valeurs
+   limites, concevez des cas de test pour le **champ mot de passe** couvrant : en dessous du
+   minimum, au minimum, une longueur valide typique, au maximum, au-dessus du maximum, et
+   une entrée vide.
+2. En utilisant une table de décision, concevez des cas de test pour la **règle de
+   verrouillage**. Considérez au moins ces conditions : si le mot de passe est correct, s'il
+   s'agit de la 5ᵉ tentative échouée consécutive, et si le compte est actuellement verrouillé.
+3. Rédigez chaque cas de test en utilisant le format atomique et bien nommé de [Rédiger de
+   bons cas de test](/qa-process/writing-good-test-cases) — un titre clair, des
+   préconditions, des étapes et un résultat attendu.
+4. Identifiez au moins une ambiguïté d'exigences révélée par votre table de décision (il y
+   en a au moins une cachée dans les règles ci-dessus) et rédigez la question précise que
+   vous poseriez au produit/développement pour la résoudre.
+
+## Critères d'acceptation
+
+- Les cas de test du champ mot de passe couvrent les six points de limite/partition listés
+  à la tâche 1, chacun comme un cas de test atomique distinct.
+- La table de décision a une ligne par combinaison distincte des trois conditions
+  (2³ = 8 lignes, ou moins avec un regroupement « peu importe » justifié).
+- Chaque ligne de la table de décision indique un résultat attendu explicite — aucune
+  cellule vide ou « à définir ».
+- Au moins une véritable ambiguïté est notée comme une question précise et à laquelle on
+  peut répondre (pas « les exigences ne sont pas claires »).
+
+## Indices
+
+<details>
+<summary>Indice 1 — les limites du mot de passe</summary>
+
+Le minimum est 8, le maximum est 64. Vos points de limite devraient être 7 (en dessous du
+min), 8 (au min), 9 (juste au-dessus du min, optionnel mais bonne pratique), une valeur
+médiane typique comme 20, 63 (juste en dessous du max), 64 (au max), et 65 (au-dessus du
+max). N'oubliez pas la chaîne vide comme sa propre partition — c'est un mode d'échec
+différent (validation de champ requis) que « trop court ».
+
+</details>
+
+<details>
+<summary>Indice 2 — l'ambiguïté à chercher</summary>
+
+Relisez la règle de verrouillage : « une connexion réussie réinitialise le compteur de
+tentatives échouées à zéro ». Que se passe-t-il à la *6ᵉ* tentative si les tentatives 1 à 5
+ont toutes échoué — le compte est-il déjà verrouillé avant même que la tentative 6 ne soit
+soumise, ou la tentative 5 verrouille-t-elle le compte et la tentative 6 n'est-elle jamais
+évaluée ? Les règles telles qu'écrites ne précisent pas si « verrouillé » est vérifié
+*avant* ou *après* l'évaluation d'un mot de passe soumis lors de la tentative limite.
+
+</details>
+
+## Solution
+
+<details>
+<summary>Solution de référence</summary>
+
+**Cas de test du champ mot de passe :**
+
+| ID | Entrée | Attendu |
+|---|---|---|
+| PWD-01 | Chaîne vide | Rejeté — « le mot de passe est obligatoire » |
+| PWD-02 | 7 caractères | Rejeté — « le mot de passe doit contenir au moins 8 caractères » |
+| PWD-03 | 8 caractères | Accepté |
+| PWD-04 | 20 caractères (typique) | Accepté |
+| PWD-05 | 64 caractères | Accepté |
+| PWD-06 | 65 caractères | Rejeté — « le mot de passe doit contenir au maximum 64 caractères » |
+
+**Table de décision du verrouillage :**
+
+| Mot de passe correct | 5ᵉ échec consécutif | Actuellement verrouillé | Résultat |
+|:---:|:---:|:---:|---|
+| — | — | V | Rejeté — compte verrouillé, quelle que soit la correction du mot de passe |
+| V | — | F | Connexion réussie, le compteur de tentatives échouées revient à 0 |
+| F | F | F | Connexion rejetée, le compteur de tentatives échouées augmente de 1 |
+| F | V | F | Connexion rejetée, le compte est verrouillé pendant 15 minutes |
+
+Notez que ceci réduit les 2³=8 combinaisons complètes à 4 lignes significatives en
+utilisant « peu importe » (—) pour que `actuellement verrouillé` prime sur tout le reste, et
+pour que `5ᵉ échec consécutif` devienne sans importance une fois le mot de passe correct —
+c'est la technique de « réduction de la taille de la table » de la page [tables de
+décision](/testing-fundamentals/test-design-techniques/decision-tables).
+
+**L'ambiguïté :** les règles ne précisent pas si un compte verrouillé rejette une tentative
+de connexion *avant* de vérifier l'exactitude du mot de passe, ou *après*. Cela compte pour
+la sécurité (un compte verrouillé révèle-t-il si un mot de passe soumis aurait été correct
+?) et pour l'UX (le message d'erreur de la 5ᵉ tentative échouée dit-il « verrouillé » ou
+« mot de passe incorrect, c'était votre dernière tentative avant verrouillage » ?). La table
+de référence ci-dessus résout cela en traitant `actuellement verrouillé` comme vérifié en
+premier — mais c'est une hypothèse qu'un vrai testeur devrait confirmer avec l'équipe, pas
+décider unilatéralement.
+
+</details>
+
+## Objectifs bonus
+
+- Ajoutez un partitionnement en classes d'équivalence pour le champ email (format valide,
+  sans `@`, sans domaine, vide).
+- Concevez des cas de test pour le comportement de durée de session « se souvenir de moi ».
+- Transformez votre question sur l'ambiguïté en une note écrite comme si vous l'ajoutiez au
+  ticket lors d'une session [trois amigos](/qa-process/collaboration-agile-three-amigos).
+
+## Liste d'auto-évaluation
+
+<Checklist
+  id="m01-self-assessment"
+  items={[
+    "J'ai conçu les six cas de test de limite/partition du mot de passe sans regarder la solution d'abord",
+    'Ma table de décision a un résultat explicite pour chaque ligne, sans cellule vide',
+    "Je peux expliquer en une phrase pourquoi l'analyse des valeurs limites et le partitionnement en classes d'équivalence sont généralement utilisés ensemble",
+    "J'ai identifié une véritable ambiguïté d'exigences, pas seulement réaffirmé que les exigences sont toujours imparfaites",
+  ]}
+/>
