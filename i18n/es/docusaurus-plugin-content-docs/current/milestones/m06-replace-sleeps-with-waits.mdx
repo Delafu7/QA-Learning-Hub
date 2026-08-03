@@ -1,5 +1,5 @@
 ---
-title: "M06 — Reemplaza sleeps con esperas adecuadas"
+title: 'M06 — Reemplaza sleeps con esperas adecuadas'
 description: Encuentra cada waitForTimeout en una suite y reemplázalo con una espera determinista.
 ---
 
@@ -31,7 +31,7 @@ tuvo fallos intermitentes y lo "arregló" añadiendo sleeps en cada lugar donde 
 parecía fallar:
 
 ```ts
-test('adding and filtering todos', async ({page}) => {
+test('adding and filtering todos', async ({ page }) => {
   await page.goto('https://demo.playwright.dev/todomvc');
   await page.waitForTimeout(1000); // wait for page to load
 
@@ -43,11 +43,11 @@ test('adding and filtering todos', async ({page}) => {
   await page.getByPlaceholder('What needs to be done?').press('Enter');
   await page.waitForTimeout(500);
 
-  const item = page.getByTestId('todo-item').filter({hasText: 'Buy milk'});
+  const item = page.getByTestId('todo-item').filter({ hasText: 'Buy milk' });
   await item.getByRole('checkbox').check();
   await page.waitForTimeout(1000); // wait for the class to update
 
-  await page.getByRole('link', {name: 'Active'}).click();
+  await page.getByRole('link', { name: 'Active' }).click();
   await page.waitForTimeout(1000); // wait for the filter to apply
 
   const remaining = await page.locator('[data-testid="todo-item"]').count();
@@ -72,7 +72,7 @@ test('adding and filtering todos', async ({page}) => {
 - La prueba sigue pasando de forma confiable (ejecútala al menos 5 veces seguidas con
   `--repeat-each=5` para confirmarlo).
 - La versión reescrita es medible más rápida que la original.
-- Cada espera eliminada se reemplaza por algo que espera una *condición específica*, no
+- Cada espera eliminada se reemplaza por algo que espera una _condición específica_, no
   simplemente se elimina sin nada en su lugar donde una condición real necesitaba espera.
 
 ## Pistas
@@ -103,7 +103,7 @@ directamente sobre eso.
 <summary>Solución de referencia</summary>
 
 ```ts
-test('adding and filtering todos', async ({page}) => {
+test('adding and filtering todos', async ({ page }) => {
   await page.goto('https://demo.playwright.dev/todomvc');
   // No se necesita espera: la siguiente acción (fill) ya espera a que el
   // input sea accionable.
@@ -118,13 +118,13 @@ test('adding and filtering todos', async ({page}) => {
   await page.getByPlaceholder('What needs to be done?').fill('Walk the dog');
   await page.getByPlaceholder('What needs to be done?').press('Enter');
 
-  const item = page.getByTestId('todo-item').filter({hasText: 'Buy milk'});
+  const item = page.getByTestId('todo-item').filter({ hasText: 'Buy milk' });
   await item.getByRole('checkbox').check();
   // Espera la condición ESPECÍFICA (clase "completed" aplicada) en vez
   // de una duración arbitraria:
   await expect(item).toHaveClass(/completed/);
 
-  await page.getByRole('link', {name: 'Active'}).click();
+  await page.getByRole('link', { name: 'Active' }).click();
   // Espera la condición específica (solo 1 elemento visible bajo Active)
   // vía una aserción web-first, que reintenta hasta que sea verdadera:
   await expect(page.getByTestId('todo-item')).toHaveCount(1);

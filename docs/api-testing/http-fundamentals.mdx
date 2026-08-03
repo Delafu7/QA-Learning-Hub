@@ -1,5 +1,5 @@
 ---
-title: "HTTP Fundamentals"
+title: 'HTTP Fundamentals'
 sidebar_position: 2
 description: Methods, status codes, headers, and idempotency — the vocabulary every API test relies on.
 ---
@@ -12,19 +12,19 @@ description: Methods, status codes, headers, and idempotency — the vocabulary 
 
 You can't write a meaningful assertion about an API response without knowing what the
 response is actually claiming. A test that only checks "the request didn't throw" misses
-whether the API returned the *correct* status code for the situation — and status codes are
+whether the API returned the _correct_ status code for the situation — and status codes are
 often where the real bug is (a validation failure that incorrectly returns 200, a not-found
 that returns 500 instead of 404).
 
 ## Methods and what they mean
 
-| Method | Purpose | Typical body |
-|---|---|---|
-| `GET` | Retrieve a resource | None |
-| `POST` | Create a resource, or trigger an action | Yes |
-| `PUT` | Replace a resource entirely | Yes (the full resource) |
-| `PATCH` | Partially update a resource | Yes (just the changed fields) |
-| `DELETE` | Remove a resource | Usually none |
+| Method   | Purpose                                 | Typical body                  |
+| -------- | --------------------------------------- | ----------------------------- |
+| `GET`    | Retrieve a resource                     | None                          |
+| `POST`   | Create a resource, or trigger an action | Yes                           |
+| `PUT`    | Replace a resource entirely             | Yes (the full resource)       |
+| `PATCH`  | Partially update a resource             | Yes (just the changed fields) |
+| `DELETE` | Remove a resource                       | Usually none                  |
 
 A common, testable bug: an API that accepts `PUT` with a partial body and silently drops
 fields that weren't included, when the actual intent was `PATCH` semantics. Testing what
@@ -35,7 +35,7 @@ Testing](/api-testing/negative-testing).
 
 An operation is **idempotent** if performing it multiple times produces the same result as
 performing it once. This matters for API tests because it tells you what's safe to retry and
-what a correctly-implemented API *should* do on a repeated call:
+what a correctly-implemented API _should_ do on a repeated call:
 
 - `GET`, `PUT`, `DELETE` — should be idempotent. Deleting an already-deleted resource should
   behave consistently (commonly a 404 on the second call, not an error that suggests
@@ -53,12 +53,12 @@ carelessly.
 
 ## Status codes, by category
 
-| Range | Category | Common examples |
-|---|---|---|
-| 2xx | Success | `200 OK`, `201 Created`, `204 No Content` |
-| 3xx | Redirection | `301 Moved Permanently`, `304 Not Modified` |
-| 4xx | Client error — the request itself was wrong | `400 Bad Request`, `401 Unauthorized`, `403 Forbidden`, `404 Not Found`, `422 Unprocessable Entity` |
-| 5xx | Server error — the server failed to handle a valid request | `500 Internal Server Error`, `503 Service Unavailable` |
+| Range | Category                                                   | Common examples                                                                                     |
+| ----- | ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| 2xx   | Success                                                    | `200 OK`, `201 Created`, `204 No Content`                                                           |
+| 3xx   | Redirection                                                | `301 Moved Permanently`, `304 Not Modified`                                                         |
+| 4xx   | Client error — the request itself was wrong                | `400 Bad Request`, `401 Unauthorized`, `403 Forbidden`, `404 Not Found`, `422 Unprocessable Entity` |
+| 5xx   | Server error — the server failed to handle a valid request | `500 Internal Server Error`, `503 Service Unavailable`                                              |
 
 The 4xx vs. 5xx distinction is worth testing deliberately: a malformed request should
 produce a 4xx (the client's fault, and the client can fix it by sending a correct request); a

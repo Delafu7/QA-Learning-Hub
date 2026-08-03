@@ -1,5 +1,5 @@
 ---
-title: "M04 — Your first three Playwright tests"
+title: 'M04 — Your first three Playwright tests'
 description: Scaffold a project and write three tests against a public demo app.
 ---
 
@@ -76,40 +76,40 @@ will wait for the filtered view to update on its own.
 <summary>Reference solution</summary>
 
 ```ts
-import {test, expect} from '@playwright/test';
+import { test, expect } from '@playwright/test';
 
-test.beforeEach(async ({page}) => {
+test.beforeEach(async ({ page }) => {
   await page.goto('https://demo.playwright.dev/todomvc');
 });
 
-test('adding an item shows it in the list', async ({page}) => {
+test('adding an item shows it in the list', async ({ page }) => {
   await page.getByPlaceholder('What needs to be done?').fill('Buy milk');
   await page.getByPlaceholder('What needs to be done?').press('Enter');
 
   await expect(page.getByTestId('todo-title')).toHaveText('Buy milk');
 });
 
-test('completing an item hides it from the Active filter', async ({page}) => {
+test('completing an item hides it from the Active filter', async ({ page }) => {
   await page.getByPlaceholder('What needs to be done?').fill('Buy milk');
   await page.getByPlaceholder('What needs to be done?').press('Enter');
 
-  const item = page.getByTestId('todo-item').filter({hasText: 'Buy milk'});
+  const item = page.getByTestId('todo-item').filter({ hasText: 'Buy milk' });
   await item.getByRole('checkbox').check();
   await expect(item).toHaveClass(/completed/);
 
-  await page.getByRole('link', {name: 'Active'}).click();
+  await page.getByRole('link', { name: 'Active' }).click();
   await expect(page.getByTestId('todo-item')).toHaveCount(0);
 });
 
-test('deleting an item removes only that item', async ({page}) => {
+test('deleting an item removes only that item', async ({ page }) => {
   await page.getByPlaceholder('What needs to be done?').fill('Buy milk');
   await page.getByPlaceholder('What needs to be done?').press('Enter');
   await page.getByPlaceholder('What needs to be done?').fill('Walk the dog');
   await page.getByPlaceholder('What needs to be done?').press('Enter');
 
-  const milkItem = page.getByTestId('todo-item').filter({hasText: 'Buy milk'});
+  const milkItem = page.getByTestId('todo-item').filter({ hasText: 'Buy milk' });
   await milkItem.hover(); // the delete button is only shown on hover
-  await milkItem.getByRole('button', {name: 'Delete'}).click();
+  await milkItem.getByRole('button', { name: 'Delete' }).click();
 
   await expect(page.getByTestId('todo-item')).toHaveCount(1);
   await expect(page.getByTestId('todo-title')).toHaveText('Walk the dog');
@@ -129,7 +129,7 @@ Flakiness](/automation-foundations/determinism-and-flakiness).
 ## Stretch goals
 
 - Add a fourth test for the "Mark all as complete" checkbox (`page.getByLabel('Mark all as
-  complete')`).
+complete')`).
 - Add a test for the "Clear completed" button removing only completed items.
 - Refactor the repeated "add an item" steps into a small helper function or your first
   [fixture](/playwright/level-2-structuring-a-suite/fixtures-and-hooks) (Level 2 material —

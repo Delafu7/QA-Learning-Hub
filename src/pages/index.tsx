@@ -1,10 +1,10 @@
-import type {ReactNode} from 'react';
+import type { ReactNode } from 'react';
 import clsx from 'clsx';
 import Link from '@docusaurus/Link';
 import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
 import Layout from '@theme/Layout';
 import Heading from '@theme/Heading';
-import Translate, {translate} from '@docusaurus/Translate';
+import Translate, { translate } from '@docusaurus/Translate';
 
 import styles from './index.module.css';
 
@@ -18,7 +18,7 @@ type Track = {
 function useTracks(): Track[] {
   return [
     {
-      number: translate({id: 'homepage.track.gettingStarted.number', message: '01'}),
+      number: translate({ id: 'homepage.track.gettingStarted.number', message: '01' }),
       title: translate({
         id: 'homepage.track.gettingStarted.title',
         message: 'Getting Started',
@@ -30,40 +30,43 @@ function useTracks(): Track[] {
       href: '/getting-started',
     },
     {
-      number: translate({id: 'homepage.track.fundamentals.number', message: '02'}),
+      number: translate({ id: 'homepage.track.fundamentals.number', message: '02' }),
       title: translate({
         id: 'homepage.track.fundamentals.title',
         message: 'Testing Fundamentals',
       }),
       description: translate({
         id: 'homepage.track.fundamentals.description',
-        message: 'Quality, the seven principles, test levels and types, and core test design techniques.',
+        message:
+          'Quality, the seven principles, test levels and types, and core test design techniques.',
       }),
       href: '/testing-fundamentals',
     },
     {
-      number: translate({id: 'homepage.track.qaProcess.number', message: '03'}),
-      title: translate({id: 'homepage.track.qaProcess.title', message: 'QA Process & Craft'}),
+      number: translate({ id: 'homepage.track.qaProcess.number', message: '03' }),
+      title: translate({ id: 'homepage.track.qaProcess.title', message: 'QA Process & Craft' }),
       description: translate({
         id: 'homepage.track.qaProcess.description',
-        message: 'Requirements, test plans, writing great test cases, bug reports, and metrics that matter.',
+        message:
+          'Requirements, test plans, writing great test cases, bug reports, and metrics that matter.',
       }),
       href: '/qa-process',
     },
     {
-      number: translate({id: 'homepage.track.automationFoundations.number', message: '04'}),
+      number: translate({ id: 'homepage.track.automationFoundations.number', message: '04' }),
       title: translate({
         id: 'homepage.track.automationFoundations.title',
         message: 'Test Automation Foundations',
       }),
       description: translate({
         id: 'homepage.track.automationFoundations.description',
-        message: 'When to automate, design patterns, test data strategy, flakiness, and CI thinking.',
+        message:
+          'When to automate, design patterns, test data strategy, flakiness, and CI thinking.',
       }),
       href: '/automation-foundations',
     },
     {
-      number: translate({id: 'homepage.track.playwright.number', message: '05'}),
+      number: translate({ id: 'homepage.track.playwright.number', message: '05' }),
       title: translate({
         id: 'homepage.track.playwright.title',
         message: 'Playwright: From Noob to Pro',
@@ -75,17 +78,21 @@ function useTracks(): Track[] {
       href: '/playwright',
     },
     {
-      number: translate({id: 'homepage.track.apiTesting.number', message: '06'}),
-      title: translate({id: 'homepage.track.apiTesting.title', message: 'API Testing'}),
+      number: translate({ id: 'homepage.track.apiTesting.number', message: '06' }),
+      title: translate({ id: 'homepage.track.apiTesting.title', message: 'API Testing' }),
       description: translate({
         id: 'homepage.track.apiTesting.description',
-        message: 'HTTP fundamentals, contract and schema validation, and API testing with Playwright.',
+        message:
+          'HTTP fundamentals, contract and schema validation, and API testing with Playwright.',
       }),
       href: '/api-testing',
     },
     {
-      number: translate({id: 'homepage.track.milestones.number', message: '07'}),
-      title: translate({id: 'homepage.track.milestones.title', message: 'Milestones & Challenges'}),
+      number: translate({ id: 'homepage.track.milestones.number', message: '07' }),
+      title: translate({
+        id: 'homepage.track.milestones.title',
+        message: 'Milestones & Challenges',
+      }),
       description: translate({
         id: 'homepage.track.milestones.description',
         message: 'Fourteen hands-on challenges that turn what you read into what you can do.',
@@ -93,8 +100,8 @@ function useTracks(): Track[] {
       href: '/milestones',
     },
     {
-      number: translate({id: 'homepage.track.reference.number', message: '08'}),
-      title: translate({id: 'homepage.track.reference.title', message: 'Reference'}),
+      number: translate({ id: 'homepage.track.reference.number', message: '08' }),
+      title: translate({ id: 'homepage.track.reference.title', message: 'Reference' }),
       description: translate({
         id: 'homepage.track.reference.description',
         message: 'Glossary, cheat sheets, a curated reading list, and an anti-patterns catalogue.',
@@ -105,7 +112,7 @@ function useTracks(): Track[] {
 }
 
 function HomepageHeader() {
-  const {siteConfig} = useDocusaurusContext();
+  const { siteConfig } = useDocusaurusContext();
   return (
     <header className={clsx('hero hero--primary', styles.heroBanner)}>
       <div className="container">
@@ -185,7 +192,7 @@ function StatsSection() {
 }
 
 export default function Home(): ReactNode {
-  const {siteConfig} = useDocusaurusContext();
+  const { siteConfig } = useDocusaurusContext();
   return (
     <Layout
       title={siteConfig.tagline}
@@ -193,7 +200,8 @@ export default function Home(): ReactNode {
         id: 'homepage.metaDescription',
         message:
           'A self-paced curriculum for software testing, QA best practices, and test automation with Playwright.',
-      })}>
+      })}
+    >
       <HomepageHeader />
       <main>
         <TrackGrid />

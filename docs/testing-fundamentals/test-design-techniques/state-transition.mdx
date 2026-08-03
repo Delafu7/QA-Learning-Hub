@@ -24,7 +24,7 @@ design tests for:
 
 - Every valid transition (does the system correctly move from state A to state B when it
   should)
-- Invalid transitions (does the system correctly *refuse* to move from state A to state C
+- Invalid transitions (does the system correctly _refuse_ to move from state A to state C
   when that jump isn't allowed)
 - Multi-step transition sequences that might reveal state that wasn't properly reset or
   carried over
@@ -52,25 +52,24 @@ correct path), and Cancelled→Paid (a cancelled order is terminal).
 
 A state-transition-based test suite includes:
 
-| Test | Transition | Expected |
-|---|---|---|
-| Valid | Placed → Paid | Succeeds, status updates |
-| Valid | Paid → Shipped | Succeeds |
-| Invalid | Placed → Shipped | Rejected — payment required first |
-| Invalid | Delivered → Cancelled | Rejected — use Return instead |
-| Invalid | Cancelled → Paid | Rejected — cancelled is terminal |
+| Test     | Transition                | Expected                                                          |
+| -------- | ------------------------- | ----------------------------------------------------------------- |
+| Valid    | Placed → Paid             | Succeeds, status updates                                          |
+| Valid    | Paid → Shipped            | Succeeds                                                          |
+| Invalid  | Placed → Shipped          | Rejected — payment required first                                 |
+| Invalid  | Delivered → Cancelled     | Rejected — use Return instead                                     |
+| Invalid  | Cancelled → Paid          | Rejected — cancelled is terminal                                  |
 | Sequence | Placed → Paid → Cancelled | Refund logic triggers correctly (state was Paid, not just Placed) |
 
 That last row matters: cancelling from "Paid" should trigger a refund, while cancelling from
 "Placed" (before payment) shouldn't. A test that only checks "can you cancel" without
-checking *which prior state* you cancelled from would miss a bug where refund logic doesn't
+checking _which prior state_ you cancelled from would miss a bug where refund logic doesn't
 fire correctly.
 
 <Callout type="tip">
-  If nobody has drawn this diagram before, drawing it is the test design work — and, like
-  decision tables, doing it usually reveals states or transitions the original requirements
-  never explicitly addressed (what happens to a Shipped order that's never Delivered or
-  Returned?).
+  If nobody has drawn this diagram before, drawing it is the test design work — and, like decision
+  tables, doing it usually reveals states or transitions the original requirements never explicitly
+  addressed (what happens to a Shipped order that's never Delivered or Returned?).
 </Callout>
 
 ## Common mistakes

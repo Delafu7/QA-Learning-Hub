@@ -1,5 +1,5 @@
 ---
-title: "Network Interception and Mocking"
+title: 'Network Interception and Mocking'
 sidebar_position: 2
 description: Route interception, mocking responses, HAR replay, stubbing third parties, and waiting for responses instead of the UI.
 ---
@@ -20,12 +20,12 @@ of this page.
 ## Intercepting and mocking a response
 
 ```ts
-test('shows an error message when the products API fails', async ({page}) => {
+test('shows an error message when the products API fails', async ({ page }) => {
   await page.route('**/api/products', (route) =>
     route.fulfill({
       status: 500,
       contentType: 'application/json',
-      body: JSON.stringify({error: 'Internal server error'}),
+      body: JSON.stringify({ error: 'Internal server error' }),
     }),
   );
 
@@ -46,7 +46,7 @@ you:
 
 ```ts
 await page.route('**/api/v1/fruits', (route) =>
-  route.fulfill({json: [{name: 'Strawberry', id: 21}]}),
+  route.fulfill({ json: [{ name: 'Strawberry', id: 21 }] }),
 );
 ```
 
@@ -57,7 +57,7 @@ await page.route('**/api/user', async (route) => {
   const response = await route.fetch(); // let the real request happen
   const json = await response.json();
   json.subscriptionTier = 'enterprise'; // then modify just the part you need
-  await route.fulfill({response, json});
+  await route.fulfill({ response, json });
 });
 ```
 
@@ -83,7 +83,7 @@ every individual mocked response:
 
 ```ts
 // Record once (e.g. in a throwaway script or via codegen --save-har)
-await page.routeFromHAR('tests/fixtures/products.har', {url: '**/api/**'});
+await page.routeFromHAR('tests/fixtures/products.har', { url: '**/api/**' });
 ```
 
 ```bash
@@ -103,7 +103,7 @@ UI element eventually appeared," wait for the response directly:
 const responsePromise = page.waitForResponse(
   (response) => response.url().includes('/api/save') && response.status() === 200,
 );
-await page.getByRole('button', {name: 'Save'}).click();
+await page.getByRole('button', { name: 'Save' }).click();
 await responsePromise;
 
 await expect(page.getByText('Saved')).toBeVisible();

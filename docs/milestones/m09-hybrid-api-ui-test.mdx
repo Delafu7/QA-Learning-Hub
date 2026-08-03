@@ -1,5 +1,5 @@
 ---
-title: "M09 — Add a hybrid API + UI test"
+title: 'M09 — Add a hybrid API + UI test'
 description: Cross-check that the UI accurately reflects what the real API actually returns.
 ---
 
@@ -27,7 +27,7 @@ description: Cross-check that the UI accurately reflects what the real API actua
 You'll use [demo.playwright.dev/api-mocking](https://demo.playwright.dev/api-mocking/)
 again — this time with **no mocking at all**. Its UI fetches and displays fruit data from
 `api/v1/fruits`, which you can also call directly. Your job is to write a test that verifies
-the UI is *actually showing what the real API returns* — a genuinely different kind of
+the UI is _actually showing what the real API returns_ — a genuinely different kind of
 hybrid test than seeding data via API and checking the UI reflects it. This one checks that
 the frontend and backend haven't drifted out of sync with each other, which matters
 specifically because a frontend and backend are often built, deployed, and changed somewhat
@@ -49,7 +49,7 @@ independently.
 
 - The test makes a real, unmocked API call and a real page navigation — no `page.route()`
   anywhere in this test.
-- At least one assertion compares a *count* derived from the live API response against
+- At least one assertion compares a _count_ derived from the live API response against
   what's rendered, not a hardcoded number.
 - At least one assertion checks specific content (a fruit name) taken from the actual API
   response at test-run time, not typed in as a literal string.
@@ -83,12 +83,12 @@ The fruit list renders as `<li>` elements, which get an implicit `listitem` ARIA
 <summary>Reference solution</summary>
 
 ```ts
-import {test, expect} from '@playwright/test';
+import { test, expect } from '@playwright/test';
 
-test('the UI shows exactly the fruits the API returns', async ({request, page}) => {
+test('the UI shows exactly the fruits the API returns', async ({ request, page }) => {
   const response = await request.get('https://demo.playwright.dev/api-mocking/api/v1/fruits');
   expect(response.status()).toBe(200);
-  const fruits: {name: string; id: number}[] = await response.json();
+  const fruits: { name: string; id: number }[] = await response.json();
 
   await page.goto('https://demo.playwright.dev/api-mocking/');
 
@@ -100,14 +100,14 @@ test('the UI shows exactly the fruits the API returns', async ({request, page}) 
   // a hardcoded fruit name: catches a bug where the UI renders the right
   // NUMBER of items but with stale, cached, or mistranslated content.
   const firstFruitName = fruits[0].name;
-  await expect(page.getByText(firstFruitName, {exact: true})).toBeVisible();
+  await expect(page.getByText(firstFruitName, { exact: true })).toBeVisible();
 });
 ```
 
 **What this catches that a UI-only test with hardcoded expectations wouldn't:** if someone
 hardcodes `expect(page.getByText('Strawberry')).toBeVisible()` in a UI test, that test keeps
 passing even if the API's actual data changes entirely (as long as "Strawberry" happens to
-still be in there) — it never notices if the *count* is wrong, or if the API and UI have
+still be in there) — it never notices if the _count_ is wrong, or if the API and UI have
 genuinely drifted apart (a rendering bug that drops the 3rd item in every response, for
 example, regardless of what that item happens to be named on any given run).
 

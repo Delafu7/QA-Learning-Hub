@@ -1,5 +1,5 @@
 ---
-title: "M09 — Ajoutez un test hybride API + UI"
+title: 'M09 — Ajoutez un test hybride API + UI'
 description: Vérifiez que l'interface reflète fidèlement ce que l'API réelle retourne.
 ---
 
@@ -28,7 +28,7 @@ Vous allez de nouveau utiliser
 [demo.playwright.dev/api-mocking](https://demo.playwright.dev/api-mocking/) — cette fois
 **sans aucune simulation**. Son UI récupère et affiche des données de fruits depuis
 `api/v1/fruits`, que vous pouvez aussi appeler directement. Votre travail consiste à écrire
-un test qui vérifie que l'UI affiche *réellement* ce que l'API réelle retourne — un type de
+un test qui vérifie que l'UI affiche _réellement_ ce que l'API réelle retourne — un type de
 test hybride véritablement différent de l'amorçage de données via API et de la vérification
 via l'UI. Celui-ci vérifie que le frontend et le backend ne se sont pas désynchronisés,
 ce qui compte spécifiquement parce qu'un frontend et un backend sont souvent construits,
@@ -51,7 +51,7 @@ déployés et modifiés de manière quelque peu indépendante.
 
 - Le test fait un vrai appel API non simulé et une vraie navigation de page — aucun
   `page.route()` nulle part dans ce test.
-- Au moins une assertion compare un *nombre* dérivé de la réponse API en direct à ce qui
+- Au moins une assertion compare un _nombre_ dérivé de la réponse API en direct à ce qui
   est rendu, pas un nombre en dur.
 - Au moins une assertion vérifie un contenu spécifique (un nom de fruit) pris de la vraie
   réponse API au moment de l'exécution du test, pas une chaîne littérale écrite à la main.
@@ -87,12 +87,12 @@ implicite `listitem` — `page.getByRole('listitem')` devrait vous donner un nom
 <summary>Solution de référence</summary>
 
 ```ts
-import {test, expect} from '@playwright/test';
+import { test, expect } from '@playwright/test';
 
-test('the UI shows exactly the fruits the API returns', async ({request, page}) => {
+test('the UI shows exactly the fruits the API returns', async ({ request, page }) => {
   const response = await request.get('https://demo.playwright.dev/api-mocking/api/v1/fruits');
   expect(response.status()).toBe(200);
-  const fruits: {name: string; id: number}[] = await response.json();
+  const fruits: { name: string; id: number }[] = await response.json();
 
   await page.goto('https://demo.playwright.dev/api-mocking/');
 
@@ -106,14 +106,14 @@ test('the UI shows exactly the fruits the API returns', async ({request, page}) 
   // bug où l'UI rend le bon NOMBRE d'éléments mais avec un contenu
   // périmé, mis en cache, ou mal traduit.
   const firstFruitName = fruits[0].name;
-  await expect(page.getByText(firstFruitName, {exact: true})).toBeVisible();
+  await expect(page.getByText(firstFruitName, { exact: true })).toBeVisible();
 });
 ```
 
 **Ce que cela détecte qu'un test UI seul avec des attentes en dur ne détecterait pas :** si
 quelqu'un écrit en dur `expect(page.getByText('Strawberry')).toBeVisible()` dans un test
 UI, ce test continue de passer même si les vraies données de l'API changent complètement
-(tant que « Strawberry » y figure encore) — il ne remarque jamais si le *nombre* est faux,
+(tant que « Strawberry » y figure encore) — il ne remarque jamais si le _nombre_ est faux,
 ou si l'API et l'UI se sont véritablement désynchronisées (un bug de rendu qui supprime le
 3ᵉ élément de chaque réponse, par exemple, quel que soit le nom de cet élément à un moment
 donné).
@@ -135,8 +135,8 @@ donné).
   id="m09-self-assessment"
   items={[
     'Mon test fait un vrai appel API et un vrai chargement de page, sans simulation',
-    "Au moins une assertion utilise un nombre dérivé de la réponse API en direct, pas un nombre en dur",
+    'Au moins une assertion utilise un nombre dérivé de la réponse API en direct, pas un nombre en dur',
     "Au moins une assertion vérifie un contenu spécifique extrait de la réponse API, pas une chaîne littérale que j'ai écrite",
-    'Je peux expliquer quel type de bug ce test détecte qu\'un test UI seul avec des attentes en dur manquerait',
+    "Je peux expliquer quel type de bug ce test détecte qu'un test UI seul avec des attentes en dur manquerait",
   ]}
 />

@@ -11,7 +11,7 @@ description: Model combinations of business rules systematically so you don't mi
 ## Why this matters in real QA work
 
 Business rules rarely depend on a single condition — a discount depends on membership tier
-*and* order value *and* whether a promo code was used. When multiple conditions combine to
+_and_ order value _and_ whether a promo code was used. When multiple conditions combine to
 determine an outcome, testing them one at a time misses the combinations, which is exactly
 where the bugs are (a discount that stacks incorrectly, a rule that was implemented as AND
 when the spec meant OR). Decision tables force you to enumerate every combination
@@ -21,7 +21,7 @@ being possible by construction.
 ## The concept
 
 List every condition as a row, every combination of true/false values for those conditions
-as a column, and the resulting action/outcome at the bottom of each column. With *n* boolean
+as a column, and the resulting action/outcome at the bottom of each column. With _n_ boolean
 conditions, there are 2ⁿ combinations — the table forces you to decide (or at least
 consciously acknowledge) the outcome for every single one, including combinations that seem
 unlikely or that the requirements didn't explicitly mention.
@@ -38,16 +38,16 @@ Rules, as given by product:
 Three boolean conditions: order over $50, has loyalty account, has valid promo code. That's
 2³ = 8 combinations.
 
-| Order > $50 | Loyalty account | Promo code | Outcome |
-|:---:|:---:|:---:|---|
-| F | F | F | Standard shipping |
-| F | F | T | Free shipping (promo) |
-| F | T | F | Standard shipping |
-| F | T | T | Free shipping (promo) |
-| T | F | F | Standard shipping |
-| T | F | T | Free shipping (promo) |
-| T | T | F | Free shipping (order + loyalty) |
-| T | T | T | Free shipping (promo, and also would qualify via order + loyalty) |
+| Order > $50 | Loyalty account | Promo code | Outcome                                                           |
+| :---------: | :-------------: | :--------: | ----------------------------------------------------------------- |
+|      F      |        F        |     F      | Standard shipping                                                 |
+|      F      |        F        |     T      | Free shipping (promo)                                             |
+|      F      |        T        |     F      | Standard shipping                                                 |
+|      F      |        T        |     T      | Free shipping (promo)                                             |
+|      T      |        F        |     F      | Standard shipping                                                 |
+|      T      |        F        |     T      | Free shipping (promo)                                             |
+|      T      |        T        |     F      | Free shipping (order + loyalty)                                   |
+|      T      |        T        |     T      | Free shipping (promo, and also would qualify via order + loyalty) |
 
 Building this table surfaces a question the prose rules never answered explicitly: what
 happens when a loyalty member with a promo code places a small order? The table forced that
@@ -56,11 +56,10 @@ $50/loyalty condition) reveals that the promo code alone is sufficient, which mi
 been obvious from reading the rules as separate bullet points.
 
 <Callout type="qa-insight">
-  The real value of a decision table often isn't the resulting test cases — it's the process
-  of building it. Sitting down to enumerate every combination routinely surfaces
-  ambiguities in the requirements themselves, before a single test is even run. This is a
-  great activity to do collaboratively with a developer and product owner, not just as a
-  solo QA task.
+  The real value of a decision table often isn't the resulting test cases — it's the process of
+  building it. Sitting down to enumerate every combination routinely surfaces ambiguities in the
+  requirements themselves, before a single test is even run. This is a great activity to do
+  collaboratively with a developer and product owner, not just as a solo QA task.
 </Callout>
 
 ## Reducing the table size
@@ -78,7 +77,7 @@ fast. Two ways to keep it manageable:
 ## Common mistakes
 
 - **Only testing the combinations mentioned explicitly in the ticket.** The whole point of
-  the technique is to surface the combinations *nobody thought to mention* — skipping that
+  the technique is to surface the combinations _nobody thought to mention_ — skipping that
   defeats the purpose.
 - **Building the table after the tests, to document them, instead of before, to design
   them.** Used retroactively it's just documentation; used up front it's a design tool that

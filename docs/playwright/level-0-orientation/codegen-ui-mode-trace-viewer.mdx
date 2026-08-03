@@ -1,5 +1,5 @@
 ---
-title: "Codegen, UI Mode, and the Trace Viewer"
+title: 'Codegen, UI Mode, and the Trace Viewer'
 sidebar_position: 4
 description: The tools that make writing and debugging Playwright tests genuinely pleasant.
 ---
@@ -26,11 +26,11 @@ you perform gets turned into Playwright code in real time, using role-based loca
 default where possible.
 
 <Callout type="best-practice">
-  Use codegen to generate a *first draft*, not a final test. It's excellent at discovering
-  the right locator for an element you're not sure how to target, and at getting the shape
-  of an interaction sequence down quickly — but the output is often more verbose than
-  necessary, and it doesn't know what you actually want to assert. Trim it, add meaningful
-  assertions, and rename the test before committing it.
+  Use codegen to generate a *first draft*, not a final test. It's excellent at discovering the right
+  locator for an element you're not sure how to target, and at getting the shape of an interaction
+  sequence down quickly — but the output is often more verbose than necessary, and it doesn't know
+  what you actually want to assert. Trim it, add meaningful assertions, and rename the test before
+  committing it.
 </Callout>
 
 ## UI Mode: an interactive test runner
@@ -90,7 +90,7 @@ It's optional, but it's the most common way experienced Playwright users work da
 
 ## Common mistakes
 
-- **Treating codegen output as a finished test.** It records *actions*, not *intent* — it
+- **Treating codegen output as a finished test.** It records _actions_, not _intent_ — it
   has no way to know what you actually want to verify, so it never produces meaningful
   assertions on its own.
 - **Only using the Trace Viewer after something breaks in CI, and never locally.** Running

@@ -1,5 +1,5 @@
 ---
-title: "What Is Playwright?"
+title: 'What Is Playwright?'
 sidebar_position: 2
 description: Architecture, browser contexts and isolation, and a fair comparison to Selenium and Cypress.
 ---
@@ -11,7 +11,7 @@ description: Architecture, browser contexts and isolation, and a fair comparison
 ## Why this matters in real QA work
 
 Choosing (or justifying) a browser automation tool is a real decision teams make, often
-under pressure from whatever's trendiest. Understanding *why* Playwright is architected the
+under pressure from whatever's trendiest. Understanding _why_ Playwright is architected the
 way it is — not just that it's currently popular — is what lets you use it well and explain
 trade-offs honestly when someone asks "why not Selenium/Cypress?"
 
@@ -39,13 +39,13 @@ characteristics:
 - **Page** — a single tab within a context. A context can have multiple pages, useful for
   testing scenarios involving more than one tab or window.
 
-```
+```text
 Browser (expensive, shared across tests in a worker)
  └─ Context (cheap, isolated — Playwright Test creates a fresh one per test by default)
      └─ Page (a tab)
 ```
 
-This is *why* Playwright Test gives each test a clean slate by default without the overhead
+This is _why_ Playwright Test gives each test a clean slate by default without the overhead
 of relaunching a browser for every single test — isolation happens at the context level,
 which is nearly free, not at the (expensive) browser level.
 
@@ -54,15 +54,15 @@ which is nearly free, not at the (expensive) browser level.
 All three are legitimate, widely-used tools. Here's an honest comparison, not a sales pitch
 for any of them.
 
-| | Selenium | Cypress | Playwright |
-|---|---|---|---|
-| Protocol | W3C WebDriver (industry standard) | Runs inside the browser, alongside your app | Browser vendor protocols (CDP for Chromium, custom for Firefox/WebKit) |
-| Languages | Java, Python, C#, JS, Ruby, and more | JavaScript/TypeScript only | JS/TS, Python, Java, .NET |
-| Browsers | Broadest real-world coverage, incl. older/legacy browsers via drivers | Chromium-family and Firefox | Chromium, Firefox, WebKit |
-| Auto-waiting | Largely manual (explicit waits) unless using newer relative locators | Strong, built-in retry-ability | Strong, built-in actionability checks |
-| Multi-tab / multi-origin | Supported, if sometimes clunky | Historically constrained by running in-browser; has added cross-origin support over time | Native — contexts and pages handle this cleanly by design |
-| Debugging tooling | Depends heavily on IDE/framework choice | Excellent time-travel debugger in its own runner | Trace Viewer, UI Mode, codegen — strong, purpose-built tooling |
-| Maturity/ecosystem | Oldest, most mature, huge community and grid infrastructure (Selenium Grid) | Mature, large community, strong DX focus | Newer but rapidly adopted; backed by Microsoft, active development |
+|                          | Selenium                                                                    | Cypress                                                                                  | Playwright                                                             |
+| ------------------------ | --------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| Protocol                 | W3C WebDriver (industry standard)                                           | Runs inside the browser, alongside your app                                              | Browser vendor protocols (CDP for Chromium, custom for Firefox/WebKit) |
+| Languages                | Java, Python, C#, JS, Ruby, and more                                        | JavaScript/TypeScript only                                                               | JS/TS, Python, Java, .NET                                              |
+| Browsers                 | Broadest real-world coverage, incl. older/legacy browsers via drivers       | Chromium-family and Firefox                                                              | Chromium, Firefox, WebKit                                              |
+| Auto-waiting             | Largely manual (explicit waits) unless using newer relative locators        | Strong, built-in retry-ability                                                           | Strong, built-in actionability checks                                  |
+| Multi-tab / multi-origin | Supported, if sometimes clunky                                              | Historically constrained by running in-browser; has added cross-origin support over time | Native — contexts and pages handle this cleanly by design              |
+| Debugging tooling        | Depends heavily on IDE/framework choice                                     | Excellent time-travel debugger in its own runner                                         | Trace Viewer, UI Mode, codegen — strong, purpose-built tooling         |
+| Maturity/ecosystem       | Oldest, most mature, huge community and grid infrastructure (Selenium Grid) | Mature, large community, strong DX focus                                                 | Newer but rapidly adopted; backed by Microsoft, active development     |
 
 **Selenium's case:** unmatched language and browser breadth (including real legacy browser
 support many enterprises still need), the closest thing to an industry standard protocol
@@ -90,10 +90,10 @@ JS/TS (Python, Java, .NET) is solid but has a smaller community than the JS ecos
 
 <Callout type="qa-insight">
   There's no universally "best" tool here — this is the [context-dependent testing
-  principle](/testing-fundamentals/seven-principles) applied to tool selection. A team with
-  deep Java infrastructure and Selenium Grid already in place has a real cost to switching
-  that a greenfield JS project doesn't. This curriculum teaches Playwright because it's a
-  strong, modern default — not because the alternatives are wrong choices.
+  principle](/testing-fundamentals/seven-principles) applied to tool selection. A team with deep
+  Java infrastructure and Selenium Grid already in place has a real cost to switching that a
+  greenfield JS project doesn't. This curriculum teaches Playwright because it's a strong, modern
+  default — not because the alternatives are wrong choices.
 </Callout>
 
 ## Common mistakes

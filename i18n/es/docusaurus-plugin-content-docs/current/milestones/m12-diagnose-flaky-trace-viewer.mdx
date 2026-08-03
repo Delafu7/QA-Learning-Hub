@@ -1,5 +1,5 @@
 ---
-title: "M12 — Diagnostica una prueba inestable usando el Trace Viewer"
+title: 'M12 — Diagnostica una prueba inestable usando el Trace Viewer'
 description: Usa un archivo de trace para encontrar la causa raíz real de un fallo intermitente que generas tú mismo.
 ---
 
@@ -31,9 +31,9 @@ refleja casi exactamente una causa raíz real y común: una respuesta de red con
 variables, combinada con una aserción que no espera por ella.
 
 ```ts
-import {test, expect} from '@playwright/test';
+import { test, expect } from '@playwright/test';
 
-test('shows the fruit list after loading', async ({page}) => {
+test('shows the fruit list after loading', async ({ page }) => {
   // Inject a random delay to simulate real-world network variance
   await page.route('**/api/v1/fruits', async (route) => {
     await new Promise((resolve) => setTimeout(resolve, Math.random() * 400));
@@ -114,9 +114,9 @@ reintenta hasta que sea verdadera o expire el timeout, a diferencia de `.count()
 <summary>Solución de referencia</summary>
 
 ```ts
-import {test, expect} from '@playwright/test';
+import { test, expect } from '@playwright/test';
 
-test('shows the fruit list after loading', async ({page}) => {
+test('shows the fruit list after loading', async ({ page }) => {
   await page.route('**/api/v1/fruits', async (route) => {
     await new Promise((resolve) => setTimeout(resolve, Math.random() * 400));
     await route.continue();
@@ -134,7 +134,7 @@ test('shows the fruit list after loading', async ({page}) => {
 **Lo que el trace muestra realmente:** en una ejecución fallida de la versión original, la
 instantánea del DOM en el momento en que se ejecuta `.count()` muestra un `<ul>` vacío — el
 retraso inyectado aún no se había resuelto, así que `page.getByRole('listitem')` encontró
-legítimamente cero elementos *en ese instante exacto*. `.count()` no es un bug de
+legítimamente cero elementos _en ese instante exacto_. `.count()` no es un bug de
 Playwright; hizo exactamente lo que está documentado que hace (una consulta única, sin
 reintento) — el bug está en la prueba, por usar una comprobación sin reintento contra
 contenido cuyo momento de llegada no está garantizado que sea inmediato.
@@ -152,7 +152,7 @@ para encontrar rápidamente.
 
 - Amplía el retraso aleatorio inyectado (por ej. hasta 2 segundos) y observa cómo cambia la
   tasa de fallos — ¿empeora, y eso coincide con tu comprensión de por qué?
-- Introduce deliberadamente una causa raíz de inestabilidad *diferente* (estado
+- Introduce deliberadamente una causa raíz de inestabilidad _diferente_ (estado
   compartido entre dos pruebas usando un nombre de elemento de todo fijo) y diagnostica esa
   también, para practicar reconocer una firma de fallo distinta en el trace.
 

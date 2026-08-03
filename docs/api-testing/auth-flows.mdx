@@ -1,5 +1,5 @@
 ---
-title: "Testing Auth Flows"
+title: 'Testing Auth Flows'
 sidebar_position: 5
 description: Testing login, protected endpoints, token expiry, and refresh — using a real, public login API.
 ---
@@ -11,7 +11,7 @@ description: Testing login, protected endpoints, token expiry, and refresh — u
 ## Why this matters in real QA work
 
 Auth bugs are disproportionately severe — a broken login blocks every user, and a broken
-*authorization* check can expose data to people who shouldn't see it. Both deserve
+_authorization_ check can expose data to people who shouldn't see it. Both deserve
 deliberate, explicit API-level tests, not just incidental coverage from testing login
 through the UI once. Examples here use
 [dummyjson.com](https://dummyjson.com/docs/auth) — a free, public API with a real
@@ -20,9 +20,9 @@ login/refresh/protected-endpoint flow and no signup required.
 ## Testing a login endpoint
 
 ```ts
-test('login with valid credentials returns a token', async ({request}) => {
+test('login with valid credentials returns a token', async ({ request }) => {
   const response = await request.post('https://dummyjson.com/auth/login', {
-    data: {username: 'emilys', password: 'emilyspass'},
+    data: { username: 'emilys', password: 'emilyspass' },
   });
 
   expect(response.status()).toBe(200);
@@ -31,9 +31,9 @@ test('login with valid credentials returns a token', async ({request}) => {
   expect(body.refreshToken).toBeDefined();
 });
 
-test('login with an invalid password is rejected', async ({request}) => {
+test('login with an invalid password is rejected', async ({ request }) => {
   const response = await request.post('https://dummyjson.com/auth/login', {
-    data: {username: 'emilys', password: 'wrong-password'},
+    data: { username: 'emilys', password: 'wrong-password' },
   });
 
   expect(response.status()).toBe(400);
@@ -49,14 +49,14 @@ message, not a vague 500 or a misleadingly successful response).
 ## Testing a protected endpoint
 
 ```ts
-test('an authenticated request can access a protected endpoint', async ({request}) => {
+test('an authenticated request can access a protected endpoint', async ({ request }) => {
   const login = await request.post('https://dummyjson.com/auth/login', {
-    data: {username: 'emilys', password: 'emilyspass'},
+    data: { username: 'emilys', password: 'emilyspass' },
   });
-  const {accessToken} = await login.json();
+  const { accessToken } = await login.json();
 
   const response = await request.get('https://dummyjson.com/auth/me', {
-    headers: {Authorization: `Bearer ${accessToken}`},
+    headers: { Authorization: `Bearer ${accessToken}` },
   });
 
   expect(response.status()).toBe(200);
@@ -64,7 +64,7 @@ test('an authenticated request can access a protected endpoint', async ({request
   expect(user.username).toBe('emilys');
 });
 
-test('an unauthenticated request to a protected endpoint is rejected', async ({request}) => {
+test('an unauthenticated request to a protected endpoint is rejected', async ({ request }) => {
   const response = await request.get('https://dummyjson.com/auth/me');
 
   expect(response.status()).toBe(401);
@@ -79,14 +79,14 @@ will never catch.
 ## Testing token refresh
 
 ```ts
-test('a refresh token can be exchanged for a new access token', async ({request}) => {
+test('a refresh token can be exchanged for a new access token', async ({ request }) => {
   const login = await request.post('https://dummyjson.com/auth/login', {
-    data: {username: 'emilys', password: 'emilyspass'},
+    data: { username: 'emilys', password: 'emilyspass' },
   });
-  const {refreshToken} = await login.json();
+  const { refreshToken } = await login.json();
 
   const refreshed = await request.post('https://dummyjson.com/auth/refresh', {
-    data: {refreshToken},
+    data: { refreshToken },
   });
 
   expect(refreshed.status()).toBe(200);
@@ -109,18 +109,18 @@ authentication in the Playwright track](/playwright/level-2-structuring-a-suite/
 applied to pure API tests:
 
 ```ts
-export const test = base.extend<{authenticatedRequest: APIRequestContext}>({
-  authenticatedRequest: async ({playwright}, use) => {
+export const test = base.extend<{ authenticatedRequest: APIRequestContext }>({
+  authenticatedRequest: async ({ playwright }, use) => {
     const loginContext = await playwright.request.newContext();
     const login = await loginContext.post('https://dummyjson.com/auth/login', {
-      data: {username: 'emilys', password: 'emilyspass'},
+      data: { username: 'emilys', password: 'emilyspass' },
     });
-    const {accessToken} = await login.json();
+    const { accessToken } = await login.json();
     await loginContext.dispose();
 
     const authenticatedContext = await playwright.request.newContext({
       baseURL: 'https://dummyjson.com',
-      extraHTTPHeaders: {Authorization: `Bearer ${accessToken}`},
+      extraHTTPHeaders: { Authorization: `Bearer ${accessToken}` },
     });
     await use(authenticatedContext);
     await authenticatedContext.dispose();
@@ -129,7 +129,9 @@ export const test = base.extend<{authenticatedRequest: APIRequestContext}>({
 ```
 
 ```ts
-test('fetching the current user works with the shared authenticated context', async ({authenticatedRequest}) => {
+test('fetching the current user works with the shared authenticated context', async ({
+  authenticatedRequest,
+}) => {
   const response = await authenticatedRequest.get('/auth/me');
   expect(response.status()).toBe(200);
 });
@@ -140,7 +142,7 @@ test('fetching the current user works with the shared authenticated context', as
 - **Only testing that login succeeds, never that it correctly fails.** Both directions are
   real, distinct behaviors that need their own tests.
 - **Never testing an endpoint's authorization boundary — only whether authentication
-  works.** A user being *logged in* and a user being *allowed to do this specific thing* are
+  works.** A user being _logged in_ and a user being _allowed to do this specific thing_ are
   different checks (401 vs. 403, from [HTTP
   Fundamentals](/api-testing/http-fundamentals)) — both need coverage.
 - **Hardcoding a token captured once, rather than generating one per test run.** Tokens

@@ -1,5 +1,5 @@
 ---
-title: "M13 — Revisa un PR de automatización mal escrito"
+title: 'M13 — Revisa un PR de automatización mal escrito'
 description: Produce una lista de comentarios de revisión para un PR lleno de antipatrones de automatización.
 ---
 
@@ -28,11 +28,11 @@ Un compañero de equipo ha abierto un PR añadiendo pruebas de checkout. El CI e
 Te ha pedido que lo revises antes de hacer merge. Aquí está el diff:
 
 ```ts title="tests/checkout.spec.ts (new file)"
-import {test, expect} from '@playwright/test';
+import { test, expect } from '@playwright/test';
 
 let sharedOrderId;
 
-test('checkout test', async ({page}) => {
+test('checkout test', async ({ page }) => {
   await page.goto('https://shop.example.com/login');
   await page.fill('#email', 'testuser@example.com');
   await page.fill('#password', 'Password123');
@@ -58,7 +58,7 @@ test('checkout test', async ({page}) => {
   console.log('order created: ' + sharedOrderId);
 });
 
-test('order confirmation test', async ({page}) => {
+test('order confirmation test', async ({ page }) => {
   await page.goto('https://shop.example.com/login');
   await page.fill('#email', 'testuser@example.com');
   await page.fill('#password', 'Password123');
@@ -120,27 +120,27 @@ pasa si Playwright ejecuta estas dos pruebas en paralelo, o en un orden diferent
 1. **Orden de pruebas dependiente.** `sharedOrderId` es establecido por la primera prueba y
    leído por la segunda — la segunda prueba depende silenciosamente de que la primera se
    haya ejecutado, en orden, en el mismo worker. Se rompe bajo paralelización o `--shard`, y
-   falla de forma confusa si se ejecuta sola. *Solución: cada prueba debería crear su propia
-   orden (vía API, idealmente — ver el siguiente hallazgo).*
+   falla de forma confusa si se ejecuta sola. _Solución: cada prueba debería crear su propia
+   orden (vía API, idealmente — ver el siguiente hallazgo)._
 2. **Login compartido codificado en duro.** `testuser@example.com` es usado, sin
    parametrizar, por ambas pruebas — un riesgo real de contención entre pruebas si esta
    suite crece y se ejecuta en paralelo contra un entorno compartido.
 3. **Sopa de XPath/CSS.** `body > div.app > div.catalog > div:nth-child(3) > button` es
-   máximamente frágil — atado a la posición y estructura exacta del DOM. *Solución:
-   localizador basado en rol, acotado al producto específico por nombre/texto.*
+   máximamente frágil — atado a la posición y estructura exacta del DOM. _Solución:
+   localizador basado en rol, acotado al producto específico por nombre/texto._
 4. **Sleeps por todas partes.** Cinco llamadas separadas a `waitForTimeout`, ninguna
-   esperando por una condición específica. *Solución: aserciones web-first sobre el estado
+   esperando por una condición específica. _Solución: aserciones web-first sobre el estado
    resultante real después de cada acción (por ej. `await expect(page).toHaveURL(/\/cart/)`
-   después de navegar al carrito).*
+   después de navegar al carrito)._
 5. **Login por UI en cada prueba.** Ambas pruebas inician sesión a través de la UI desde
-   cero. *Solución: `storageState` + un proyecto de setup, según
-   [Autenticación](/playwright/level-2-structuring-a-suite/authentication).*
+   cero. _Solución: `storageState` + un proyecto de setup, según
+   [Autenticación](/playwright/level-2-structuring-a-suite/authentication)._
 6. **Lógica condicional en una prueba.** La rama
    `if (await page.locator('.promo-code-input').isVisible())` significa que esta prueba
    cubre silenciosamente dos escenarios diferentes dependiendo de un estado de página
    impredecible, sin garantía de que ninguna rama se ejecute en una ejecución dada.
-   *Solución: dividir en dos pruebas explícitas, o forzar el escenario de forma
-   determinista mediante datos de prueba sembrados.*
+   _Solución: dividir en dos pruebas explícitas, o forzar el escenario de forma
+   determinista mediante datos de prueba sembrados._
 7. **Nombres de prueba vagos.** `'checkout test'` y `'order confirmation test'` no
    describen el comportamiento específico que se verifica — una notificación de fallo para
    cualquiera de ellas te dice casi nada.
@@ -162,10 +162,14 @@ pasa si Playwright ejecuta estas dos pruebas en paralelo, o en un orden diferent
 > prueba (o en una fixture compartida) en lugar de depender de estado a nivel de módulo de
 > la primera prueba?
 
+<!-- -->
+
 > **El selector `nth-child` para el elemento del catálogo:** Esto se romperá con
 > cualquier cambio de diseño no relacionado en la página del catálogo. ¿Podríamos añadir
 > un `data-testid` a cada tarjeta de producto, o seleccionar por el nombre visible del
 > producto con `getByRole('button', {name: '...'})` acotado al producto?
+
+<!-- -->
 
 > **Las cinco llamadas a `waitForTimeout`:** Estas hacen que la suite sea a la vez más
 > lenta de lo necesario y aun así no completamente confiable — un runner de CI lento

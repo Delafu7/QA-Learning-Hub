@@ -1,4 +1,4 @@
-import React, {createContext, useContext, useEffect, useState, type ReactNode} from 'react';
+import React, { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 
 const STORAGE_KEY = 'qa-hub:milestone-progress';
 
@@ -36,7 +36,7 @@ function writeProgress(progress: ProgressMap): void {
 
 const ProgressContext = createContext<ProgressContextValue | null>(null);
 
-export function ProgressProvider({children}: {children: ReactNode}): React.ReactElement {
+export function ProgressProvider({ children }: { children: ReactNode }): React.ReactElement {
   const [progress, setProgress] = useState<ProgressMap>({});
   const [isReady, setIsReady] = useState(false);
 
@@ -48,14 +48,14 @@ export function ProgressProvider({children}: {children: ReactNode}): React.React
 
   const toggle = (id: string) => {
     setProgress((prev) => {
-      const next = {...prev, [id]: !prev[id]};
+      const next = { ...prev, [id]: !prev[id] };
       writeProgress(next);
       return next;
     });
   };
 
   return (
-    <ProgressContext.Provider value={{progress, toggle, isReady}}>
+    <ProgressContext.Provider value={{ progress, toggle, isReady }}>
       {children}
     </ProgressContext.Provider>
   );

@@ -1,5 +1,5 @@
 ---
-title: "M13 — Review a badly written automation PR"
+title: 'M13 — Review a badly written automation PR'
 description: Produce a review comment list for a PR full of automation anti-patterns.
 ---
 
@@ -27,11 +27,11 @@ A teammate has opened a PR adding checkout tests. CI is green. They've asked you
 it before merging. Here's the diff:
 
 ```ts title="tests/checkout.spec.ts (new file)"
-import {test, expect} from '@playwright/test';
+import { test, expect } from '@playwright/test';
 
 let sharedOrderId;
 
-test('checkout test', async ({page}) => {
+test('checkout test', async ({ page }) => {
   await page.goto('https://shop.example.com/login');
   await page.fill('#email', 'testuser@example.com');
   await page.fill('#password', 'Password123');
@@ -57,7 +57,7 @@ test('checkout test', async ({page}) => {
   console.log('order created: ' + sharedOrderId);
 });
 
-test('order confirmation test', async ({page}) => {
+test('order confirmation test', async ({ page }) => {
   await page.goto('https://shop.example.com/login');
   await page.fill('#email', 'testuser@example.com');
   await page.fill('#password', 'Password123');
@@ -120,22 +120,22 @@ Playwright runs these two tests in parallel, or in a different order?
 1. **Dependent test ordering.** `sharedOrderId` is set by the first test and read by the
    second — the second test silently depends on the first having run, in order, in the same
    worker. Breaks under parallelization or `--shard`, and fails confusingly if run alone.
-   *Fix: each test should create its own order (via API, ideally — see next finding).*
+   _Fix: each test should create its own order (via API, ideally — see next finding)._
 2. **Hard-coded shared login.** `testuser@example.com` is used, unparameterized, by both
    tests — a real risk of cross-test contention if this suite grows and runs in parallel
    against a shared environment.
 3. **XPath/CSS soup.** `body > div.app > div.catalog > div:nth-child(3) > button` is
-   maximally brittle — tied to exact DOM position and structure. *Fix: role-based locator,
-   scoped to the specific product by name/text.*
+   maximally brittle — tied to exact DOM position and structure. _Fix: role-based locator,
+   scoped to the specific product by name/text._
 4. **Sleeps everywhere.** Five separate `waitForTimeout` calls, none waiting for a specific
-   condition. *Fix: web-first assertions on the actual resulting state after each action
-   (e.g. `await expect(page).toHaveURL(/\/cart/)` after navigating to cart).*
-5. **UI login in every test.** Both tests log in through the UI from scratch. *Fix:
-   `storageState` + a setup project, per [Authentication](/playwright/level-2-structuring-a-suite/authentication).*
+   condition. _Fix: web-first assertions on the actual resulting state after each action
+   (e.g. `await expect(page).toHaveURL(/\/cart/)` after navigating to cart)._
+5. **UI login in every test.** Both tests log in through the UI from scratch. _Fix:
+   `storageState` + a setup project, per [Authentication](/playwright/level-2-structuring-a-suite/authentication)._
 6. **Conditional logic in a test.** The `if (await page.locator('.promo-code-input').isVisible())`
    branch means this test silently covers two different scenarios depending on unpredictable
-   page state, with no guarantee either branch runs on a given execution. *Fix: split into
-   two explicit tests, or force the scenario deterministically via seeded test data.*
+   page state, with no guarantee either branch runs on a given execution. _Fix: split into
+   two explicit tests, or force the scenario deterministically via seeded test data._
 7. **Vague test names.** `'checkout test'` and `'order confirmation test'` don't describe
    the specific behavior being verified — a failure notification for either tells you almost
    nothing.
@@ -150,14 +150,18 @@ Playwright runs these two tests in parallel, or in a different order?
 **Review comments** (a sample of how these would read on an actual PR):
 
 > **Line with `sharedOrderId`:** This creates a hard dependency between the two tests — `order
-> confirmation test` will fail if run alone, in a different order, or in parallel with
+confirmation test` will fail if run alone, in a different order, or in parallel with
 > `checkout test`. Can we create the order via API directly in the second test (or in a
 > shared fixture) instead of depending on module-level state from the first test?
+
+<!-- -->
 
 > **The `nth-child` selector for the catalog item:** This will break on any unrelated layout
 > change to the catalog page. Could we add a `data-testid` to each product card, or select
 > by the product's visible name with `getByRole('button', {name: '...'})` scoped to the
 > product?
+
+<!-- -->
 
 > **The five `waitForTimeout` calls:** These make the suite both slower than necessary and
 > still not fully reliable — a slow CI runner could still race past a 1-2 second sleep. Can

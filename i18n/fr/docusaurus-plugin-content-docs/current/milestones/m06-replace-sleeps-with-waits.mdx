@@ -1,5 +1,5 @@
 ---
-title: "M06 — Remplacez les sleeps par de vraies attentes"
+title: 'M06 — Remplacez les sleeps par de vraies attentes'
 description: Trouvez chaque waitForTimeout dans une suite et remplacez-le par une attente déterministe.
 ---
 
@@ -31,7 +31,7 @@ a rencontré des échecs intermittents et les a « corrigés » en ajoutant des 
 le test semblait échouer :
 
 ```ts
-test('adding and filtering todos', async ({page}) => {
+test('adding and filtering todos', async ({ page }) => {
   await page.goto('https://demo.playwright.dev/todomvc');
   await page.waitForTimeout(1000); // wait for page to load
 
@@ -43,11 +43,11 @@ test('adding and filtering todos', async ({page}) => {
   await page.getByPlaceholder('What needs to be done?').press('Enter');
   await page.waitForTimeout(500);
 
-  const item = page.getByTestId('todo-item').filter({hasText: 'Buy milk'});
+  const item = page.getByTestId('todo-item').filter({ hasText: 'Buy milk' });
   await item.getByRole('checkbox').check();
   await page.waitForTimeout(1000); // wait for the class to update
 
-  await page.getByRole('link', {name: 'Active'}).click();
+  await page.getByRole('link', { name: 'Active' }).click();
   await page.waitForTimeout(1000); // wait for the filter to apply
 
   const remaining = await page.locator('[data-testid="todo-item"]').count();
@@ -72,8 +72,8 @@ test('adding and filtering todos', async ({page}) => {
 - Le test passe toujours de manière fiable (exécutez-le au moins 5 fois de suite avec
   `--repeat-each=5` pour le confirmer).
 - La version réécrite est mesurablement plus rapide que l'originale.
-- Chaque attente supprimée est remplacée par quelque chose qui attend une *condition
-  spécifique*, pas simplement supprimée sans rien à la place là où une vraie condition
+- Chaque attente supprimée est remplacée par quelque chose qui attend une _condition
+  spécifique_, pas simplement supprimée sans rien à la place là où une vraie condition
   nécessitait une attente.
 
 ## Indices
@@ -103,7 +103,7 @@ liste des éléments visibles ? Vérifiez cela directement.
 <summary>Solution de référence</summary>
 
 ```ts
-test('adding and filtering todos', async ({page}) => {
+test('adding and filtering todos', async ({ page }) => {
   await page.goto('https://demo.playwright.dev/todomvc');
   // Aucune attente nécessaire : l'action suivante (fill) attend déjà
   // que le champ soit actionnable.
@@ -118,13 +118,13 @@ test('adding and filtering todos', async ({page}) => {
   await page.getByPlaceholder('What needs to be done?').fill('Walk the dog');
   await page.getByPlaceholder('What needs to be done?').press('Enter');
 
-  const item = page.getByTestId('todo-item').filter({hasText: 'Buy milk'});
+  const item = page.getByTestId('todo-item').filter({ hasText: 'Buy milk' });
   await item.getByRole('checkbox').check();
   // Attend la condition SPÉCIFIQUE (classe "completed" appliquée) au
   // lieu d'une durée arbitraire :
   await expect(item).toHaveClass(/completed/);
 
-  await page.getByRole('link', {name: 'Active'}).click();
+  await page.getByRole('link', { name: 'Active' }).click();
   // Attend la condition spécifique (seulement 1 élément visible sous
   // Active) via une assertion web-first, qui réessaie jusqu'à ce que
   // ce soit vrai :
@@ -156,9 +156,9 @@ quelle que soit la rapidité réelle de réponse de l'application.
 <Checklist
   id="m06-self-assessment"
   items={[
-    "Aucun appel à waitForTimeout ne subsiste dans mon test réécrit",
-    'Le test a réussi 5/5 fois lors d\'une exécution repeat-each, pas seulement une fois',
-    "Je peux expliquer quelle condition spécifique a remplacé chaque sleep supprimé",
+    'Aucun appel à waitForTimeout ne subsiste dans mon test réécrit',
+    "Le test a réussi 5/5 fois lors d'une exécution repeat-each, pas seulement une fois",
+    'Je peux expliquer quelle condition spécifique a remplacé chaque sleep supprimé',
     "J'ai mesuré et je peux indiquer la différence de vitesse entre les deux versions",
   ]}
 />

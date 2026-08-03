@@ -1,4 +1,4 @@
-import React, {useEffect, useState} from 'react';
+import React, { useEffect, useState } from 'react';
 import clsx from 'clsx';
 import styles from './styles.module.css';
 
@@ -25,7 +25,7 @@ function readChecked(id: string, length: number): boolean[] {
   }
 }
 
-export default function Checklist({id, items}: ChecklistProps): React.ReactElement {
+export default function Checklist({ id, items }: ChecklistProps): React.ReactElement {
   const [checked, setChecked] = useState<boolean[]>(() => new Array(items.length).fill(false));
 
   useEffect(() => {

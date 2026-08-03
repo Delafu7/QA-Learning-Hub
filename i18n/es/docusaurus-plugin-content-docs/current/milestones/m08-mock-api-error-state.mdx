@@ -1,5 +1,5 @@
 ---
-title: "M08 — Simula una respuesta de API para probar un estado de error"
+title: 'M08 — Simula una respuesta de API para probar un estado de error'
 description: Usa interceptación de rutas para forzar estados de error y vacío y verifica que la app degrade correctamente.
 ---
 
@@ -82,14 +82,14 @@ vacío que puede o no existir.
 let apiWasCalled = false;
 await page.route('**/api/v1/fruits', async (route) => {
   apiWasCalled = true;
-  await route.fulfill({json: []});
+  await route.fulfill({ json: [] });
 });
 await page.goto('https://demo.playwright.dev/api-mocking/');
 // ... tus aserciones sobre el estado resultante de la UI ...
 expect(apiWasCalled).toBe(true); // confirma que tu manejador se ejecutó
 ```
 
-Esto confirma que *tu manejador* se ejecutó — combinado con que la app muestre datos
+Esto confirma que _tu manejador_ se ejecutó — combinado con que la app muestre datos
 simulados (no reales), demuestra que el backend real nunca fue alcanzado.
 
 </details>
@@ -100,14 +100,14 @@ simulados (no reales), demuestra que el backend real nunca fue alcanzado.
 <summary>Solución de referencia</summary>
 
 ```ts
-import {test, expect} from '@playwright/test';
+import { test, expect } from '@playwright/test';
 
-test('shows no fruits when the API returns an empty list', async ({page}) => {
+test('shows no fruits when the API returns an empty list', async ({ page }) => {
   let apiWasCalled = false;
 
   await page.route('**/api/v1/fruits', async (route) => {
     apiWasCalled = true;
-    await route.fulfill({json: []});
+    await route.fulfill({ json: [] });
   });
 
   await page.goto('https://demo.playwright.dev/api-mocking/');
@@ -116,12 +116,12 @@ test('shows no fruits when the API returns an empty list', async ({page}) => {
   expect(apiWasCalled).toBe(true);
 });
 
-test('does not show real fruit data when the API returns a 500', async ({page}) => {
+test('does not show real fruit data when the API returns a 500', async ({ page }) => {
   await page.route('**/api/v1/fruits', async (route) => {
     await route.fulfill({
       status: 500,
       contentType: 'application/json',
-      body: JSON.stringify({error: 'Internal server error'}),
+      body: JSON.stringify({ error: 'Internal server error' }),
     });
   });
 
@@ -134,21 +134,21 @@ test('does not show real fruit data when the API returns a 500', async ({page}) 
 ```
 
 <Callout type="qa-insight">
-  Nota que la aserción de la segunda prueba es deliberadamente conservadora — demuestra que
-  los datos reales no se filtraron, sin afirmar sobre un estado de error de UI específico
-  que las instrucciones de este hito te pidieron *a ti* descubrir ejecutando realmente la
-  app. Si tu propia exploración en la tarea 3 encontró un mensaje de error o indicador de
-  carga específico, añádelo como una aserción adicional y más fuerte en tu propia versión —
-  eso es una mejora genuina, y es exactamente el tipo de hallazgo que vale la pena reportar
-  a desarrollo si la app actualmente no muestra **ninguna** retroalimentación visible ante
-  un 500 (un bug real y común que este ejercicio está diseñado para revelar).
+  Nota que la aserción de la segunda prueba es deliberadamente conservadora — demuestra que los
+  datos reales no se filtraron, sin afirmar sobre un estado de error de UI específico que las
+  instrucciones de este hito te pidieron *a ti* descubrir ejecutando realmente la app. Si tu propia
+  exploración en la tarea 3 encontró un mensaje de error o indicador de carga específico, añádelo
+  como una aserción adicional y más fuerte en tu propia versión — eso es una mejora genuina, y es
+  exactamente el tipo de hallazgo que vale la pena reportar a desarrollo si la app actualmente no
+  muestra **ninguna** retroalimentación visible ante un 500 (un bug real y común que este ejercicio
+  está diseñado para revelar).
 </Callout>
 
 </details>
 
 ## Objetivos adicionales
 
-- Si tu exploración en la tarea 3 reveló que la app no muestra *ninguna* retroalimentación
+- Si tu exploración en la tarea 3 reveló que la app no muestra _ninguna_ retroalimentación
   visible ante un 500 (un bug real del mundo real, común), escribe un reporte de bug de un
   párrafo usando el formato de [Reporte de bugs](/qa-process/bug-reporting).
 - Añade un tercer escenario: una respuesta lenta (`route.fulfill` tras un retraso

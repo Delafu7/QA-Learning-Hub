@@ -1,7 +1,7 @@
 import React from 'react';
 import Translate from '@docusaurus/Translate';
-import {useProgress} from '@site/src/components/ProgressContext';
-import type {MilestoneMeta} from '@site/src/data/milestones';
+import { useProgress } from '@site/src/components/ProgressContext';
+import type { MilestoneMeta } from '@site/src/data/milestones';
 import styles from './styles.module.css';
 
 export default function ProgressTracker({
@@ -9,7 +9,7 @@ export default function ProgressTracker({
 }: {
   milestones: MilestoneMeta[];
 }): React.ReactElement {
-  const {progress} = useProgress();
+  const { progress } = useProgress();
   const completed = milestones.filter((m) => progress[m.id]).length;
   const total = milestones.length;
   const percent = total === 0 ? 0 : Math.round((completed / total) * 100);
@@ -21,7 +21,7 @@ export default function ProgressTracker({
           <Translate id="progressTracker.heading">Your progress</Translate>
         </span>
         <span>
-          <Translate id="progressTracker.count" values={{completed, total}}>
+          <Translate id="progressTracker.count" values={{ completed, total }}>
             {'{completed} / {total} complete'}
           </Translate>
         </span>
@@ -29,7 +29,7 @@ export default function ProgressTracker({
       <div className={styles.barTrack}>
         <div
           className={styles.barFill}
-          style={{width: `${percent}%`}}
+          style={{ width: `${percent}%` }}
           role="progressbar"
           aria-valuenow={percent}
           aria-valuemin={0}

@@ -31,14 +31,14 @@ random values in the range.
 
 ## Worked example: a discount code field, 3–10 characters
 
-| Test point | Value | Expected |
-|---|---|---|
-| Below minimum | 2 characters | Rejected |
-| At minimum | 3 characters | Accepted |
-| Just above minimum | 4 characters | Accepted |
-| Just below maximum | 9 characters | Accepted |
-| At maximum | 10 characters | Accepted |
-| Above maximum | 11 characters | Rejected |
+| Test point         | Value         | Expected |
+| ------------------ | ------------- | -------- |
+| Below minimum      | 2 characters  | Rejected |
+| At minimum         | 3 characters  | Accepted |
+| Just above minimum | 4 characters  | Accepted |
+| Just below maximum | 9 characters  | Accepted |
+| At maximum         | 10 characters | Accepted |
+| Above maximum      | 11 characters | Rejected |
 
 If the actual validation code says `length < 3 || length > 10` (correct) vs. accidentally
 `length <= 3 || length >= 10` (off-by-one, silently rejecting the 3- and 10-character cases
@@ -47,10 +47,9 @@ that should be valid), only a test sitting exactly at the boundary catches it. A
 about boundaries — would pass against the buggy code and miss the bug entirely.
 
 <Callout type="pitfall">
-  "Inclusive vs. exclusive" is the detail that makes or breaks this technique. Always confirm
-  from the spec (or by asking) whether the boundary value itself is valid or invalid before
-  writing the test — guessing wrong means your "correct" test is actually checking the wrong
-  behavior.
+  "Inclusive vs. exclusive" is the detail that makes or breaks this technique. Always confirm from
+  the spec (or by asking) whether the boundary value itself is valid or invalid before writing the
+  test — guessing wrong means your "correct" test is actually checking the wrong behavior.
 </Callout>
 
 ## Where boundaries show up beyond numeric ranges

@@ -8,13 +8,17 @@
     // Long lines are fine in prose; we wrap manually where it helps.
     "MD013": false,
     // Same heading text repeats across independent pages (e.g. "Common mistakes").
-    "MD024": { "siblings_only": true }
+    "MD024": { "siblings_only": true },
+    // Pages set frontmatter title (page <title>/sidebar label) AND a body H1
+    // (visible page heading) by convention — don't count the former as a
+    // heading when checking for multiple top-level headings.
+    "MD025": { "front_matter_title": "" },
   },
   "globs": ["**/*.md", "**/*.mdx"],
   "ignores": [
     "node_modules/**",
     "build/**",
     ".docusaurus/**",
-    "i18n/**/docusaurus-plugin-content-docs/current.json"
-  ]
+    "i18n/**/docusaurus-plugin-content-docs/current.json",
+  ],
 }

@@ -86,14 +86,14 @@ qui peut exister ou non.
 let apiWasCalled = false;
 await page.route('**/api/v1/fruits', async (route) => {
   apiWasCalled = true;
-  await route.fulfill({json: []});
+  await route.fulfill({ json: [] });
 });
 await page.goto('https://demo.playwright.dev/api-mocking/');
 // ... vos assertions sur l'état résultant de l'UI ...
 expect(apiWasCalled).toBe(true); // confirme que votre gestionnaire s'est exécuté
 ```
 
-Cela confirme que *votre gestionnaire* s'est exécuté — combiné au fait que l'application
+Cela confirme que _votre gestionnaire_ s'est exécuté — combiné au fait que l'application
 affiche des données simulées (pas réelles), cela démontre que le backend réel n'a jamais été
 atteint.
 
@@ -105,14 +105,14 @@ atteint.
 <summary>Solution de référence</summary>
 
 ```ts
-import {test, expect} from '@playwright/test';
+import { test, expect } from '@playwright/test';
 
-test('shows no fruits when the API returns an empty list', async ({page}) => {
+test('shows no fruits when the API returns an empty list', async ({ page }) => {
   let apiWasCalled = false;
 
   await page.route('**/api/v1/fruits', async (route) => {
     apiWasCalled = true;
-    await route.fulfill({json: []});
+    await route.fulfill({ json: [] });
   });
 
   await page.goto('https://demo.playwright.dev/api-mocking/');
@@ -121,12 +121,12 @@ test('shows no fruits when the API returns an empty list', async ({page}) => {
   expect(apiWasCalled).toBe(true);
 });
 
-test('does not show real fruit data when the API returns a 500', async ({page}) => {
+test('does not show real fruit data when the API returns a 500', async ({ page }) => {
   await page.route('**/api/v1/fruits', async (route) => {
     await route.fulfill({
       status: 500,
       contentType: 'application/json',
-      body: JSON.stringify({error: 'Internal server error'}),
+      body: JSON.stringify({ error: 'Internal server error' }),
     });
   });
 
@@ -139,22 +139,22 @@ test('does not show real fruit data when the API returns a 500', async ({page}) 
 ```
 
 <Callout type="qa-insight">
-  Remarquez que l'assertion du second test est délibérément conservatrice — elle prouve que
-  les vraies données n'ont pas fuité, sans affirmer un état d'erreur d'UI spécifique que les
+  Remarquez que l'assertion du second test est délibérément conservatrice — elle prouve que les
+  vraies données n'ont pas fuité, sans affirmer un état d'erreur d'UI spécifique que les
   instructions de ce jalon vous demandaient de découvrir *vous-même* en exécutant réellement
   l'application. Si votre propre exploration à la tâche 3 a révélé un message d'erreur ou un
-  indicateur de chargement spécifique, ajoutez-le comme assertion supplémentaire et plus
-  forte dans votre propre version — c'est une amélioration authentique, et c'est exactement
-  le genre de découverte qui mérite d'être signalée aux développeurs si l'application
-  n'affiche actuellement **aucun** retour visible sur une erreur 500 (un vrai bug courant que
-  cet exercice est conçu pour révéler).
+  indicateur de chargement spécifique, ajoutez-le comme assertion supplémentaire et plus forte dans
+  votre propre version — c'est une amélioration authentique, et c'est exactement le genre de
+  découverte qui mérite d'être signalée aux développeurs si l'application n'affiche actuellement
+  **aucun** retour visible sur une erreur 500 (un vrai bug courant que cet exercice est conçu pour
+  révéler).
 </Callout>
 
 </details>
 
 ## Objectifs bonus
 
-- Si votre exploration à la tâche 3 a révélé que l'application n'affiche *aucun* retour
+- Si votre exploration à la tâche 3 a révélé que l'application n'affiche _aucun_ retour
   visible sur une erreur 500 (un vrai bug courant), rédigez un rapport de bug d'un
   paragraphe en utilisant le format de [Rapport de bugs](/qa-process/bug-reporting).
 - Ajoutez un troisième scénario : une réponse lente (`route.fulfill` après un délai
@@ -168,6 +168,6 @@ test('does not show real fruit data when the API returns a 500', async ({page}) 
     "J'ai exécuté chaque scénario en headed et basé mes assertions sur ce que j'ai réellement observé",
     "Au moins un test prouve que l'API réelle n'a jamais été atteinte",
     "Aucun test n'utilise waitForTimeout",
-    'Je peux expliquer la différence entre « la simulation a fonctionné » et « l\'application l\'a géré correctement »',
+    "Je peux expliquer la différence entre « la simulation a fonctionné » et « l'application l'a géré correctement »",
   ]}
 />

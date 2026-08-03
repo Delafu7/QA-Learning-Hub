@@ -1,5 +1,5 @@
 ---
-title: "M14 — Capstone : domptez une suite de tests instable"
+title: 'M14 — Capstone : domptez une suite de tests instable'
 description: Combinez triage, politique de quarantaine et changements CI pour stabiliser une suite instable de bout en bout.
 ---
 
@@ -33,12 +33,12 @@ Vous avez hérité de cette suite. Les deux tests sont véritablement instables,
 raisons différentes :
 
 ```ts title="tests/fruits.spec.ts"
-import {test, expect} from '@playwright/test';
+import { test, expect } from '@playwright/test';
 
 // Anti-pattern, planted deliberately: module-level state shared across tests
 let requestLog: string[] = [];
 
-test('fruit list loads without duplicate requests', async ({page}) => {
+test('fruit list loads without duplicate requests', async ({ page }) => {
   await page.route('**/api/v1/fruits', async (route) => {
     requestLog.push(route.request().url());
     await new Promise((resolve) => setTimeout(resolve, Math.random() * 300));
@@ -52,7 +52,7 @@ test('fruit list loads without duplicate requests', async ({page}) => {
   expect(requestLog.length).toBe(1);
 });
 
-test('a second visit also loads the fruit list', async ({page}) => {
+test('a second visit also loads the fruit list', async ({ page }) => {
   await page.route('**/api/v1/fruits', async (route) => {
     requestLog.push(route.request().url());
     await route.continue();
@@ -118,7 +118,7 @@ test('a second visit also loads the fruit list', async ({page}) => {
 <summary>Indice 1 — le vrai bug du test 2</summary>
 
 `requestLog` est déclaré une fois, au niveau du module, et les deux tests écrivent dans le
-*même* tableau. Si le test 1 s'exécute en premier dans le même worker, au moment où le test
+_même_ tableau. Si le test 1 s'exécute en premier dans le même worker, au moment où le test
 2 s'exécute, `requestLog` peut déjà contenir l'URL du test 1 — faisant échouer
 `expect(requestLog.length).toBe(1)` du test 2 selon l'ordre d'exécution et l'affectation
 du worker, pas à cause de quoi que ce soit que le test 2 lui-même ait fait de mal.
@@ -141,9 +141,9 @@ interférence entre tests quel que soit l'ordre d'exécution ou le parallélisme
 <summary>Solution de référence</summary>
 
 ```ts title="tests/fruits.spec.ts (fixed)"
-import {test, expect} from '@playwright/test';
+import { test, expect } from '@playwright/test';
 
-test('fruit list loads without duplicate requests', async ({page}) => {
+test('fruit list loads without duplicate requests', async ({ page }) => {
   const requestLog: string[] = []; // scoped to this test only
 
   await page.route('**/api/v1/fruits', async (route) => {
@@ -160,7 +160,7 @@ test('fruit list loads without duplicate requests', async ({page}) => {
   expect(requestLog.length).toBe(1);
 });
 
-test('a second visit also loads the fruit list', async ({page}) => {
+test('a second visit also loads the fruit list', async ({ page }) => {
   const requestLog: string[] = []; // its own, independent array
 
   await page.route('**/api/v1/fruits', async (route) => {
@@ -184,9 +184,9 @@ test('a second visit also loads the fruit list', async ({page}) => {
 ```markdown
 # QUARANTINE.md
 
-| Test | Quarantined on | Owner | Fix by |
-|---|---|---|---|
-| *(example)* `tests/checkout.spec.ts > applies a promo code` | 2026-01-15 | @alex | 2026-02-15 |
+| Test                                                        | Quarantined on | Owner | Fix by     |
+| ----------------------------------------------------------- | -------------- | ----- | ---------- |
+| _(example)_ `tests/checkout.spec.ts > applies a promo code` | 2026-01-15     | @alex | 2026-02-15 |
 
 Quarantined tests are tagged `@quarantine` and excluded from the blocking CI gate via
 `--grep-invert @quarantine`. They still run on a separate, non-blocking schedule so we keep
@@ -196,8 +196,8 @@ silently left quarantined indefinitely.
 ```
 
 **Pourquoi ce sont des bugs véritablement différents, et pourquoi cela compte :** le
-problème du test 1 est *temporel* (vérifier avant que les données n'arrivent) ; le problème
-du test 2 est *spatial* (partager de l'état entre des tests indépendants). Les deux se
+problème du test 1 est _temporel_ (vérifier avant que les données n'arrivent) ; le problème
+du test 2 est _spatial_ (partager de l'état entre des tests indépendants). Les deux se
 ressemblent de l'extérieur — « parfois ce test échoue tout simplement » — mais ils
 nécessitent des diagnostics différents (une trace pour le premier, un raisonnement sur la
 portée et l'ordre d'exécution pour le second) et des corrections différentes. C'est
@@ -227,7 +227,7 @@ l'autre aurait rendu le symptôme plus discret sans corriger aucune cause réell
     "J'ai une preuve concrète du taux d'échec avant/après pour les deux tests originaux",
     'Je peux expliquer pourquoi les deux bugs nécessitaient des diagnostics et des corrections différents',
     'Les deux tests corrigés ont passé une vraie exécution repeat-each à au moins 15/15',
-    'Mon mécanisme de quarantaine exclut réellement les tests étiquetés d\'une commande CI bloquante',
+    "Mon mécanisme de quarantaine exclut réellement les tests étiquetés d'une commande CI bloquante",
     'Mon QUARANTINE.md enregistre le responsable et la date de correction, pas juste une liste de noms de tests',
   ]}
 />

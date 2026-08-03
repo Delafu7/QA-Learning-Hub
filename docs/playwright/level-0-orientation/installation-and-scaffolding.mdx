@@ -1,5 +1,5 @@
 ---
-title: "Installation and Project Scaffolding"
+title: 'Installation and Project Scaffolding'
 sidebar_position: 3
 description: Scaffold a project, understand what it generates, and run your first test headed and headless.
 ---
@@ -31,7 +31,7 @@ WebKit so all three are available locally.
 
 ## What gets generated
 
-```
+```text
 playwright-first-project/
 ├── tests/
 │   └── example.spec.ts       # a sample test, safe to delete
@@ -52,9 +52,9 @@ Replace the contents of `tests/example.spec.ts` (or add a new file, e.g.
 `tests/todomvc.spec.ts`) with a real test against a public demo app:
 
 ```ts
-import {test, expect} from '@playwright/test';
+import { test, expect } from '@playwright/test';
 
-test('adding a todo item shows it in the list', async ({page}) => {
+test('adding a todo item shows it in the list', async ({ page }) => {
   await page.goto('https://demo.playwright.dev/todomvc');
   await page.getByPlaceholder('What needs to be done?').fill('Buy milk');
   await page.getByPlaceholder('What needs to be done?').press('Enter');
@@ -85,9 +85,9 @@ a new test and want to see what's happening — but switch back to headless once
 working; there's no ongoing reason to run day-to-day test execution headed.
 
 <Callout type="tip">
-  After running tests, Playwright writes an HTML report. Open it with `npx playwright show-report`
-  — it's often faster to read a failure here than to scroll back through terminal output,
-  especially once a suite has more than a handful of tests.
+  After running tests, Playwright writes an HTML report. Open it with `npx playwright show-report` —
+  it's often faster to read a failure here than to scroll back through terminal output, especially
+  once a suite has more than a handful of tests.
 </Callout>
 
 ## Common mistakes

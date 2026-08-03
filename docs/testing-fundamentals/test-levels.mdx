@@ -13,7 +13,7 @@ description: Unit, integration, component, contract, system, E2E, and acceptance
 "We need more tests" is meaningless without saying at what level. Adding an E2E test for a
 bug that a unit test would have caught in milliseconds is a common, expensive mistake — it's
 slower to write, slower to run, and flakier, for no extra confidence. Knowing what each level
-is *for* is how you pick the cheapest level that actually catches the class of bug you're
+is _for_ is how you pick the cheapest level that actually catches the class of bug you're
 worried about.
 
 ## The concept
@@ -21,15 +21,15 @@ worried about.
 A test level describes **what scope of the system a test exercises**, from a single function
 to the whole product running for real.
 
-| Level | Scope | Typical owner | Speed |
-|---|---|---|---|
-| Unit | A single function/class/module, in isolation | Developers | Milliseconds |
-| Integration | Two or more units working together (e.g. service + database) | Developers | Fast (seconds) |
-| Component | A UI component in isolation, with a real renderer but mocked dependencies | Developers / QA | Fast |
-| Contract | The interface between two services matches what both sides expect | Developers | Fast |
-| System | The whole application, usually with real or realistic dependencies | QA | Slower |
-| End-to-end (E2E) | A full user journey through the real (or near-real) stack, often via the UI | QA | Slow |
-| Acceptance | Does the system meet the agreed business/user requirements | QA / Product | Varies |
+| Level            | Scope                                                                       | Typical owner   | Speed          |
+| ---------------- | --------------------------------------------------------------------------- | --------------- | -------------- |
+| Unit             | A single function/class/module, in isolation                                | Developers      | Milliseconds   |
+| Integration      | Two or more units working together (e.g. service + database)                | Developers      | Fast (seconds) |
+| Component        | A UI component in isolation, with a real renderer but mocked dependencies   | Developers / QA | Fast           |
+| Contract         | The interface between two services matches what both sides expect           | Developers      | Fast           |
+| System           | The whole application, usually with real or realistic dependencies          | QA              | Slower         |
+| End-to-end (E2E) | A full user journey through the real (or near-real) stack, often via the UI | QA              | Slow           |
+| Acceptance       | Does the system meet the agreed business/user requirements                  | QA / Product    | Varies         |
 
 ### Unit tests
 
@@ -69,14 +69,14 @@ narrower than a full E2E journey through the UI.
 ### End-to-end tests
 
 Drive the real UI through a full user journey — log in, add to cart, check out — against an
-environment as close to production as practical. Highest confidence that the *user-visible*
+environment as close to production as practical. Highest confidence that the _user-visible_
 behavior works, but also the slowest, most expensive to maintain, and most prone to
 flakiness, because they depend on the most moving parts.
 
 ### Acceptance tests
 
 Verify the system meets the agreed acceptance criteria for a specific piece of work — this
-is as much about *validating the right thing was built* as verifying it was built correctly.
+is as much about _validating the right thing was built_ as verifying it was built correctly.
 Often expressed in business language (Given/When/Then) so non-engineers can read and agree
 to them.
 
@@ -89,9 +89,9 @@ shape — and its well-known failure mode — gets its own page:
 [pyramid vs. trophy vs. ice-cream cone](/testing-fundamentals/test-pyramid-trophy-icecream).
 
 <Callout type="best-practice">
-  Before adding a test at the E2E level, ask: "would a test at unit or integration level
-  have caught this?" If yes, write it there instead — you'll get the same confidence in a
-  fraction of the time, running in CI in seconds instead of minutes.
+  Before adding a test at the E2E level, ask: "would a test at unit or integration level have caught
+  this?" If yes, write it there instead — you'll get the same confidence in a fraction of the time,
+  running in CI in seconds instead of minutes.
 </Callout>
 
 ## Common mistakes

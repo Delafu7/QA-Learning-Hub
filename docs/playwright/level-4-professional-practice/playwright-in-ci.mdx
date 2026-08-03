@@ -1,5 +1,5 @@
 ---
-title: "Running Playwright in CI"
+title: 'Running Playwright in CI'
 sidebar_position: 2
 description: GitHub Actions, the Docker image, caching browsers, sharding, and merging reports.
 ---
@@ -60,11 +60,11 @@ FROM mcr.microsoft.com/playwright:v1.62.1-noble
 ```
 
 <Callout type="tip">
-  Always pin the image tag to the exact Playwright version your project uses (check
-  `package.json`), and verify the current base-OS tag suffix (e.g. `-noble`) against
-  Playwright's own Docker documentation — the underlying Ubuntu base image changes over
-  time as new LTS releases are adopted. A mismatched browser/image version is a subtle
-  source of "works in one CI job, not another" failures.
+  Always pin the image tag to the exact Playwright version your project uses (check `package.json`),
+  and verify the current base-OS tag suffix (e.g. `-noble`) against Playwright's own Docker
+  documentation — the underlying Ubuntu base image changes over time as new LTS releases are
+  adopted. A mismatched browser/image version is a subtle source of "works in one CI job, not
+  another" failures.
 </Callout>
 
 ## Caching browser binaries
@@ -133,13 +133,13 @@ merge-reports:
   steps:
     - uses: actions/checkout@v4
     - uses: actions/setup-node@v4
-      with: {node-version: 20, cache: npm}
+      with: { node-version: 20, cache: npm }
     - run: npm ci
     - uses: actions/download-artifact@v4
-      with: {pattern: blob-report-*, path: all-blob-reports, merge-multiple: true}
+      with: { pattern: blob-report-*, path: all-blob-reports, merge-multiple: true }
     - run: npx playwright merge-reports --reporter html ./all-blob-reports
     - uses: actions/upload-artifact@v4
-      with: {name: html-report, path: playwright-report/, retention-days: 14}
+      with: { name: html-report, path: playwright-report/, retention-days: 14 }
 ```
 
 Use the `blob` reporter (`reporter: [['blob']]` for the sharded jobs specifically) — it's

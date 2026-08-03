@@ -29,11 +29,11 @@ Un coéquipier a ouvert une PR ajoutant des tests de checkout. Le CI est vert. I
 demandé de la relire avant le merge. Voici le diff :
 
 ```ts title="tests/checkout.spec.ts (new file)"
-import {test, expect} from '@playwright/test';
+import { test, expect } from '@playwright/test';
 
 let sharedOrderId;
 
-test('checkout test', async ({page}) => {
+test('checkout test', async ({ page }) => {
   await page.goto('https://shop.example.com/login');
   await page.fill('#email', 'testuser@example.com');
   await page.fill('#password', 'Password123');
@@ -59,7 +59,7 @@ test('checkout test', async ({page}) => {
   console.log('order created: ' + sharedOrderId);
 });
 
-test('order confirmation test', async ({page}) => {
+test('order confirmation test', async ({ page }) => {
   await page.goto('https://shop.example.com/login');
   await page.fill('#email', 'testuser@example.com');
   await page.fill('#password', 'Password123');
@@ -125,27 +125,27 @@ ordre différent ?
 1. **Ordre des tests dépendant.** `sharedOrderId` est défini par le premier test et lu
    par le second — le second test dépend silencieusement du fait que le premier ait été
    exécuté, dans l'ordre, dans le même worker. Casse sous parallélisation ou `--shard`, et
-   échoue de manière confuse s'il est exécuté seul. *Correction : chaque test devrait créer
-   sa propre commande (via API, idéalement — voir le constat suivant).*
+   échoue de manière confuse s'il est exécuté seul. _Correction : chaque test devrait créer
+   sa propre commande (via API, idéalement — voir le constat suivant)._
 2. **Login partagé codé en dur.** `testuser@example.com` est utilisé, non paramétré, par
    les deux tests — un vrai risque de contention entre tests si cette suite grandit et
    s'exécute en parallèle contre un environnement partagé.
 3. **Soupe de XPath/CSS.** `body > div.app > div.catalog > div:nth-child(3) > button` est
-   au maximum fragile — lié à la position et à la structure exactes du DOM. *Correction :
-   localisateur basé sur le rôle, ciblé sur le produit spécifique par nom/texte.*
+   au maximum fragile — lié à la position et à la structure exactes du DOM. _Correction :
+   localisateur basé sur le rôle, ciblé sur le produit spécifique par nom/texte._
 4. **Des sleeps partout.** Cinq appels distincts à `waitForTimeout`, aucun n'attendant une
-   condition spécifique. *Correction : assertions web-first sur l'état résultant réel après
+   condition spécifique. _Correction : assertions web-first sur l'état résultant réel après
    chaque action (par ex. `await expect(page).toHaveURL(/\/cart/)` après avoir navigué vers
-   le panier).*
+   le panier)._
 5. **Login par UI dans chaque test.** Les deux tests se connectent via l'UI depuis zéro.
-   *Correction : `storageState` + un projet de setup, selon
-   [Authentification](/playwright/level-2-structuring-a-suite/authentication).*
+   _Correction : `storageState` + un projet de setup, selon
+   [Authentification](/playwright/level-2-structuring-a-suite/authentication)._
 6. **Logique conditionnelle dans un test.** La branche
    `if (await page.locator('.promo-code-input').isVisible())` signifie que ce test couvre
    silencieusement deux scénarios différents selon un état de page imprévisible, sans
-   garantie qu'une branche ou l'autre s'exécute lors d'une exécution donnée. *Correction :
+   garantie qu'une branche ou l'autre s'exécute lors d'une exécution donnée. _Correction :
    diviser en deux tests explicites, ou forcer le scénario de manière déterministe via des
-   données de test amorcées.*
+   données de test amorcées._
 7. **Noms de test vagues.** `'checkout test'` et `'order confirmation test'` ne décrivent
    pas le comportement spécifique vérifié — une notification d'échec pour l'un ou l'autre
    ne vous en apprend presque rien.
@@ -169,10 +169,14 @@ PR) :
 > dans le second test (ou dans une fixture partagée) au lieu de dépendre de l'état au
 > niveau module du premier test ?
 
+<!-- -->
+
 > **Le sélecteur `nth-child` pour l'article du catalogue :** Cela cassera au moindre
 > changement de mise en page non lié sur la page du catalogue. Pourrions-nous ajouter un
 > `data-testid` à chaque carte produit, ou sélectionner par le nom visible du produit avec
 > `getByRole('button', {name: '...'})` ciblé sur le produit ?
+
+<!-- -->
 
 > **Les cinq appels à `waitForTimeout` :** Ceux-ci rendent la suite à la fois plus lente
 > que nécessaire et toujours pas entièrement fiable — un runner CI lent pourrait quand même

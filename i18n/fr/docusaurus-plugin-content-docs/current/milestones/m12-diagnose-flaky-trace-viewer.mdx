@@ -31,9 +31,9 @@ reflète presque exactement une cause racine réelle et courante : une réponse 
 timing variable, combinée à une assertion qui n'attend pas cette réponse.
 
 ```ts
-import {test, expect} from '@playwright/test';
+import { test, expect } from '@playwright/test';
 
-test('shows the fruit list after loading', async ({page}) => {
+test('shows the fruit list after loading', async ({ page }) => {
   // Inject a random delay to simulate real-world network variance
   await page.route('**/api/v1/fruits', async (route) => {
     await new Promise((resolve) => setTimeout(resolve, Math.random() * 400));
@@ -114,9 +114,9 @@ réessaie jusqu'à ce que ce soit vrai ou que le délai expire, contrairement à
 <summary>Solution de référence</summary>
 
 ```ts
-import {test, expect} from '@playwright/test';
+import { test, expect } from '@playwright/test';
 
-test('shows the fruit list after loading', async ({page}) => {
+test('shows the fruit list after loading', async ({ page }) => {
   await page.route('**/api/v1/fruits', async (route) => {
     await new Promise((resolve) => setTimeout(resolve, Math.random() * 400));
     await route.continue();
@@ -134,7 +134,7 @@ test('shows the fruit list after loading', async ({page}) => {
 **Ce que la trace montre réellement :** sur une exécution en échec de la version
 originale, l'instantané du DOM au moment où `.count()` s'exécute montre un `<ul>` vide — le
 délai injecté n'avait pas encore été résolu, donc `page.getByRole('listitem')` a
-légitimement trouvé zéro élément *à cet instant précis*. `.count()` n'est pas un bug de
+légitimement trouvé zéro élément _à cet instant précis_. `.count()` n'est pas un bug de
 Playwright ; il a fait exactement ce qu'il est documenté pour faire (une requête unique,
 sans nouvelle tentative) — le bug est dans le test, pour avoir utilisé une vérification
 sans nouvelle tentative contre un contenu dont le moment d'arrivée n'est pas garanti d'être
@@ -154,7 +154,7 @@ trouver rapidement.
 - Élargissez le délai aléatoire injecté (par ex. jusqu'à 2 secondes) et observez comment le
   taux d'échec évolue — s'aggrave-t-il, et cela correspond-il à votre compréhension du
   pourquoi ?
-- Introduisez délibérément une cause racine d'instabilité *différente* (état partagé
+- Introduisez délibérément une cause racine d'instabilité _différente_ (état partagé
   entre deux tests utilisant un nom d'élément de todo codé en dur) et diagnostiquez-la
   aussi, pour vous entraîner à reconnaître une signature d'échec différente dans la trace.
 

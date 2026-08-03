@@ -20,13 +20,13 @@ a backlog item in under a minute.
 <Checklist
   id="automation-candidate-checklist"
   items={[
-    "Will this be tested more than a handful of times? (One-off checks rarely justify automation.)",
-    "Is the flow stable, or at least expected to stabilize soon? (Actively-changing UI is expensive to keep in sync.)",
-    "Is the expected result objective and precisely checkable? (Not \"does this look nice.\")",
-    "Would a human realistically get this right every time, or is it tedious/error-prone by hand? (Automation shines exactly where humans get sloppy.)",
+    'Will this be tested more than a handful of times? (One-off checks rarely justify automation.)',
+    'Is the flow stable, or at least expected to stabilize soon? (Actively-changing UI is expensive to keep in sync.)',
+    'Is the expected result objective and precisely checkable? (Not "does this look nice.")',
+    'Would a human realistically get this right every time, or is it tedious/error-prone by hand? (Automation shines exactly where humans get sloppy.)',
     "Is there a stable way to locate the elements/data involved? (See locators in the Playwright track — if nothing reliable exists yet, that's a blocker to fix first, not to automate around.)",
-    "Can the test set up and tear down its own data independently? (See test data strategy — if not, expect flakiness.)",
-    "Is the cost to build proportionate to how often this will run? (A complex one-time setup for a rarely-run check is a bad trade.)",
+    'Can the test set up and tear down its own data independently? (See test data strategy — if not, expect flakiness.)',
+    'Is the cost to build proportionate to how often this will run? (A complex one-time setup for a rarely-run check is a bad trade.)',
   ]}
 />
 
@@ -38,24 +38,23 @@ and revisit later.
 
 Take a backlog of candidate flows and run each through the checklist:
 
-| Flow | Frequent? | Stable? | Objective result? | Reliable locators? | Independent data? | Verdict |
-|---|:---:|:---:|:---:|:---:|:---:|---|
-| User registration | ✓ | ✓ | ✓ | ✓ | ✓ | Automate |
-| Password reset email content | ✓ | ✓ | Partial (copy review is subjective) | ✓ | ✓ | Automate the *flow* (email is sent, link works); leave copy review manual |
-| New dashboard, still in design review | ✗ | ✗ | ✓ | ✗ (elements not finalized) | ✓ | Wait |
-| CSV export formatting | ✓ | ✓ | ✓ | ✓ | ✓ | Automate |
+| Flow                                  | Frequent? | Stable? |          Objective result?          |     Reliable locators?     | Independent data? | Verdict                                                                   |
+| ------------------------------------- | :-------: | :-----: | :---------------------------------: | :------------------------: | :---------------: | ------------------------------------------------------------------------- |
+| User registration                     |     ✓     |    ✓    |                  ✓                  |             ✓              |         ✓         | Automate                                                                  |
+| Password reset email content          |     ✓     |    ✓    | Partial (copy review is subjective) |             ✓              |         ✓         | Automate the _flow_ (email is sent, link works); leave copy review manual |
+| New dashboard, still in design review |     ✗     |    ✗    |                  ✓                  | ✗ (elements not finalized) |         ✓         | Wait                                                                      |
+| CSV export formatting                 |     ✓     |    ✓    |                  ✓                  |             ✓              |         ✓         | Automate                                                                  |
 
 <Callout type="tip">
-  Notice the password-reset row: the checklist doesn't force an all-or-nothing answer. It's
-  common to automate the objectively-checkable part of a flow (does the email arrive, does
-  the link work) while leaving the subjective part (does the copy read well) to manual
-  review.
+  Notice the password-reset row: the checklist doesn't force an all-or-nothing answer. It's common
+  to automate the objectively-checkable part of a flow (does the email arrive, does the link work)
+  while leaving the subjective part (does the copy read well) to manual review.
 </Callout>
 
 ## Common mistakes
 
 - **Using the checklist as a formality after the decision's already been made.** It's most
-  useful *before* you've invested time, as a genuine filter — not as post-hoc justification
+  useful _before_ you've invested time, as a genuine filter — not as post-hoc justification
   for automating something you already wanted to automate.
 - **Treating a single "no" as disqualifying.** Some items (like reliable locators) are
   blockers to fix, not reasons to give up — talk to developers about adding `data-testid`s

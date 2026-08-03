@@ -1,5 +1,5 @@
 ---
-title: "M14 — Capstone: tame a flaky test suite"
+title: 'M14 — Capstone: tame a flaky test suite'
 description: Combine triage, quarantine policy, and CI changes to stabilize a flaky suite end to end.
 ---
 
@@ -32,12 +32,12 @@ way a real flaky-suite cleanup actually plays out.
 You've inherited this suite. Both tests are genuinely flaky, for two different reasons:
 
 ```ts title="tests/fruits.spec.ts"
-import {test, expect} from '@playwright/test';
+import { test, expect } from '@playwright/test';
 
 // Anti-pattern, planted deliberately: module-level state shared across tests
 let requestLog: string[] = [];
 
-test('fruit list loads without duplicate requests', async ({page}) => {
+test('fruit list loads without duplicate requests', async ({ page }) => {
   await page.route('**/api/v1/fruits', async (route) => {
     requestLog.push(route.request().url());
     await new Promise((resolve) => setTimeout(resolve, Math.random() * 300));
@@ -51,7 +51,7 @@ test('fruit list loads without duplicate requests', async ({page}) => {
   expect(requestLog.length).toBe(1);
 });
 
-test('a second visit also loads the fruit list', async ({page}) => {
+test('a second visit also loads the fruit list', async ({ page }) => {
   await page.route('**/api/v1/fruits', async (route) => {
     requestLog.push(route.request().url());
     await route.continue();
@@ -109,7 +109,7 @@ test('a second visit also loads the fruit list', async ({page}) => {
 <details>
 <summary>Hint 1 — test 2's actual bug</summary>
 
-`requestLog` is declared once, at module scope, and both tests push into the *same* array.
+`requestLog` is declared once, at module scope, and both tests push into the _same_ array.
 If test 1 runs first in the same worker, by the time test 2 runs, `requestLog` may already
 contain test 1's URL — making test 2's `expect(requestLog.length).toBe(1)` fail depending on
 execution order and worker assignment, not on anything test 2 itself did wrong.
@@ -132,9 +132,9 @@ execution order or parallelism.
 <summary>Reference solution</summary>
 
 ```ts title="tests/fruits.spec.ts (fixed)"
-import {test, expect} from '@playwright/test';
+import { test, expect } from '@playwright/test';
 
-test('fruit list loads without duplicate requests', async ({page}) => {
+test('fruit list loads without duplicate requests', async ({ page }) => {
   const requestLog: string[] = []; // scoped to this test only
 
   await page.route('**/api/v1/fruits', async (route) => {
@@ -151,7 +151,7 @@ test('fruit list loads without duplicate requests', async ({page}) => {
   expect(requestLog.length).toBe(1);
 });
 
-test('a second visit also loads the fruit list', async ({page}) => {
+test('a second visit also loads the fruit list', async ({ page }) => {
   const requestLog: string[] = []; // its own, independent array
 
   await page.route('**/api/v1/fruits', async (route) => {
@@ -175,9 +175,9 @@ test('a second visit also loads the fruit list', async ({page}) => {
 ```markdown
 # QUARANTINE.md
 
-| Test | Quarantined on | Owner | Fix by |
-|---|---|---|---|
-| *(example)* `tests/checkout.spec.ts > applies a promo code` | 2026-01-15 | @alex | 2026-02-15 |
+| Test                                                        | Quarantined on | Owner | Fix by     |
+| ----------------------------------------------------------- | -------------- | ----- | ---------- |
+| _(example)_ `tests/checkout.spec.ts > applies a promo code` | 2026-01-15     | @alex | 2026-02-15 |
 
 Quarantined tests are tagged `@quarantine` and excluded from the blocking CI gate via
 `--grep-invert @quarantine`. They still run on a separate, non-blocking schedule so we keep
@@ -187,7 +187,7 @@ silently left quarantined indefinitely.
 ```
 
 **Why these are genuinely different bugs, and why that matters:** test 1's problem is
-*temporal* (checking before the data arrives); test 2's problem is *spatial* (sharing state
+_temporal_ (checking before the data arrives); test 2's problem is _spatial_ (sharing state
 across independent tests). Both look identical from the outside — "sometimes this test just
 fails" — but they need different diagnosis (a trace for the first, reasoning about scope and
 execution order for the second) and different fixes. This is exactly why the [triage

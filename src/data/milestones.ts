@@ -141,7 +141,8 @@ export const milestones: MilestoneMeta[] = [
     level: 'advanced',
     minutes: 90,
     track: 'Playwright · Level 4 (Capstone)',
-    summary: 'Combine triage, quarantine policy, and CI changes to stabilize a flaky suite end to end.',
+    summary:
+      'Combine triage, quarantine policy, and CI changes to stabilize a flaky suite end to end.',
     href: '/milestones/m14-tame-a-flaky-suite',
   },
 ];
@@ -158,52 +159,62 @@ export const milestoneTranslations: Record<string, Record<string, MilestoneTrans
     M01: {
       title: 'Diseña casos de prueba para un formulario de login',
       track: 'Fundamentos del Testing',
-      summary: 'Aplica análisis de valores límite y una tabla de decisión a un formulario de login real.',
+      summary:
+        'Aplica análisis de valores límite y una tabla de decisión a un formulario de login real.',
     },
     M02: {
       title: 'Convierte un bug confuso en un reporte excelente',
       track: 'Proceso y Oficio de QA',
-      summary: 'Reescribe un reporte de bug vago y sin evidencia para que un desarrollador pueda actuar de inmediato.',
+      summary:
+        'Reescribe un reporte de bug vago y sin evidencia para que un desarrollador pueda actuar de inmediato.',
     },
     M03: {
       title: 'Construye un plan de pruebas para una funcionalidad pequeña',
       track: 'Proceso y Oficio de QA',
-      summary: 'Escribe un plan de pruebas acotado para una funcionalidad real usando la plantilla reutilizable.',
+      summary:
+        'Escribe un plan de pruebas acotado para una funcionalidad real usando la plantilla reutilizable.',
     },
     M04: {
       title: 'Tus primeras tres pruebas de Playwright',
       track: 'Playwright · Niveles 0–1',
-      summary: 'Estructura un proyecto y escribe tres pruebas contra una app de demostración pública.',
+      summary:
+        'Estructura un proyecto y escribe tres pruebas contra una app de demostración pública.',
     },
     M05: {
       title: 'Refactoriza selectores CSS a localizadores basados en rol',
       track: 'Playwright · Nivel 1',
-      summary: 'Toma una especificación frágil llena de selectores y reconstrúyela con localizadores orientados al usuario.',
+      summary:
+        'Toma una especificación frágil llena de selectores y reconstrúyela con localizadores orientados al usuario.',
     },
     M06: {
       title: 'Reemplaza sleeps con esperas adecuadas',
       track: 'Playwright · Nivel 1',
-      summary: 'Encuentra cada waitForTimeout en una suite y reemplázalo con una espera determinista.',
+      summary:
+        'Encuentra cada waitForTimeout en una suite y reemplázalo con una espera determinista.',
     },
     M07: {
       title: 'Construye una configuración de autenticación basada en fixtures',
       track: 'Playwright · Nivel 2',
-      summary: 'Reemplaza el login por interfaz en cada prueba con una fixture de storageState y configuración global.',
+      summary:
+        'Reemplaza el login por interfaz en cada prueba con una fixture de storageState y configuración global.',
     },
     M08: {
       title: 'Simula una respuesta de API para probar un estado de error',
       track: 'Playwright · Nivel 3',
-      summary: 'Usa interceptación de rutas para forzar una respuesta 500 y verifica que la interfaz degrade correctamente.',
+      summary:
+        'Usa interceptación de rutas para forzar una respuesta 500 y verifica que la interfaz degrade correctamente.',
     },
     M09: {
       title: 'Añade una prueba híbrida de API + UI',
       track: 'Playwright · Nivel 3 / Testing de APIs',
-      summary: 'Siembra el estado a través de la API y luego verifícalo por la interfaz, sin pasos de configuración por UI.',
+      summary:
+        'Siembra el estado a través de la API y luego verifícalo por la interfaz, sin pasos de configuración por UI.',
     },
     M10: {
       title: 'Ejecuta una auditoría de accesibilidad y triaje los hallazgos',
       track: 'Playwright · Nivel 3',
-      summary: 'Ejecuta axe-core contra una página real y convierte las violaciones en un backlog priorizado.',
+      summary:
+        'Ejecuta axe-core contra una página real y convierte las violaciones en un backlog priorizado.',
     },
     M11: {
       title: 'Configura sharding y reportes en GitHub Actions',
@@ -213,94 +224,111 @@ export const milestoneTranslations: Record<string, Record<string, MilestoneTrans
     M12: {
       title: 'Diagnostica una prueba inestable usando el Trace Viewer',
       track: 'Playwright · Nivel 4',
-      summary: 'Usa un archivo de traza para encontrar la causa raíz real de un fallo intermitente.',
+      summary:
+        'Usa un archivo de traza para encontrar la causa raíz real de un fallo intermitente.',
     },
     M13: {
       title: 'Revisa una PR de automatización mal escrita',
       track: 'Playwright · Nivel 4',
-      summary: 'Produce una lista de comentarios de revisión para una PR llena de anti-patrones de automatización.',
+      summary:
+        'Produce una lista de comentarios de revisión para una PR llena de anti-patrones de automatización.',
     },
     M14: {
       title: 'Capstone: doma una suite de pruebas inestable',
       track: 'Playwright · Nivel 4 (Capstone)',
-      summary: 'Combina triaje, política de cuarentena y cambios de CI para estabilizar de principio a fin una suite inestable.',
+      summary:
+        'Combina triaje, política de cuarentena y cambios de CI para estabilizar de principio a fin una suite inestable.',
     },
   },
   fr: {
     M01: {
       title: 'Concevez des cas de test pour un formulaire de connexion',
       track: 'Fondamentaux du test logiciel',
-      summary: "Appliquez l'analyse des valeurs limites et une table de décision à un vrai formulaire de connexion.",
+      summary:
+        "Appliquez l'analyse des valeurs limites et une table de décision à un vrai formulaire de connexion.",
     },
     M02: {
       title: 'Transformez un bug confus en un excellent rapport',
       track: 'Processus et pratique QA',
-      summary: "Réécrivez un rapport de bug vague et sans preuve pour qu'un développeur puisse agir immédiatement.",
+      summary:
+        "Réécrivez un rapport de bug vague et sans preuve pour qu'un développeur puisse agir immédiatement.",
     },
     M03: {
       title: 'Construisez un plan de test pour une petite fonctionnalité',
       track: 'Processus et pratique QA',
-      summary: 'Rédigez un plan de test ciblé pour une fonctionnalité réelle à l’aide du modèle réutilisable.',
+      summary:
+        'Rédigez un plan de test ciblé pour une fonctionnalité réelle à l’aide du modèle réutilisable.',
     },
     M04: {
       title: 'Vos trois premiers tests Playwright',
       track: 'Playwright · Niveaux 0–1',
-      summary: 'Structurez un projet et écrivez trois tests contre une application de démonstration publique.',
+      summary:
+        'Structurez un projet et écrivez trois tests contre une application de démonstration publique.',
     },
     M05: {
       title: 'Passez des sélecteurs CSS aux localisateurs basés sur le rôle',
       track: 'Playwright · Niveau 1',
-      summary: 'Prenez une spécification fragile pleine de sélecteurs et reconstruisez-la avec des localisateurs orientés utilisateur.',
+      summary:
+        'Prenez une spécification fragile pleine de sélecteurs et reconstruisez-la avec des localisateurs orientés utilisateur.',
     },
     M06: {
       title: 'Remplacez les sleeps par de vraies attentes',
       track: 'Playwright · Niveau 1',
-      summary: 'Trouvez chaque waitForTimeout dans une suite et remplacez-le par une attente déterministe.',
+      summary:
+        'Trouvez chaque waitForTimeout dans une suite et remplacez-le par une attente déterministe.',
     },
     M07: {
       title: "Construisez une configuration d'authentification basée sur les fixtures",
       track: 'Playwright · Niveau 2',
-      summary: "Remplacez la connexion via l'interface dans chaque test par une fixture storageState et une configuration globale.",
+      summary:
+        "Remplacez la connexion via l'interface dans chaque test par une fixture storageState et une configuration globale.",
     },
     M08: {
       title: 'Simulez une réponse API pour tester un état d’erreur',
       track: 'Playwright · Niveau 3',
-      summary: "Utilisez l'interception de routes pour forcer une réponse 500 et vérifiez que l'interface se dégrade correctement.",
+      summary:
+        "Utilisez l'interception de routes pour forcer une réponse 500 et vérifiez que l'interface se dégrade correctement.",
     },
     M09: {
       title: 'Ajoutez un test hybride API + UI',
       track: 'Playwright · Niveau 3 / Test d’API',
-      summary: "Amorcez l'état via l'API, puis vérifiez-le via l'interface, sans étapes de configuration côté UI.",
+      summary:
+        "Amorcez l'état via l'API, puis vérifiez-le via l'interface, sans étapes de configuration côté UI.",
     },
     M10: {
       title: 'Réalisez un audit d’accessibilité et triez les résultats',
       track: 'Playwright · Niveau 3',
-      summary: 'Exécutez axe-core sur une page réelle et transformez les violations en backlog priorisé.',
+      summary:
+        'Exécutez axe-core sur une page réelle et transformez les violations en backlog priorisé.',
     },
     M11: {
       title: 'Configurez le sharding et les rapports dans GitHub Actions',
       track: 'Playwright · Niveau 4',
-      summary: 'Répartissez une suite en shards en CI et fusionnez les rapports HTML en un seul artefact.',
+      summary:
+        'Répartissez une suite en shards en CI et fusionnez les rapports HTML en un seul artefact.',
     },
     M12: {
       title: 'Diagnostiquez un test instable avec le Trace Viewer',
       track: 'Playwright · Niveau 4',
-      summary: "Utilisez un fichier de trace pour trouver la véritable cause racine d'un échec intermittent.",
+      summary:
+        "Utilisez un fichier de trace pour trouver la véritable cause racine d'un échec intermittent.",
     },
     M13: {
       title: 'Relisez une PR d’automatisation mal écrite',
       track: 'Playwright · Niveau 4',
-      summary: "Produisez une liste de commentaires de revue pour une PR pleine d'anti-patterns d'automatisation.",
+      summary:
+        "Produisez une liste de commentaires de revue pour une PR pleine d'anti-patterns d'automatisation.",
     },
     M14: {
       title: 'Capstone : dompter une suite de tests instable',
       track: 'Playwright · Niveau 4 (Capstone)',
-      summary: 'Combinez triage, politique de mise en quarantaine et changements CI pour stabiliser de bout en bout une suite instable.',
+      summary:
+        'Combinez triage, politique de mise en quarantaine et changements CI pour stabiliser de bout en bout une suite instable.',
     },
   },
 };
 
 export function localizeMilestone(milestone: MilestoneMeta, locale: string): MilestoneMeta {
   const translation = milestoneTranslations[locale]?.[milestone.id];
-  return translation ? {...milestone, ...translation} : milestone;
+  return translation ? { ...milestone, ...translation } : milestone;
 }

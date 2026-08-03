@@ -1,5 +1,5 @@
 ---
-title: "M01 — Design test cases for a login form"
+title: 'M01 — Design test cases for a login form'
 description: Apply equivalence partitioning, boundary value analysis, and a decision table to a realistic login form.
 ---
 
@@ -78,10 +78,10 @@ it's a different failure mode (required-field validation) than "too short."
 <summary>Hint 2 — the ambiguity to look for</summary>
 
 Read the lockout rule again: "a successful login resets the failed-attempt counter to zero."
-What happens on the *6th* attempt if attempts 1-5 all failed — is the account already locked
+What happens on the _6th_ attempt if attempts 1-5 all failed — is the account already locked
 before attempt 6 is even submitted, or does attempt 5 lock it and attempt 6 never gets
-evaluated at all? The rules as written don't say whether "locked" is checked *before* or
-*after* evaluating a submitted password on the boundary attempt.
+evaluated at all? The rules as written don't say whether "locked" is checked _before_ or
+_after_ evaluating a submitted password on the boundary attempt.
 
 </details>
 
@@ -92,23 +92,23 @@ evaluated at all? The rules as written don't say whether "locked" is checked *be
 
 **Password field test cases:**
 
-| ID | Input | Expected |
-|---|---|---|
-| PWD-01 | Empty string | Rejected — "password is required" |
-| PWD-02 | 7 characters | Rejected — "password must be at least 8 characters" |
-| PWD-03 | 8 characters | Accepted |
-| PWD-04 | 20 characters (typical) | Accepted |
-| PWD-05 | 64 characters | Accepted |
-| PWD-06 | 65 characters | Rejected — "password must be at most 64 characters" |
+| ID     | Input                   | Expected                                            |
+| ------ | ----------------------- | --------------------------------------------------- |
+| PWD-01 | Empty string            | Rejected — "password is required"                   |
+| PWD-02 | 7 characters            | Rejected — "password must be at least 8 characters" |
+| PWD-03 | 8 characters            | Accepted                                            |
+| PWD-04 | 20 characters (typical) | Accepted                                            |
+| PWD-05 | 64 characters           | Accepted                                            |
+| PWD-06 | 65 characters           | Rejected — "password must be at most 64 characters" |
 
 **Lockout decision table:**
 
-| Correct password | 5th consecutive fail | Currently locked | Outcome |
-|:---:|:---:|:---:|---|
-| — | — | T | Rejected — account locked, regardless of password correctness |
-| T | — | F | Login succeeds, failed-attempt counter resets to 0 |
-| F | F | F | Login rejected, failed-attempt counter increments by 1 |
-| F | T | F | Login rejected, account becomes locked for 15 minutes |
+| Correct password | 5th consecutive fail | Currently locked | Outcome                                                       |
+| :--------------: | :------------------: | :--------------: | ------------------------------------------------------------- |
+|        —         |          —           |        T         | Rejected — account locked, regardless of password correctness |
+|        T         |          —           |        F         | Login succeeds, failed-attempt counter resets to 0            |
+|        F         |          F           |        F         | Login rejected, failed-attempt counter increments by 1        |
+|        F         |          T           |        F         | Login rejected, account becomes locked for 15 minutes         |
 
 Note this collapses the full 2³=8 combinations to 4 meaningful rows using "don't care" (—)
 for `currently locked` overriding everything else, and for `5th consecutive fail` being
@@ -116,7 +116,7 @@ irrelevant once the password is correct — this is the "reducing the table size
 from the [decision tables page](/testing-fundamentals/test-design-techniques/decision-tables).
 
 **The ambiguity:** the rules don't specify whether a locked-out account rejects a login
-attempt *before* checking password correctness, or *after*. This matters for security (does
+attempt _before_ checking password correctness, or _after_. This matters for security (does
 a locked account leak whether a submitted password would have been correct?) and for UX
 (does the 5th failed attempt's error message say "locked" or "incorrect password, this was
 your last attempt before lockout"?). The reference table above resolves this by treating

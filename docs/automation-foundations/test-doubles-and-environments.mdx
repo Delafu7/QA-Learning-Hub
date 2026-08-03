@@ -22,22 +22,22 @@ A **test double** is any object that stands in for a real dependency during a te
 umbrella term for mocks, stubs, and fakes.
 
 - **Stub** — returns hardcoded, canned responses; doesn't track how it was called. Used when
-  you just need a dependency to return *something* so the test under it can proceed —
+  you just need a dependency to return _something_ so the test under it can proceed —
   `getCurrentUser()` stubbed to always return a fixed user object, with no interest in
   whether or how many times it was called.
-- **Mock** — like a stub, but the test explicitly asserts on *how it was called* — how many
+- **Mock** — like a stub, but the test explicitly asserts on _how it was called_ — how many
   times, with what arguments. Used when the interaction itself is what you're verifying —
   "was `sendConfirmationEmail` called exactly once, with this user's address?"
 - **Fake** — a working, simplified implementation of the real thing — an in-memory database
   standing in for a real one, with real (if simplified) behavior rather than scripted
-  responses. Used when you need the dependency to actually *behave* correctly across a
+  responses. Used when you need the dependency to actually _behave_ correctly across a
   sequence of calls (write then read), not just return one canned value.
 
-| Double | Behavior | Verifies | Example |
-|---|---|---|---|
-| Stub | Canned response | Nothing about the call itself | Fixed return value from a config service |
-| Mock | Canned response | Call count/arguments | Assert an analytics event fired exactly once |
-| Fake | Real, simplified logic | Actual behavior over multiple calls | In-memory repository instead of a real database |
+| Double | Behavior               | Verifies                            | Example                                         |
+| ------ | ---------------------- | ----------------------------------- | ----------------------------------------------- |
+| Stub   | Canned response        | Nothing about the call itself       | Fixed return value from a config service        |
+| Mock   | Canned response        | Call count/arguments                | Assert an analytics event fired exactly once    |
+| Fake   | Real, simplified logic | Actual behavior over multiple calls | In-memory repository instead of a real database |
 
 ## Choosing between them
 
@@ -72,11 +72,11 @@ Where a test runs changes what it can (and should) verify:
   edge cases).
 
 <Callout type="qa-insight">
-  The choice of environment is itself a test-double-like decision: real dependencies give
-  higher confidence but more variance and slower feedback; more mocked/local environments
-  give faster, more deterministic feedback but at the cost of confidence that production
-  will behave the same way. Most suites deliberately mix levels — mocked/fast for most tests,
-  a smaller set against real staging dependencies for the highest-risk flows.
+  The choice of environment is itself a test-double-like decision: real dependencies give higher
+  confidence but more variance and slower feedback; more mocked/local environments give faster, more
+  deterministic feedback but at the cost of confidence that production will behave the same way.
+  Most suites deliberately mix levels — mocked/fast for most tests, a smaller set against real
+  staging dependencies for the highest-risk flows.
 </Callout>
 
 ## Contract testing, briefly

@@ -1,5 +1,5 @@
 ---
-title: "Visual Regression Testing"
+title: 'Visual Regression Testing'
 sidebar_position: 4
 description: toHaveScreenshot, masking, thresholds, cross-platform snapshot pitfalls, and when visual testing is worth it.
 ---
@@ -19,7 +19,7 @@ as much as knowing the API.
 ## Basic usage
 
 ```ts
-test('the pricing page looks correct', async ({page}) => {
+test('the pricing page looks correct', async ({ page }) => {
   await page.goto('/pricing');
   await expect(page).toHaveScreenshot('pricing-page.png');
 });
@@ -52,7 +52,7 @@ excluded from the pixel diff entirely, rather than needing to match.
 ```ts
 await expect(page).toHaveScreenshot('dashboard.png', {
   maxDiffPixelRatio: 0.02, // allow up to 2% of pixels to differ
-  animations: 'disabled',  // stop CSS animations before capturing, for a stable frame
+  animations: 'disabled', // stop CSS animations before capturing, for a stable frame
 });
 ```
 
@@ -70,10 +70,9 @@ diffs when compared against a screenshot taken in a Linux-based CI runner, purel
 rendering differences, with nothing actually wrong.
 
 <Callout type="pitfall">
-  Always generate and update baselines in the same environment your CI actually runs
-  visual tests in — typically inside the same Docker image or CI runner OS, not on a
-  developer's local machine. Playwright's official Docker image exists partly to make this
-  consistent and reproducible.
+  Always generate and update baselines in the same environment your CI actually runs visual tests in
+  — typically inside the same Docker image or CI runner OS, not on a developer's local machine.
+  Playwright's official Docker image exists partly to make this consistent and reproducible.
 </Callout>
 
 ## When visual testing is worth it — an honest trade-off

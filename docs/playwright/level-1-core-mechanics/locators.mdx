@@ -1,5 +1,5 @@
 ---
-title: "Locators"
+title: 'Locators'
 sidebar_position: 2
 description: Role-based and user-facing locators first, chaining and filtering, strict mode, and why CSS/XPath should be a last resort.
 ---
@@ -13,7 +13,7 @@ description: Role-based and user-facing locators first, chaining and filtering, 
 Locators are the single biggest lever on whether a suite is resilient or brittle. A test
 built on CSS selectors tied to styling classes breaks every time a designer changes a class
 name, even though the feature itself didn't change at all — that's pure maintenance cost
-with zero corresponding benefit. Locators built around what a *user* perceives (a button
+with zero corresponding benefit. Locators built around what a _user_ perceives (a button
 labeled "Submit," a field labeled "Email") only break when the user-facing behavior actually
 changes, which is exactly when you'd want to know.
 
@@ -25,9 +25,9 @@ starting point, in roughly this priority order:
 ```ts
 // getByRole — matches the accessibility role and accessible name, exactly
 // how a screen reader would identify the element. The strongest default choice.
-await page.getByRole('button', {name: 'Submit'}).click();
-await page.getByRole('checkbox', {name: 'Accept terms'}).check();
-await page.getByRole('heading', {name: 'Welcome back', level: 1});
+await page.getByRole('button', { name: 'Submit' }).click();
+await page.getByRole('checkbox', { name: 'Accept terms' }).check();
+await page.getByRole('heading', { name: 'Welcome back', level: 1 });
 
 // getByLabel — for form fields, matches the associated <label>
 await page.getByLabel('Email').fill('user@example.com');
@@ -82,7 +82,7 @@ await page.getByTestId('delete-item-42').click();
 
 This needs to be an agreement with developers, not something testers add unilaterally after
 the fact — the convention (attribute name, ID format) should be decided once and followed
-consistently, and `data-testid` attributes should be added *as part of* building a feature,
+consistently, and `data-testid` attributes should be added _as part of_ building a feature,
 not retrofitted during a testing pass. Playwright's default test ID attribute is
 `data-testid`; it's configurable in `playwright.config.ts` via `testIdAttribute` if your team
 already has a different convention (e.g. `data-test`).
@@ -93,15 +93,11 @@ Locators compose — narrow a broad locator down to exactly the element you mean
 
 ```ts
 // Chaining: find a specific row, then a button within it
-const row = page.getByRole('row', {name: 'Buy milk'});
-await row.getByRole('button', {name: 'Delete'}).click();
+const row = page.getByRole('row', { name: 'Buy milk' });
+await row.getByRole('button', { name: 'Delete' }).click();
 
 // Filtering: find all list items, then narrow to the one containing specific text
-await page
-  .getByRole('listitem')
-  .filter({hasText: 'Buy milk'})
-  .getByRole('checkbox')
-  .check();
+await page.getByRole('listitem').filter({ hasText: 'Buy milk' }).getByRole('checkbox').check();
 ```
 
 This is how you handle repeated elements (a list of todo items, a table of rows) without
@@ -116,7 +112,7 @@ wrong element (or the first of several matches, which is how bugs hide).
 
 ```ts
 // Throws if there's more than one button with this accessible name on the page
-await page.getByRole('button', {name: 'Delete'}).click();
+await page.getByRole('button', { name: 'Delete' }).click();
 ```
 
 If multiple elements legitimately match, narrow with chaining/filtering (as above) rather

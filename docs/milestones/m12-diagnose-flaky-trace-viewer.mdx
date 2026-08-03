@@ -1,5 +1,5 @@
 ---
-title: "M12 — Diagnose a flaky test using the Trace Viewer"
+title: 'M12 — Diagnose a flaky test using the Trace Viewer'
 description: Use a trace file to find the real root cause of an intermittent failure you generate yourself.
 ---
 
@@ -30,9 +30,9 @@ exactly: a network response with variable timing, combined with an assertion tha
 wait for it.
 
 ```ts
-import {test, expect} from '@playwright/test';
+import { test, expect } from '@playwright/test';
 
-test('shows the fruit list after loading', async ({page}) => {
+test('shows the fruit list after loading', async ({ page }) => {
   // Inject a random delay to simulate real-world network variance
   await page.route('**/api/v1/fruits', async (route) => {
     await new Promise((resolve) => setTimeout(resolve, Math.random() * 400));
@@ -111,9 +111,9 @@ or the timeout elapses, unlike `.count()`.
 <summary>Reference solution</summary>
 
 ```ts
-import {test, expect} from '@playwright/test';
+import { test, expect } from '@playwright/test';
 
-test('shows the fruit list after loading', async ({page}) => {
+test('shows the fruit list after loading', async ({ page }) => {
   await page.route('**/api/v1/fruits', async (route) => {
     await new Promise((resolve) => setTimeout(resolve, Math.random() * 400));
     await route.continue();
@@ -130,8 +130,8 @@ test('shows the fruit list after loading', async ({page}) => {
 
 **What the trace actually shows:** on a failing run of the original version, the DOM
 snapshot at the moment `.count()` executes shows an empty `<ul>` — the injected delay hadn't
-resolved yet, so `page.getByRole('listitem')` legitimately found zero elements *at that
-exact instant*. `.count()` isn't a bug in Playwright; it did exactly what it's documented to
+resolved yet, so `page.getByRole('listitem')` legitimately found zero elements _at that
+exact instant_. `.count()` isn't a bug in Playwright; it did exactly what it's documented to
 do (a single, non-retrying query) — the bug is in the test, for using a non-retrying check
 against content whose arrival time isn't guaranteed to be immediate.
 
@@ -147,7 +147,7 @@ trace-driven diagnosis process is built to find quickly.
 
 - Widen the injected random delay (e.g. up to 2 seconds) and observe how the failure rate
   changes — does it get worse, and does that match your understanding of why?
-- Deliberately introduce a *different* flaky root cause (shared state between two tests
+- Deliberately introduce a _different_ flaky root cause (shared state between two tests
   using a hardcoded todo item name) and diagnose that one too, to practice recognizing a
   different failure signature in the trace.
 

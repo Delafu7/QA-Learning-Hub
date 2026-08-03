@@ -1,5 +1,5 @@
 ---
-title: "M14 — Capstone: doma una suite de pruebas inestable"
+title: 'M14 — Capstone: doma una suite de pruebas inestable'
 description: Combina triaje, política de cuarentena y cambios de CI para estabilizar una suite inestable de principio a fin.
 ---
 
@@ -34,12 +34,12 @@ Has heredado esta suite. Ambas pruebas son genuinamente inestables, por dos razo
 diferentes:
 
 ```ts title="tests/fruits.spec.ts"
-import {test, expect} from '@playwright/test';
+import { test, expect } from '@playwright/test';
 
 // Anti-pattern, planted deliberately: module-level state shared across tests
 let requestLog: string[] = [];
 
-test('fruit list loads without duplicate requests', async ({page}) => {
+test('fruit list loads without duplicate requests', async ({ page }) => {
   await page.route('**/api/v1/fruits', async (route) => {
     requestLog.push(route.request().url());
     await new Promise((resolve) => setTimeout(resolve, Math.random() * 300));
@@ -53,7 +53,7 @@ test('fruit list loads without duplicate requests', async ({page}) => {
   expect(requestLog.length).toBe(1);
 });
 
-test('a second visit also loads the fruit list', async ({page}) => {
+test('a second visit also loads the fruit list', async ({ page }) => {
   await page.route('**/api/v1/fruits', async (route) => {
     requestLog.push(route.request().url());
     await route.continue();
@@ -90,7 +90,7 @@ test('a second visit also loads the fruit list', async ({page}) => {
    15/15.
 6. Configura un mecanismo de cuarentena: añade una convención de etiqueta `@quarantine`,
    excluye las pruebas en cuarentena de tu puerta de CI principal (`--grep-invert
-   @quarantine`), y escribe una breve nota `QUARANTINE.md` documentando (para un caso
+@quarantine`), y escribe una breve nota `QUARANTINE.md` documentando (para un caso
    hipotético aún abierto) qué debería registrar una entrada de prueba en cuarentena: el
    nombre de la prueba, la fecha de cuarentena, un responsable y una fecha objetivo de
    corrección.
@@ -118,7 +118,7 @@ test('a second visit also loads the fruit list', async ({page}) => {
 <details>
 <summary>Pista 1 — el bug real de la prueba 2</summary>
 
-`requestLog` se declara una vez, a nivel de módulo, y ambas pruebas escriben en el *mismo*
+`requestLog` se declara una vez, a nivel de módulo, y ambas pruebas escriben en el _mismo_
 array. Si la prueba 1 se ejecuta primero en el mismo worker, para cuando se ejecuta la
 prueba 2, `requestLog` puede ya contener la URL de la prueba 1 — haciendo que
 `expect(requestLog.length).toBe(1)` de la prueba 2 falle dependiendo del orden de
@@ -142,9 +142,9 @@ pruebas sin importar el orden de ejecución o el paralelismo.
 <summary>Solución de referencia</summary>
 
 ```ts title="tests/fruits.spec.ts (fixed)"
-import {test, expect} from '@playwright/test';
+import { test, expect } from '@playwright/test';
 
-test('fruit list loads without duplicate requests', async ({page}) => {
+test('fruit list loads without duplicate requests', async ({ page }) => {
   const requestLog: string[] = []; // scoped to this test only
 
   await page.route('**/api/v1/fruits', async (route) => {
@@ -161,7 +161,7 @@ test('fruit list loads without duplicate requests', async ({page}) => {
   expect(requestLog.length).toBe(1);
 });
 
-test('a second visit also loads the fruit list', async ({page}) => {
+test('a second visit also loads the fruit list', async ({ page }) => {
   const requestLog: string[] = []; // its own, independent array
 
   await page.route('**/api/v1/fruits', async (route) => {
@@ -185,9 +185,9 @@ test('a second visit also loads the fruit list', async ({page}) => {
 ```markdown
 # QUARANTINE.md
 
-| Test | Quarantined on | Owner | Fix by |
-|---|---|---|---|
-| *(example)* `tests/checkout.spec.ts > applies a promo code` | 2026-01-15 | @alex | 2026-02-15 |
+| Test                                                        | Quarantined on | Owner | Fix by     |
+| ----------------------------------------------------------- | -------------- | ----- | ---------- |
+| _(example)_ `tests/checkout.spec.ts > applies a promo code` | 2026-01-15     | @alex | 2026-02-15 |
 
 Quarantined tests are tagged `@quarantine` and excluded from the blocking CI gate via
 `--grep-invert @quarantine`. They still run on a separate, non-blocking schedule so we keep
@@ -197,8 +197,8 @@ silently left quarantined indefinitely.
 ```
 
 **Por qué estos son bugs genuinamente diferentes, y por qué importa:** el problema de la
-prueba 1 es *temporal* (comprobar antes de que lleguen los datos); el problema de la prueba
-2 es *espacial* (compartir estado entre pruebas independientes). Ambos se ven idénticos
+prueba 1 es _temporal_ (comprobar antes de que lleguen los datos); el problema de la prueba
+2 es _espacial_ (compartir estado entre pruebas independientes). Ambos se ven idénticos
 desde fuera — "a veces esta prueba simplemente falla" — pero necesitan diagnósticos
 diferentes (un trace para el primero, razonar sobre el alcance y el orden de ejecución para
 el segundo) y correcciones diferentes. Esto es exactamente por qué el [playbook de

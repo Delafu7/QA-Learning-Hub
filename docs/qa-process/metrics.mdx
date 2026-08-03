@@ -25,9 +25,9 @@ executes a function but asserts nothing meaningful (or asserts something trivial
 inflates coverage without adding any actual verification.
 
 <Callout type="pitfall">
-  100% coverage is achievable by a suite that never fails and never actually checks
-  anything. Coverage tells you what code *ran*, not what was *verified*. Use it to find
-  untested code (a floor), never as proof of quality (a ceiling).
+  100% coverage is achievable by a suite that never fails and never actually checks anything.
+  Coverage tells you what code *ran*, not what was *verified*. Use it to find untested code (a
+  floor), never as proof of quality (a ceiling).
 </Callout>
 
 ## Pass rate
@@ -76,19 +76,19 @@ ones) than as one blended average.
 
 ## Putting it together
 
-| Metric | Good for | Bad for | Hard to game? |
-|---|---|---|---|
-| Coverage | Finding untested code | Proving quality | No — trivially inflatable |
-| Pass rate | A quick build-health signal | Judging suite value on its own | No — quarantining failures inflates it |
-| Escaped defects | Measuring real testing gaps | Fast feedback (it's inherently lagging) | Somewhat — needs a shared definition |
-| Flake rate | Suite trustworthiness | — | Harder to game; requires tracking over time |
-| MTTR (segmented) | Response speed by severity | Blended without segmentation | Somewhat — deprioritizing "hard" bugs skews it |
+| Metric           | Good for                    | Bad for                                 | Hard to game?                                  |
+| ---------------- | --------------------------- | --------------------------------------- | ---------------------------------------------- |
+| Coverage         | Finding untested code       | Proving quality                         | No — trivially inflatable                      |
+| Pass rate        | A quick build-health signal | Judging suite value on its own          | No — quarantining failures inflates it         |
+| Escaped defects  | Measuring real testing gaps | Fast feedback (it's inherently lagging) | Somewhat — needs a shared definition           |
+| Flake rate       | Suite trustworthiness       | —                                       | Harder to game; requires tracking over time    |
+| MTTR (segmented) | Response speed by severity  | Blended without segmentation            | Somewhat — deprioritizing "hard" bugs skews it |
 
 <Callout type="best-practice">
-  No single metric tells the whole story. A healthy quality dashboard pairs an *activity*
-  metric (coverage, pass rate) with at least one *outcome* metric (escaped defects, flake
-  rate) — activity metrics are easy to game in isolation; outcome metrics are much harder to
-  game without actually improving something.
+  No single metric tells the whole story. A healthy quality dashboard pairs an *activity* metric
+  (coverage, pass rate) with at least one *outcome* metric (escaped defects, flake rate) — activity
+  metrics are easy to game in isolation; outcome metrics are much harder to game without actually
+  improving something.
 </Callout>
 
 ## Common mistakes

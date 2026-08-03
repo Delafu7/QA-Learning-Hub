@@ -1,5 +1,5 @@
 ---
-title: "Testing APIs with Playwright"
+title: 'Testing APIs with Playwright'
 sidebar_position: 4
 description: Structuring a pure API test suite — no browser required — with the request fixture and standalone request contexts.
 ---
@@ -11,7 +11,7 @@ description: Structuring a pure API test suite — no browser required — with 
 ## Why this matters in real QA work
 
 [Level 3 of the Playwright track](/playwright/level-3-advanced/api-testing-with-playwright)
-covers using the `request` fixture *inside* browser tests, mainly for fast setup. This page
+covers using the `request` fixture _inside_ browser tests, mainly for fast setup. This page
 is about the other use case: a **pure API test suite**, with no browser involved at all —
 faster to run, cheaper in CI (no browser binaries needed for this project), and a natural fit
 for testing a backend independent of any UI built on top of it.
@@ -29,18 +29,18 @@ export default defineConfig({
     {
       name: 'api',
       testDir: './tests/api',
-      use: {baseURL: 'https://jsonplaceholder.typicode.com'},
+      use: { baseURL: 'https://jsonplaceholder.typicode.com' },
     },
-    {name: 'chromium', testDir: './tests/e2e', use: {...devices['Desktop Chrome']}},
+    { name: 'chromium', testDir: './tests/e2e', use: { ...devices['Desktop Chrome'] } },
   ],
 });
 ```
 
 ```ts
 // tests/api/posts.spec.ts
-import {test, expect} from '@playwright/test';
+import { test, expect } from '@playwright/test';
 
-test('GET /posts returns a list of posts', async ({request}) => {
+test('GET /posts returns a list of posts', async ({ request }) => {
   const response = await request.get('/posts');
   expect(response.status()).toBe(200);
 
@@ -60,26 +60,25 @@ Many real API tests need to create something, then verify it, then clean it up �
 requests in sequence within one test:
 
 ```ts
-test('creating a post returns the expected shape', async ({request}) => {
+test('creating a post returns the expected shape', async ({ request }) => {
   const createResponse = await request.post('/posts', {
-    data: {title: 'A new post', body: 'Some content', userId: 1},
+    data: { title: 'A new post', body: 'Some content', userId: 1 },
   });
   expect(createResponse.status()).toBe(201);
 
   const created = await createResponse.json();
-  expect(created).toMatchObject({title: 'A new post', body: 'Some content', userId: 1});
+  expect(created).toMatchObject({ title: 'A new post', body: 'Some content', userId: 1 });
   expect(created.id).toBeDefined();
 });
 ```
 
 <Callout type="tip">
-  jsonplaceholder.typicode.com is a fake REST API — write operations return a realistic
-  response (a `201` with an assigned `id`) but don't actually persist anything server-side.
-  That's fine for practicing request/response shape assertions, but it means you can't
-  chain a create → fetch-by-id → verify sequence against it and expect the created data to
-  actually be there on the follow-up `GET`. Against a real backend with real persistence,
-  that full chain (create, then fetch, then assert, then delete) is exactly the pattern
-  you'd use.
+  jsonplaceholder.typicode.com is a fake REST API — write operations return a realistic response (a
+  `201` with an assigned `id`) but don't actually persist anything server-side. That's fine for
+  practicing request/response shape assertions, but it means you can't chain a create → fetch-by-id
+  → verify sequence against it and expect the created data to actually be there on the follow-up
+  `GET`. Against a real backend with real persistence, that full chain (create, then fetch, then
+  assert, then delete) is exactly the pattern you'd use.
 </Callout>
 
 ## A standalone request context (outside the test fixture)
@@ -89,10 +88,10 @@ available (a `globalSetup` file, for instance), create a request context directl
 
 ```ts
 // global-setup.ts
-import {request} from '@playwright/test';
+import { request } from '@playwright/test';
 
 export default async function globalSetup() {
-  const context = await request.newContext({baseURL: 'https://jsonplaceholder.typicode.com'});
+  const context = await request.newContext({ baseURL: 'https://jsonplaceholder.typicode.com' });
   const response = await context.get('/users/1');
   console.log('Confirmed test API is reachable:', response.status());
   await context.dispose();
@@ -110,19 +109,19 @@ objects](/automation-foundations/design-patterns):
 
 ```ts
 // helpers/postsApi.ts
-import type {APIRequestContext} from '@playwright/test';
+import type { APIRequestContext } from '@playwright/test';
 
 export async function createPost(request: APIRequestContext, overrides = {}) {
   const response = await request.post('/posts', {
-    data: {title: 'Default title', body: 'Default body', userId: 1, ...overrides},
+    data: { title: 'Default title', body: 'Default body', userId: 1, ...overrides },
   });
   return response.json();
 }
 ```
 
 ```ts
-test('a post created with a custom title has that title', async ({request}) => {
-  const post = await createPost(request, {title: 'Custom title'});
+test('a post created with a custom title has that title', async ({ request }) => {
+  const post = await createPost(request, { title: 'Custom title' });
   expect(post.title).toBe('Custom title');
 });
 ```

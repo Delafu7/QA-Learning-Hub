@@ -1,5 +1,5 @@
 ---
-title: "Accessibility Testing"
+title: 'Accessibility Testing'
 sidebar_position: 5
 description: Automated a11y checks with @axe-core/playwright, and what they can and can't catch.
 ---
@@ -25,13 +25,15 @@ npm install --save-dev @axe-core/playwright
 ```
 
 ```ts
-import {test, expect} from '@playwright/test';
+import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
-test('the checkout page has no automatically detectable accessibility violations', async ({page}) => {
+test('the checkout page has no automatically detectable accessibility violations', async ({
+  page,
+}) => {
   await page.goto('/checkout');
 
-  const results = await new AxeBuilder({page}).analyze();
+  const results = await new AxeBuilder({ page }).analyze();
 
   expect(results.violations).toEqual([]);
 });
@@ -44,8 +46,8 @@ rendered page, and returns structured violation data — not just a pass/fail.
 ## Scoping and configuring the scan
 
 ```ts
-const results = await new AxeBuilder({page})
-  .include('#main-content')      // only scan a specific region
+const results = await new AxeBuilder({ page })
+  .include('#main-content') // only scan a specific region
   .exclude('.third-party-widget') // skip content you don't control
   .withTags(['wcag2a', 'wcag2aa']) // scan against specific WCAG conformance levels
   .analyze();
@@ -62,7 +64,7 @@ description, and the specific DOM nodes affected — enough to triage by real us
 rather than by raw count:
 
 ```ts
-const results = await new AxeBuilder({page}).analyze();
+const results = await new AxeBuilder({ page }).analyze();
 
 for (const violation of results.violations) {
   console.log(`[${violation.impact}] ${violation.id}: ${violation.description}`);
@@ -83,25 +85,24 @@ This is the single most important thing to understand about automated accessibil
 invalid ARIA usage, missing document structure (headings, landmarks), and other rule-based,
 mechanically-detectable issues.
 
-**Cannot catch:** whether the *actual experience* of using a screen reader is coherent (does
+**Cannot catch:** whether the _actual experience_ of using a screen reader is coherent (does
 the reading order make sense, is the alt text on an image actually useful and accurate, not
 just present), whether keyboard navigation is genuinely usable and not just technically
 possible, or whether an interaction pattern is confusing for someone using assistive
 technology even though every individual element passes its automated checks.
 
 <Callout type="pitfall">
-  Industry estimates commonly cited by accessibility practitioners put automated tools at
-  catching roughly 30-40% of WCAG success criteria issues — a real, valuable floor, not
-  comprehensive coverage. A page with zero axe-core violations can still be genuinely
-  unusable with a screen reader. Automated checks are a necessary complement to manual
-  testing (actually navigating with a keyboard, actually using a screen reader), not a
-  replacement for it.
+  Industry estimates commonly cited by accessibility practitioners put automated tools at catching
+  roughly 30-40% of WCAG success criteria issues — a real, valuable floor, not comprehensive
+  coverage. A page with zero axe-core violations can still be genuinely unusable with a screen
+  reader. Automated checks are a necessary complement to manual testing (actually navigating with a
+  keyboard, actually using a screen reader), not a replacement for it.
 </Callout>
 
 ## Common mistakes
 
 - **Treating "zero axe-core violations" as "this page is accessible."** It means "this page
-  has no *automatically detectable* violations" — a meaningfully narrower and weaker claim.
+  has no _automatically detectable_ violations" — a meaningfully narrower and weaker claim.
 - **Running a scan only against the initial page load**, missing violations introduced by
   dynamic content (a modal that opens, an error message that appears) — scan after
   meaningful state changes too, not just once on load.

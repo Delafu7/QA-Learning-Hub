@@ -1,5 +1,5 @@
 ---
-title: "M03 — Build a test plan for a small feature"
+title: 'M03 — Build a test plan for a small feature'
 description: Write a scoped test plan for a real feature using the reusable template.
 ---
 
@@ -93,6 +93,7 @@ separate concern? State your assumption explicitly rather than leaving it ambigu
 # Test Plan: Bulk CSV Import of Contacts
 
 ## Scope
+
 Uploading a CSV file (up to 5MB, up to 10,000 rows) with name/email/phone/company columns;
 per-row validation and import; duplicate-email skip logic; the post-import summary.
 Explicitly out of scope for this plan: CSV files with non-UTF-8 encoding or non-standard
@@ -101,11 +102,13 @@ with engineering before sign-off) and performance/load testing beyond the stated
 limit.
 
 ## Objectives
+
 Verify correct import behavior across valid data, boundary conditions (file size, row
 count), duplicate handling, and partial-failure recovery, given this replaces a workflow
 existing paying users depend on and runs synchronously against live data.
 
 ## Test approach
+
 - Equivalence partitioning + boundary value analysis on file size (just under/at/over 5MB)
   and row count (0 rows, 1 row, 9999, 10,000, 10,001).
 - Decision table for per-row outcome: valid data + new email (imported), valid data +
@@ -118,15 +121,18 @@ existing paying users depend on and runs synchronously against live data.
   test import.
 
 ## Environment and test data
+
 Staging (with production-equivalent database configuration), using generated CSV fixtures
 for each boundary case, plus a small set of pre-existing contacts to test duplicate-email
 skip behavior against.
 
 ## Entry criteria
+
 Feature deployed to staging; DoR met on the originating ticket; CSV fixture files prepared
 for each planned test case.
 
 ## Exit criteria
+
 All planned test cases executed; all boundary and decision-table cases pass; no open
 Critical/High severity defects; the partial-failure/interruption scenario has been tested at
 least once and its actual behavior documented (even if it surfaces a defect to be triaged
@@ -134,6 +140,7 @@ separately, "documented and triaged" satisfies this criterion — "zero defects"
 required to exit, given this is a new, higher-risk feature).
 
 ## Risks and assumptions
+
 1. **Partial/interrupted import (High risk):** synchronous, production-data writes with no
    staging queue mean a failure mid-import could leave data in an inconsistent, unclear
    state. Gets the deepest coverage (dedicated exploratory charter, not just scripted
@@ -141,15 +148,17 @@ required to exit, given this is a new, higher-risk feature).
 2. **Row validation/duplicate logic (Medium risk):** well-defined, testable via a decision
    table — moderate risk because it's new code, but the logic itself is fully specified and
    not ambiguous.
-3. **Malformed file handling (assumed out of scope, Low risk *for this plan*):** flagged as
+3. **Malformed file handling (assumed out of scope, Low risk _for this plan_):** flagged as
    an open assumption requiring confirmation, not tested here — if engineering confirms this
    isn't handled by a separate pass, this plan will need to be revised before exit.
 
 ## Roles and responsibilities
+
 [Tester name] executes the plan; [Engineer name] available for triage of any defects found
 in the interrupted-import exploratory session.
 
 ## Schedule
+
 Testing begins once entry criteria are met; targeting sign-off within 3 business days given
 this is a new-user-facing feature going to a large existing account base.
 ```

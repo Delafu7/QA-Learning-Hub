@@ -1,5 +1,5 @@
 ---
-title: "M10 — Run an accessibility audit and triage the findings"
+title: 'M10 — Run an accessibility audit and triage the findings'
 description: Run axe-core against a real page and turn violations into a prioritized backlog.
 ---
 
@@ -33,7 +33,7 @@ live results is more honest practice than a fixed answer key would be.
 ## Tasks
 
 1. In a fresh project, install `@axe-core/playwright` and write a test that runs `new
-   AxeBuilder({page}).analyze()` against the TodoMVC app.
+AxeBuilder({page}).analyze()` against the TodoMVC app.
 2. Print out every violation's `id`, `impact`, and `description` (don't just assert
    `violations` is empty yet — you need to see what's actually there first).
 3. For each violation found, write one row in a triage table: violation ID, impact level,
@@ -49,7 +49,7 @@ live results is more honest practice than a fixed answer key would be.
 ## Acceptance criteria
 
 - Your test successfully runs and prints real violation data (or confirms zero violations —
-  either is a valid finding, but it must be the *actual* result of running the scan, not
+  either is a valid finding, but it must be the _actual_ result of running the scan, not
   assumed).
 - Every violation found has a triage row with a stated real-world effect and a priority,
   not just the raw axe-core output copied verbatim.
@@ -65,7 +65,7 @@ live results is more honest practice than a fixed answer key would be.
 
 That's a legitimate, real result — TodoMVC is a small, well-built reference app, and it's
 entirely possible axe-core reports nothing. If that happens, don't fabricate findings to
-fill out the triage table — instead, write your triage section explaining *why* zero
+fill out the triage table — instead, write your triage section explaining _why_ zero
 violations doesn't mean the page is fully accessible (tie this back to the "what automated
 checks can and cannot catch" section of the [Accessibility Testing
 page](/playwright/level-3-advanced/accessibility-testing)), and complete task 5 as your
@@ -89,10 +89,10 @@ sighted user would follow visually?
 <summary>Reference approach</summary>
 
 ```ts
-import {test, expect} from '@playwright/test';
+import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
-test('accessibility audit of the TodoMVC app', async ({page}) => {
+test('accessibility audit of the TodoMVC app', async ({ page }) => {
   await page.goto('https://demo.playwright.dev/todomvc');
 
   // Add a todo first so the scan covers the populated-list state too,
@@ -100,7 +100,7 @@ test('accessibility audit of the TodoMVC app', async ({page}) => {
   await page.getByPlaceholder('What needs to be done?').fill('Buy milk');
   await page.getByPlaceholder('What needs to be done?').press('Enter');
 
-  const results = await new AxeBuilder({page}).analyze();
+  const results = await new AxeBuilder({ page }).analyze();
 
   for (const violation of results.violations) {
     console.log(`[${violation.impact}] ${violation.id}: ${violation.description}`);
@@ -119,11 +119,11 @@ test('accessibility audit of the TodoMVC app', async ({page}) => {
 
 **Triage table template** (fill in with your actual results):
 
-| Violation ID | Impact | Real-world effect | Priority | Gate the suite? |
-|---|---|---|---|---|
-| *(from your scan)* | | | | |
+| Violation ID       | Impact | Real-world effect | Priority | Gate the suite? |
+| ------------------ | ------ | ----------------- | -------- | --------------- |
+| _(from your scan)_ |        |                   |          |                 |
 
-**A manual-only gap, regardless of your specific scan results:** whether the *order* in
+**A manual-only gap, regardless of your specific scan results:** whether the _order_ in
 which a screen reader announces the "What needs to be done?" input, the item count, and the
 filter links makes logical sense as a sequential experience — axe-core checks individual
 elements against WCAG rules, but it has no model of whether the overall flow through the

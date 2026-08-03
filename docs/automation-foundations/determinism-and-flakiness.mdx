@@ -12,7 +12,7 @@ description: Root causes of flaky tests, how to detect them, quarantine policy, 
 
 A flaky test — one that passes and fails without any change to the code under test — is
 worse than no test at all. A missing test is a known gap; a flaky test is a false signal
-that trains the team to ignore red CI runs, which is exactly the moment a *real* regression
+that trains the team to ignore red CI runs, which is exactly the moment a _real_ regression
 slips through unnoticed. Flakiness is the single biggest threat to a suite's trustworthiness,
 and trustworthiness is the entire point of having a suite. [Milestone
 M12](/milestones/m12-diagnose-flaky-trace-viewer) walks through diagnosing a real one.
@@ -72,16 +72,15 @@ A workable quarantine policy has:
 
 <Callout type="best-practice">
   Quarantine is for tests you intend to fix. If a test has been flaky for months, nobody's
-  investigating it, and it keeps getting re-quarantined after each attempted fix, the
-  honest options are: invest real time now, or delete it and rely on other coverage.
-  Indefinite quarantine is a slow-motion version of deleting the test, with worse
-  bookkeeping.
+  investigating it, and it keeps getting re-quarantined after each attempted fix, the honest options
+  are: invest real time now, or delete it and rely on other coverage. Indefinite quarantine is a
+  slow-motion version of deleting the test, with worse bookkeeping.
 </Callout>
 
 ## Retry policy — and its dangers
 
 Playwright (and most modern test runners) support automatically retrying a failed test
-before reporting it as failed. This is useful for *tolerating* rare, genuine environmental
+before reporting it as failed. This is useful for _tolerating_ rare, genuine environmental
 flakiness (a transient network blip) — but it's dangerous when misused as a substitute for
 actually fixing flaky tests.
 
@@ -96,9 +95,9 @@ cost of CI runs taking longer and the team losing the signal that would have tol
 test needed attention.
 
 <Callout type="pitfall">
-  A rising "passed on retry" rate is functionally the same signal as a rising flake rate — it
-  just gets hidden from the top-line pass rate. If retries are configured, track and report
-  the retry rate as its own metric, not just the final pass/fail outcome.
+  A rising "passed on retry" rate is functionally the same signal as a rising flake rate — it just
+  gets hidden from the top-line pass rate. If retries are configured, track and report the retry
+  rate as its own metric, not just the final pass/fail outcome.
 </Callout>
 
 ## Common mistakes

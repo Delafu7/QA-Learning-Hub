@@ -1,5 +1,5 @@
 ---
-title: "M11 — Configurez le sharding et les rapports dans GitHub Actions"
+title: 'M11 — Configurez le sharding et les rapports dans GitHub Actions'
 description: Répartissez une suite en shards en CI et fusionnez les rapports HTML en un seul artefact.
 ---
 
@@ -101,7 +101,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: {node-version: 20, cache: npm}
+        with: { node-version: 20, cache: npm }
       - run: npm ci
       - run: npx playwright install --with-deps
       - run: npx playwright test --shard=${{ matrix.shard }}/2
@@ -119,7 +119,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: {node-version: 20, cache: npm}
+        with: { node-version: 20, cache: npm }
       - run: npm ci
       - uses: actions/download-artifact@v4
         with:
@@ -161,8 +161,8 @@ l'exécution de toute la suite.
 <Checklist
   id="m11-self-assessment"
   items={[
-    'Les deux shards s\'exécutent en parallèle et je peux le voir dans l\'UI Actions',
-    'Un échec dans l\'un ou l\'autre shard fait échouer le workflow global',
+    "Les deux shards s'exécutent en parallèle et je peux le voir dans l'UI Actions",
+    "Un échec dans l'un ou l'autre shard fait échouer le workflow global",
     'Le rapport fusionné contient les résultats des deux shards',
     'Je peux expliquer pourquoi fail-fast: false compte pour ce workflow spécifique',
   ]}

@@ -1,5 +1,5 @@
 ---
-title: "Suite Performance"
+title: 'Suite Performance'
 sidebar_position: 4
 description: Execution time budgets, parallelism, and avoiding over-testing through the UI.
 ---
@@ -28,9 +28,9 @@ budget (perhaps 15-20 minutes with sharding) on merge to main or on a schedule.
 Two independent levers, both covered in more depth elsewhere:
 
 - **`workers`** ([config](/playwright/level-2-structuring-a-suite/playwright-config)) —
-  parallel test execution *within* one machine/CI job.
+  parallel test execution _within_ one machine/CI job.
 - **Sharding** ([CI](/playwright/level-4-professional-practice/playwright-in-ci)) —
-  splitting the suite *across* multiple machines/CI jobs.
+  splitting the suite _across_ multiple machines/CI jobs.
 
 Both are multipliers on however well-isolated your tests already are (see [Automation in
 CI](/automation-foundations/automation-in-ci)) — increasing either without solid [test data
@@ -55,12 +55,11 @@ suite grows:
   test (or, better, coverage at a lower, faster level) would do?
 
 <Callout type="qa-insight">
-  A slow suite is frequently a symptom of an ice-cream-cone-shaped test distribution (see
-  [pyramid vs. trophy vs. ice-cream
-  cone](/testing-fundamentals/test-pyramid-trophy-icecream)), not a parallelism problem.
-  Before reaching for more workers or more shards, ask whether some of what's running at the
-  E2E level actually belongs at a cheaper level — that fix compounds, while adding workers
-  has diminishing returns and real infrastructure cost.
+  A slow suite is frequently a symptom of an ice-cream-cone-shaped test distribution (see [pyramid
+  vs. trophy vs. ice-cream cone](/testing-fundamentals/test-pyramid-trophy-icecream)), not a
+  parallelism problem. Before reaching for more workers or more shards, ask whether some of what's
+  running at the E2E level actually belongs at a cheaper level — that fix compounds, while adding
+  workers has diminishing returns and real infrastructure cost.
 </Callout>
 
 ## Practical speed techniques within E2E tests themselves

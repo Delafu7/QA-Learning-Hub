@@ -1,5 +1,5 @@
 ---
-title: "Component Testing, Mobile Emulation, and Multiple Contexts"
+title: 'Component Testing, Mobile Emulation, and Multiple Contexts'
 sidebar_position: 6
 description: An overview of Playwright's component testing support, device emulation, and multi-context multi-user scenarios.
 ---
@@ -48,13 +48,13 @@ device scale factor — for real devices, usable directly in `playwright.config.
 (see [`playwright.config.ts` in depth](/playwright/level-2-structuring-a-suite/playwright-config)):
 
 ```ts
-import {defineConfig, devices} from '@playwright/test';
+import { defineConfig, devices } from '@playwright/test';
 
 export default defineConfig({
   projects: [
-    {name: 'desktop', use: {...devices['Desktop Chrome']}},
-    {name: 'mobile', use: {...devices['iPhone 14']}},
-    {name: 'tablet', use: {...devices['iPad Pro 11']}},
+    { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
+    { name: 'mobile', use: { ...devices['iPhone 14'] } },
+    { name: 'tablet', use: { ...devices['iPad Pro 11'] } },
   ],
 });
 ```
@@ -73,9 +73,9 @@ Since a [browser context is a fully isolated session](/playwright/level-0-orient
 creating more than one context:
 
 ```ts
-test('a shared document updates in real time for both collaborators', async ({browser}) => {
-  const hostContext = await browser.newContext({storageState: 'playwright/.auth/host.json'});
-  const guestContext = await browser.newContext({storageState: 'playwright/.auth/guest.json'});
+test('a shared document updates in real time for both collaborators', async ({ browser }) => {
+  const hostContext = await browser.newContext({ storageState: 'playwright/.auth/host.json' });
+  const guestContext = await browser.newContext({ storageState: 'playwright/.auth/guest.json' });
 
   const hostPage = await hostContext.newPage();
   const guestPage = await guestContext.newPage();

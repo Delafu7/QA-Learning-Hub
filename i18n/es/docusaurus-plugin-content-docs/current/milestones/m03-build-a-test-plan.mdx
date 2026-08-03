@@ -1,5 +1,5 @@
 ---
-title: "M03 — Construye un plan de pruebas para una funcionalidad pequeña"
+title: 'M03 — Construye un plan de pruebas para una funcionalidad pequeña'
 description: Escribe un plan de pruebas acotado para una funcionalidad real usando la plantilla reutilizable.
 ---
 
@@ -98,6 +98,7 @@ explícitamente en vez de dejarla ambigua.
 # Plan de Pruebas: Importación Masiva de Contactos vía CSV
 
 ## Alcance
+
 Subir un archivo CSV (hasta 5MB, hasta 10,000 filas) con columnas de nombre/email/teléfono/
 empresa; validación e importación por fila; lógica de omisión de email duplicado; el
 resumen posterior a la importación. Explícitamente fuera de alcance para este plan:
@@ -106,12 +107,14 @@ un pase de validación de "archivo malformado" separado, a confirmar con desarro
 del cierre) y pruebas de rendimiento/carga más allá del límite de 10,000 filas indicado.
 
 ## Objetivos
+
 Verificar el comportamiento de importación correcto en datos válidos, condiciones límite
 (tamaño de archivo, número de filas), manejo de duplicados, y recuperación ante fallos
 parciales, dado que esto reemplaza un flujo del que dependen usuarios de pago existentes y
 se ejecuta de forma síncrona contra datos en vivo.
 
 ## Enfoque de pruebas
+
 - Particionamiento de equivalencia + análisis de valores límite en tamaño de archivo
   (justo por debajo/en/por encima de 5MB) y número de filas (0 filas, 1 fila, 9999, 10,000,
   10,001).
@@ -127,15 +130,18 @@ se ejecuta de forma síncrona contra datos en vivo.
   base de datos tras cada importación de prueba.
 
 ## Entorno y datos de prueba
+
 Staging (con configuración de base de datos equivalente a producción), usando fixtures CSV
 generados para cada caso límite, más un pequeño conjunto de contactos preexistentes para
 probar el comportamiento de omisión de email duplicado.
 
 ## Criterios de entrada
+
 Funcionalidad desplegada en staging; DoR cumplido en el ticket de origen; archivos fixture
 CSV preparados para cada caso de prueba planificado.
 
 ## Criterios de salida
+
 Todos los casos de prueba planificados ejecutados; todos los casos de límite y tabla de
 decisión pasan; sin defectos abiertos de severidad Crítica/Alta; el escenario de fallo
 parcial/interrupción se ha probado al menos una vez y su comportamiento real está
@@ -144,6 +150,7 @@ triajeado" satisface este criterio — "cero defectos" no es requerido para cerr
 esta es una funcionalidad nueva y de mayor riesgo).
 
 ## Riesgos y suposiciones
+
 1. **Importación parcial/interrumpida (Riesgo Alto):** las escrituras síncronas sobre datos
    de producción sin cola de staging significan que un fallo a mitad de importación podría
    dejar los datos en un estado inconsistente y poco claro. Recibe la cobertura más
@@ -151,16 +158,18 @@ esta es una funcionalidad nueva y de mayor riesgo).
 2. **Lógica de validación/duplicados por fila (Riesgo Medio):** bien definida, verificable
    vía tabla de decisión — riesgo moderado porque es código nuevo, pero la lógica en sí está
    completamente especificada y no es ambigua.
-3. **Manejo de archivos malformados (asumido fuera de alcance, Riesgo Bajo *para este
-   plan*):** marcado como suposición abierta que requiere confirmación, no probado aquí —
+3. **Manejo de archivos malformados (asumido fuera de alcance, Riesgo Bajo _para este
+   plan_):** marcado como suposición abierta que requiere confirmación, no probado aquí —
    si desarrollo confirma que esto no lo maneja un pase separado, este plan necesitará
    revisión antes del cierre.
 
 ## Roles y responsabilidades
+
 [Nombre del tester] ejecuta el plan; [Nombre del ingeniero] disponible para triajear
 cualquier defecto encontrado en la sesión exploratoria de importación interrumpida.
 
 ## Cronograma
+
 Las pruebas comienzan una vez que se cumplen los criterios de entrada; el objetivo es el
 cierre en 3 días hábiles dado que esta es una funcionalidad nueva orientada al usuario
 lanzándose a una base de cuentas existente grande.

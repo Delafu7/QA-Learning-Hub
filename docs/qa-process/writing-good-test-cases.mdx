@@ -40,7 +40,7 @@ expected outcome. Compare:
 <GoodBad>
 <GoodExample title="Specific, behavior-first naming">
 
-```
+```text
 "Login is rejected when the password is empty"
 "Login redirects to /dashboard on valid credentials"
 "Login locks the account after 3 failed attempts"
@@ -49,7 +49,7 @@ expected outcome. Compare:
 </GoodExample>
 <BadExample title="Vague, implementation-first naming">
 
-```
+```text
 "Test login 1"
 "Login test - edge case"
 "TC_LOGIN_003"
@@ -69,7 +69,7 @@ verifying a requirement that no longer exists) are both easy to spot.
 
 ## Anatomy of a well-written test case
 
-```
+```text
 ID: LOGIN-003
 Title: Login locks the account after 3 failed attempts
 Preconditions: A registered, unlocked account exists with a known password

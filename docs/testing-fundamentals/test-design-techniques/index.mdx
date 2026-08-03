@@ -35,13 +35,13 @@ misses.
 
 ## How to choose
 
-| If the problem looks like... | Reach for... |
-|---|---|
-| A field or parameter with valid/invalid ranges | Equivalence partitioning + boundary values (almost always used together) |
-| Multiple business rules combining to decide an outcome | Decision tables |
-| Something that moves through distinct states (order status, wizard steps, account status) | State transition testing |
-| Many configuration options where testing every combination is infeasible | Pairwise / combinatorial testing |
-| A new feature with no clear formal model, or "I have a hunch this is fragile" | Error guessing / exploratory charters |
+| If the problem looks like...                                                              | Reach for...                                                             |
+| ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| A field or parameter with valid/invalid ranges                                            | Equivalence partitioning + boundary values (almost always used together) |
+| Multiple business rules combining to decide an outcome                                    | Decision tables                                                          |
+| Something that moves through distinct states (order status, wizard steps, account status) | State transition testing                                                 |
+| Many configuration options where testing every combination is infeasible                  | Pairwise / combinatorial testing                                         |
+| A new feature with no clear formal model, or "I have a hunch this is fragile"             | Error guessing / exploratory charters                                    |
 
 These aren't mutually exclusive — a login form realistically gets equivalence partitioning
 and boundary values on its fields, plus error guessing for things like SQL injection
@@ -55,7 +55,7 @@ form.
   bug class; a decision table won't help you find a boundary bug, and boundary value
   analysis won't help you model a five-rule discount policy.
 - **Treating these as separate from exploratory testing.** The formal techniques tell you
-  *where* to look; exploratory testing is how you follow up on what you find while looking.
+  _where_ to look; exploratory testing is how you follow up on what you find while looking.
   They're complementary, not competing approaches.
 
 ## Key takeaways

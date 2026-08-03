@@ -1,5 +1,5 @@
 ---
-title: "M02 — Turn a messy bug into an excellent report"
+title: 'M02 — Turn a messy bug into an excellent report'
 description: Rewrite a vague, evidence-free bug report so a developer can act on it immediately.
 ---
 
@@ -33,7 +33,7 @@ That's the entire report. You've been asked to investigate and turn it into some
 backend team can actually act on. Through your own investigation (imagine you reproduced
 this yourself against a reporting feature that lets a user filter a data table by date range
 and export the filtered result as CSV), you've established the following facts — your job is
-to turn *these facts* into a properly structured report:
+to turn _these facts_ into a properly structured report:
 
 - It reproduces specifically when the selected date range spans a **daylight saving time
   transition** (e.g. filtering "Mar 8 – Mar 12, 2026" in a US-based account).
@@ -54,7 +54,7 @@ to turn *these facts* into a properly structured report:
 2. Write out environment, preconditions, and exact numbered reproduction steps using the
    facts given above.
 3. Write expected result vs. actual result, precisely.
-4. Assign severity and priority *independently*, each with a one-sentence justification.
+4. Assign severity and priority _independently_, each with a one-sentence justification.
 5. Note what evidence you'd attach if this were a real bug (you don't need to produce actual
    screenshots — just state what you'd capture and why).
 
@@ -87,7 +87,7 @@ thing.
 <details>
 <summary>Hint 2 — what's still missing even from the "facts" given</summary>
 
-Notice the scenario doesn't say whether this happens for *every* timezone, or only
+Notice the scenario doesn't say whether this happens for _every_ timezone, or only
 US-based/DST-observing ones — and doesn't say whether it's specifically the "spring forward"
 transition, "fall back," or both. A genuinely excellent report would flag this as an open
 question for further investigation, not silently assume the answer.
@@ -99,7 +99,7 @@ question for further investigation, not silently assume the answer.
 <details>
 <summary>Reference solution</summary>
 
-```
+```text
 Title: CSV export shows timestamps shifted by 1 hour for rows on a
   daylight saving time transition day
 

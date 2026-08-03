@@ -53,10 +53,9 @@ Practical isolation strategies:
   integration-test level than E2E, since it requires direct database access.
 
 <Callout type="pitfall">
-  A test that passes reliably alone but fails intermittently in the full suite run is one of
-  the strongest signals of a data isolation problem — specifically, two tests contending for
-  the same record. Before assuming "the tool is flaky," check whether the test data is
-  actually independent.
+  A test that passes reliably alone but fails intermittently in the full suite run is one of the
+  strongest signals of a data isolation problem — specifically, two tests contending for the same
+  record. Before assuming "the tool is flaky," check whether the test data is actually independent.
 </Callout>
 
 ## Cleanup
@@ -86,11 +85,11 @@ differently depending on execution order.
 <GoodExample title="Each test creates its own data">
 
 ```ts
-test('applying a discount code reduces the total', async ({request, page}) => {
-  const order = await createOrderViaApi(request, {items: [testProduct]});
+test('applying a discount code reduces the total', async ({ request, page }) => {
+  const order = await createOrderViaApi(request, { items: [testProduct] });
   await page.goto(`/orders/${order.id}`);
   await page.getByLabel('Discount code').fill('SAVE10');
-  await page.getByRole('button', {name: 'Apply'}).click();
+  await page.getByRole('button', { name: 'Apply' }).click();
   await expect(page.getByTestId('total')).toHaveText('$90.00');
 });
 ```
@@ -99,11 +98,11 @@ test('applying a discount code reduces the total', async ({request, page}) => {
 <BadExample title="Tests share one hardcoded order">
 
 ```ts
-test('applying a discount code reduces the total', async ({page}) => {
+test('applying a discount code reduces the total', async ({ page }) => {
   // ORDER_ID_123 is also used by three other tests in this file
   await page.goto('/orders/ORDER_ID_123');
   await page.getByLabel('Discount code').fill('SAVE10');
-  await page.getByRole('button', {name: 'Apply'}).click();
+  await page.getByRole('button', { name: 'Apply' }).click();
   await expect(page.getByTestId('total')).toHaveText('$90.00');
 });
 ```

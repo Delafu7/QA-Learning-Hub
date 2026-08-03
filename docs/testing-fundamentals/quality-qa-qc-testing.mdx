@@ -15,7 +15,7 @@ different people — a product manager means "does it solve the user's problem,"
 "does it stay up," a tester means "does it behave as specified." If you can't articulate
 which one you're actually responsible for, you'll either over-scope your role (trying to
 own product quality single-handedly) or under-scope it (only checking against a spec nobody
-validated). Knowing the QA/QC/testing distinction also determines *where in the process* you
+validated). Knowing the QA/QC/testing distinction also determines _where in the process_ you
 have the most leverage — and it's earlier than most new testers assume.
 
 ## The concept
@@ -25,11 +25,11 @@ it to do, reliably enough, for a cost they're willing to pay. It's relative to a
 and a context — a prototype and a payments system have wildly different acceptable defect
 rates for the same bug.
 
-**Quality assurance (QA)** is a set of *process-level* activities aimed at preventing
+**Quality assurance (QA)** is a set of _process-level_ activities aimed at preventing
 defects: reviewing requirements, agreeing on a Definition of Done, running retrospectives,
 setting coding standards. QA is proactive and largely happens before code exists.
 
-**Quality control (QC)** is *product-level* verification: running tests against the actual
+**Quality control (QC)** is _product-level_ verification: running tests against the actual
 built thing to find defects that are already there. QC is reactive by nature — it can only
 evaluate what already exists.
 
@@ -60,13 +60,13 @@ The same defect costs more to fix the later it's found — not because the fix i
 harder, but because more work has been built on top of the wrong assumption, and more people
 are affected by the time it surfaces.
 
-| Found during | Typical cost driver |
-|---|---|
-| Requirements review | A conversation; nothing built yet |
-| Development | A code change before review/merge |
-| Code review / CI | A revision before it reaches other environments |
-| QA / staging | Retesting, possible re-triage, delayed release |
-| Production | Incident response, hotfix, customer impact, possible data cleanup |
+| Found during        | Typical cost driver                                               |
+| ------------------- | ----------------------------------------------------------------- |
+| Requirements review | A conversation; nothing built yet                                 |
+| Development         | A code change before review/merge                                 |
+| Code review / CI    | A revision before it reaches other environments                   |
+| QA / staging        | Retesting, possible re-triage, delayed release                    |
+| Production          | Incident response, hotfix, customer impact, possible data cleanup |
 
 **Shift-left** means moving quality activities earlier in this timeline — reviewing
 requirements and designs, writing tests alongside code instead of after, running static
@@ -76,9 +76,9 @@ expensive.
 
 <Callout type="qa-insight">
   Shift-left is sometimes read as "developers write more tests so QA does less." That's a
-  misreading. It means QA's highest-leverage work often happens in refinement and review,
-  before a single line of code is written — which is a different skill from executing test
-  cases, and arguably a more valuable one.
+  misreading. It means QA's highest-leverage work often happens in refinement and review, before a
+  single line of code is written — which is a different skill from executing test cases, and
+  arguably a more valuable one.
 </Callout>
 
 ## Common mistakes

@@ -46,7 +46,7 @@ CI reporting has different needs than local development reporting:
 - **Machine-readable output** (JUnit XML, JSON) so the CI platform can parse pass/fail per
   test and show it inline on a PR.
 - **Human-readable output** (an HTML report) that a person can open to actually understand
-  *why* something failed, ideally with enough detail (screenshots, traces) that they don't
+  _why_ something failed, ideally with enough detail (screenshots, traces) that they don't
   need to reproduce the failure locally first.
 - **A single merged report** when sharding is in use — nobody should have to check 8
   separate job logs to find out what failed.
@@ -61,9 +61,9 @@ Store artefacts with a retention policy that balances debuggability against stor
 where they're actually needed).
 
 <Callout type="tip">
-  If a CI failure can't be diagnosed without re-running the test locally to reproduce it,
-  the artefact strategy has a gap — the goal is diagnosing a CI failure entirely from what
-  CI already captured.
+  If a CI failure can't be diagnosed without re-running the test locally to reproduce it, the
+  artefact strategy has a gap — the goal is diagnosing a CI failure entirely from what CI already
+  captured.
 </Callout>
 
 ## Quality gates

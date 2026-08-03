@@ -1,5 +1,5 @@
 ---
-title: "Assertions"
+title: 'Assertions'
 sidebar_position: 4
 description: Web-first assertions with auto-retry, soft assertions, and custom matchers.
 ---
@@ -25,7 +25,7 @@ page](/playwright/level-1-core-mechanics/auto-waiting-and-actionability).
 ```ts
 // Retries until true, or the expect timeout elapses (default 5s, configurable)
 await expect(page.getByText('Order confirmed')).toBeVisible();
-await expect(page.getByRole('button', {name: 'Submit'})).toBeEnabled();
+await expect(page.getByRole('button', { name: 'Submit' })).toBeEnabled();
 await expect(page.getByTestId('cart-count')).toHaveText('3');
 await expect(page).toHaveURL('/checkout/confirmation');
 await expect(page).toHaveTitle(/Checkout/);
@@ -49,27 +49,27 @@ asserting on it, specifically because of the auto-retry.
 A sample of the most common web-first matchers — see [Playwright's assertion
 docs](https://playwright.dev/docs/test-assertions) for the complete list:
 
-| Matcher | Checks |
-|---|---|
-| `toBeVisible()` / `toBeHidden()` | Element visibility |
-| `toBeEnabled()` / `toBeDisabled()` | Interactive state |
-| `toHaveText(text)` | Exact (or regex) text content |
-| `toContainText(text)` | Partial text content |
-| `toHaveValue(value)` | Form input's current value |
-| `toHaveCount(n)` | Number of matching elements |
-| `toHaveAttribute(name, value)` | A specific HTML attribute |
-| `toHaveURL(url)` / `toHaveTitle(title)` | Page-level state |
-| `toHaveScreenshot(name)` | Visual comparison — see [Level 3](/playwright/level-3-advanced/visual-regression) |
+| Matcher                                 | Checks                                                                            |
+| --------------------------------------- | --------------------------------------------------------------------------------- |
+| `toBeVisible()` / `toBeHidden()`        | Element visibility                                                                |
+| `toBeEnabled()` / `toBeDisabled()`      | Interactive state                                                                 |
+| `toHaveText(text)`                      | Exact (or regex) text content                                                     |
+| `toContainText(text)`                   | Partial text content                                                              |
+| `toHaveValue(value)`                    | Form input's current value                                                        |
+| `toHaveCount(n)`                        | Number of matching elements                                                       |
+| `toHaveAttribute(name, value)`          | A specific HTML attribute                                                         |
+| `toHaveURL(url)` / `toHaveTitle(title)` | Page-level state                                                                  |
+| `toHaveScreenshot(name)`                | Visual comparison — see [Level 3](/playwright/level-3-advanced/visual-regression) |
 
 ## Soft assertions
 
 By default, the first failed assertion in a test stops that test immediately — subsequent
 lines never run. `expect.soft()` records a failure but lets the test keep executing, useful
-when you deliberately want to see *all* the problems in one run instead of fixing them one
+when you deliberately want to see _all_ the problems in one run instead of fixing them one
 failure at a time:
 
 ```ts
-test('profile page shows all expected fields', async ({page}) => {
+test('profile page shows all expected fields', async ({ page }) => {
   await page.goto('/profile');
 
   await expect.soft(page.getByTestId('name')).toHaveText('Ada Lovelace');
@@ -82,12 +82,11 @@ test('profile page shows all expected fields', async ({page}) => {
 ```
 
 <Callout type="pitfall">
-  Soft assertions are useful for genuinely independent checks on the same page (verifying
-  several unrelated fields render correctly) — they're not a general substitute for regular
-  `expect()`. If one assertion's failure means the rest of the test is checking a broken or
-  meaningless state (e.g. asserting on a page that should have navigated away but didn't),
-  use a regular assertion so the test stops immediately instead of producing confusing
-  downstream failures.
+  Soft assertions are useful for genuinely independent checks on the same page (verifying several
+  unrelated fields render correctly) — they're not a general substitute for regular `expect()`. If
+  one assertion's failure means the rest of the test is checking a broken or meaningless state (e.g.
+  asserting on a page that should have navigated away but didn't), use a regular assertion so the
+  test stops immediately instead of producing confusing downstream failures.
 </Callout>
 
 ## Custom matchers
@@ -97,7 +96,7 @@ For assertions you write often enough that a domain-specific name would be clear
 
 ```ts
 // fixtures.ts
-import {expect as baseExpect} from '@playwright/test';
+import { expect as baseExpect } from '@playwright/test';
 
 export const expect = baseExpect.extend({
   async toBeValidEmail(received: string) {
@@ -111,9 +110,9 @@ export const expect = baseExpect.extend({
 ```
 
 ```ts
-import {expect} from './fixtures';
+import { expect } from './fixtures';
 
-test('signup pre-fills a valid email suggestion', async ({page}) => {
+test('signup pre-fills a valid email suggestion', async ({ page }) => {
   const suggested = await page.getByTestId('suggested-email').textContent();
   expect(suggested).toBeValidEmail();
 });

@@ -35,13 +35,13 @@ escribir casos de prueba de forma improvisada suele pasar por alto.
 
 ## Cómo elegir
 
-| Si el problema se parece a... | Recurre a... |
-|---|---|
-| Un campo o parámetro con rangos válidos/inválidos | Particionamiento de equivalencia + valores límite (casi siempre juntos) |
-| Varias reglas de negocio que se combinan para decidir un resultado | Tablas de decisión |
-| Algo que se mueve por estados distintos (estado de un pedido, pasos de un asistente, estado de una cuenta) | Testing de transición de estados |
-| Muchas opciones de configuración donde probar cada combinación es inviable | Testing por pares / combinatorio |
-| Una funcionalidad nueva sin modelo formal claro, o "tengo una corazonada de que esto es frágil" | Adivinación de errores / cartas exploratorias |
+| Si el problema se parece a...                                                                              | Recurre a...                                                            |
+| ---------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| Un campo o parámetro con rangos válidos/inválidos                                                          | Particionamiento de equivalencia + valores límite (casi siempre juntos) |
+| Varias reglas de negocio que se combinan para decidir un resultado                                         | Tablas de decisión                                                      |
+| Algo que se mueve por estados distintos (estado de un pedido, pasos de un asistente, estado de una cuenta) | Testing de transición de estados                                        |
+| Muchas opciones de configuración donde probar cada combinación es inviable                                 | Testing por pares / combinatorio                                        |
+| Una funcionalidad nueva sin modelo formal claro, o "tengo una corazonada de que esto es frágil"            | Adivinación de errores / cartas exploratorias                           |
 
 Estas no son excluyentes — un formulario de login realista recibe particionamiento de
 equivalencia y valores límite en sus campos, más adivinación de errores para cosas como
@@ -55,7 +55,7 @@ formulario real.
   de bug; una tabla de decisión no te ayudará a encontrar un bug de límite, y el análisis de
   valores límite no te ayudará a modelar una política de descuento con cinco reglas.
 - **Tratarlas como algo separado del testing exploratorio.** Las técnicas formales te dicen
-  *dónde* mirar; el testing exploratorio es cómo profundizas en lo que encuentras mientras
+  _dónde_ mirar; el testing exploratorio es cómo profundizas en lo que encuentras mientras
   miras. Son complementarias, no alternativas.
 
 ## Puntos clave

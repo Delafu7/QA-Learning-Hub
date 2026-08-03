@@ -1,5 +1,5 @@
 ---
-title: "M04 — Vos trois premiers tests Playwright"
+title: 'M04 — Vos trois premiers tests Playwright'
 description: Structurez un projet et écrivez trois tests contre une application de démonstration publique.
 ---
 
@@ -52,7 +52,7 @@ de suppression par élément, une case « Mark all as complete », des liens de 
   `data-testid` existants de l'application.
 - Aucun test n'utilise `waitForTimeout` ni aucun sleep fixe.
 - Chaque test est indépendant — exécuter n'importe lequel seul (`npx playwright test -g
-  "adds"`) passe sans avoir besoin que les autres se soient exécutés avant.
+"adds"`) passe sans avoir besoin que les autres se soient exécutés avant.
 
 ## Indices
 
@@ -83,40 +83,40 @@ d'elle-même.
 <summary>Solution de référence</summary>
 
 ```ts
-import {test, expect} from '@playwright/test';
+import { test, expect } from '@playwright/test';
 
-test.beforeEach(async ({page}) => {
+test.beforeEach(async ({ page }) => {
   await page.goto('https://demo.playwright.dev/todomvc');
 });
 
-test('adding an item shows it in the list', async ({page}) => {
+test('adding an item shows it in the list', async ({ page }) => {
   await page.getByPlaceholder('What needs to be done?').fill('Buy milk');
   await page.getByPlaceholder('What needs to be done?').press('Enter');
 
   await expect(page.getByTestId('todo-title')).toHaveText('Buy milk');
 });
 
-test('completing an item hides it from the Active filter', async ({page}) => {
+test('completing an item hides it from the Active filter', async ({ page }) => {
   await page.getByPlaceholder('What needs to be done?').fill('Buy milk');
   await page.getByPlaceholder('What needs to be done?').press('Enter');
 
-  const item = page.getByTestId('todo-item').filter({hasText: 'Buy milk'});
+  const item = page.getByTestId('todo-item').filter({ hasText: 'Buy milk' });
   await item.getByRole('checkbox').check();
   await expect(item).toHaveClass(/completed/);
 
-  await page.getByRole('link', {name: 'Active'}).click();
+  await page.getByRole('link', { name: 'Active' }).click();
   await expect(page.getByTestId('todo-item')).toHaveCount(0);
 });
 
-test('deleting an item removes only that item', async ({page}) => {
+test('deleting an item removes only that item', async ({ page }) => {
   await page.getByPlaceholder('What needs to be done?').fill('Buy milk');
   await page.getByPlaceholder('What needs to be done?').press('Enter');
   await page.getByPlaceholder('What needs to be done?').fill('Walk the dog');
   await page.getByPlaceholder('What needs to be done?').press('Enter');
 
-  const milkItem = page.getByTestId('todo-item').filter({hasText: 'Buy milk'});
+  const milkItem = page.getByTestId('todo-item').filter({ hasText: 'Buy milk' });
   await milkItem.hover(); // the delete button is only shown on hover
-  await milkItem.getByRole('button', {name: 'Delete'}).click();
+  await milkItem.getByRole('button', { name: 'Delete' }).click();
 
   await expect(page.getByTestId('todo-item')).toHaveCount(1);
   await expect(page.getByTestId('todo-title')).toHaveText('Walk the dog');
@@ -152,6 +152,6 @@ flakiness](/automation-foundations/determinism-and-flakiness).
     'Les trois tests passent ensemble et individuellement',
     "J'ai utilisé zéro sélecteur de classe CSS et zéro XPath",
     "J'ai utilisé zéro appel à waitForTimeout",
-    'Je peux expliquer pourquoi chaque test crée son propre élément de todo plutôt que de dépendre d\'un test précédent',
+    "Je peux expliquer pourquoi chaque test crée son propre élément de todo plutôt que de dépendre d'un test précédent",
   ]}
 />

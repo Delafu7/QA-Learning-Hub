@@ -1,4 +1,4 @@
-import React, {useState} from 'react';
+import React, { useState } from 'react';
 import clsx from 'clsx';
 import styles from './styles.module.css';
 
@@ -13,7 +13,7 @@ interface QuizProps {
   options: QuizOption[];
 }
 
-export default function Quiz({question, options}: QuizProps): React.ReactElement {
+export default function Quiz({ question, options }: QuizProps): React.ReactElement {
   const [selected, setSelected] = useState<Set<number>>(new Set());
 
   const select = (index: number) => {
@@ -32,10 +32,12 @@ export default function Quiz({question, options}: QuizProps): React.ReactElement
                 type="button"
                 className={clsx(
                   styles.option,
-                  isSelected && (option.correct ? styles.selectedCorrect : styles.selectedIncorrect),
+                  isSelected &&
+                    (option.correct ? styles.selectedCorrect : styles.selectedIncorrect),
                 )}
                 aria-pressed={isSelected}
-                onClick={() => select(index)}>
+                onClick={() => select(index)}
+              >
                 {option.text}
               </button>
               {isSelected && (
@@ -43,7 +45,8 @@ export default function Quiz({question, options}: QuizProps): React.ReactElement
                   className={clsx(
                     styles.explanation,
                     option.correct ? styles.explanationCorrect : styles.explanationIncorrect,
-                  )}>
+                  )}
+                >
                   {option.correct ? '✓ ' : '✗ '}
                   {option.explanation}
                 </div>

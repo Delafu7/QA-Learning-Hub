@@ -1,5 +1,5 @@
 ---
-title: "Requirements, Acceptance Criteria & DoR/DoD"
+title: 'Requirements, Acceptance Criteria & DoR/DoD'
 sidebar_position: 2
 description: Reading and challenging requirements, writing acceptance criteria, and using Definition of Ready/Done as quality gates.
 ---
@@ -17,7 +17,7 @@ influence its quality: when the requirement itself is still just words on a tick
 
 ## Reading requirements critically
 
-Don't read a requirement to understand it — read it to find what it *doesn't* say. Every
+Don't read a requirement to understand it — read it to find what it _doesn't_ say. Every
 requirement has implicit assumptions; your job is to make them explicit before code gets
 written around the wrong assumption. Useful questions to ask of any requirement:
 
@@ -33,9 +33,9 @@ written around the wrong assumption. Useful questions to ask of any requirement:
   than someone else.
 
 <Callout type="qa-insight">
-  "Challenging" a requirement doesn't mean being obstructive — it means asking the question
-  now, in a two-minute conversation, instead of the developer or the tester discovering the
-  ambiguity independently, two different ways, three days later.
+  "Challenging" a requirement doesn't mean being obstructive — it means asking the question now, in
+  a two-minute conversation, instead of the developer or the tester discovering the ambiguity
+  independently, two different ways, three days later.
 </Callout>
 
 ## Acceptance criteria
@@ -50,7 +50,7 @@ considered done — the bridge between a requirement (what we want) and a test c
 
 A common, effective format is Given/When/Then:
 
-```
+```text
 Given a logged-out user on the login page
 When they submit valid credentials
 Then they are redirected to their dashboard
@@ -64,7 +64,7 @@ And an email notification is sent to the account owner
 
 Notice the second example encodes a business rule (3 attempts, 15-minute lockout) that would
 otherwise be invisible until either a developer guesses at it or a tester discovers the
-"wrong" behavior after the fact. Writing acceptance criteria *before* development starts is
+"wrong" behavior after the fact. Writing acceptance criteria _before_ development starts is
 what makes this a shift-left activity rather than a documentation exercise.
 
 ## Definition of Ready and Definition of Done
@@ -84,9 +84,9 @@ stops "done" from meaning something different to the developer, the tester, and 
 owner.
 
 <Callout type="best-practice">
-  Both DoR and DoD should be short, team-agreed, and visible (pinned in the team's ticketing
-  tool or wiki) — not tribal knowledge in one person's head. If "done" is contested at demo
-  time, that's a sign the DoD either doesn't exist or isn't actually being enforced.
+  Both DoR and DoD should be short, team-agreed, and visible (pinned in the team's ticketing tool or
+  wiki) — not tribal knowledge in one person's head. If "done" is contested at demo time, that's a
+  sign the DoD either doesn't exist or isn't actually being enforced.
 </Callout>
 
 ## Common mistakes

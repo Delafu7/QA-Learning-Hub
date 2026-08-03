@@ -1,5 +1,5 @@
-import {themes as prismThemes} from 'prism-react-renderer';
-import type {Config} from '@docusaurus/types';
+import { themes as prismThemes } from 'prism-react-renderer';
+import type { Config } from '@docusaurus/types';
 import type * as Preset from '@docusaurus/preset-classic';
 
 // This runs in Node.js - Don't use client-side code here (browser APIs, JSX...)
@@ -23,9 +23,9 @@ const config: Config = {
     defaultLocale: 'en',
     locales: ['en', 'es', 'fr'],
     localeConfigs: {
-      en: {label: 'English'},
-      es: {label: 'Español'},
-      fr: {label: 'Français'},
+      en: { label: 'English' },
+      es: { label: 'Español' },
+      fr: { label: 'Français' },
     },
   },
 
@@ -74,7 +74,7 @@ const config: Config = {
       respectPrefersColorScheme: true,
     },
     mermaid: {
-      theme: {light: 'neutral', dark: 'dark'},
+      theme: { light: 'neutral', dark: 'dark' },
     },
     navbar: {
       title: 'QA Learning Hub',
@@ -116,24 +116,27 @@ const config: Config = {
         {
           title: 'Learn',
           items: [
-            {label: 'Getting started', to: '/getting-started'},
-            {label: 'Playwright track', to: '/playwright'},
-            {label: 'Milestones', to: '/milestones'},
+            { label: 'Getting started', to: '/getting-started' },
+            { label: 'Playwright track', to: '/playwright' },
+            { label: 'Milestones', to: '/milestones' },
           ],
         },
         {
           title: 'Reference',
           items: [
-            {label: 'Glossary', to: '/reference/glossary'},
-            {label: 'Cheat sheets', to: '/reference/cheat-sheets'},
-            {label: 'Anti-patterns catalogue', to: '/reference/anti-patterns-catalogue'},
+            { label: 'Glossary', to: '/reference/glossary' },
+            { label: 'Cheat sheets', to: '/reference/cheat-sheets' },
+            { label: 'Anti-patterns catalogue', to: '/reference/anti-patterns-catalogue' },
           ],
         },
         {
           title: 'Project',
           items: [
-            {label: 'GitHub', href: 'https://github.com/Delafu7/QA-Learning-Hub'},
-            {label: 'Roadmap', href: 'https://github.com/Delafu7/QA-Learning-Hub/blob/main/ROADMAP.md'},
+            { label: 'GitHub', href: 'https://github.com/Delafu7/QA-Learning-Hub' },
+            {
+              label: 'Roadmap',
+              href: 'https://github.com/Delafu7/QA-Learning-Hub/blob/main/ROADMAP.md',
+            },
           ],
         },
       ],

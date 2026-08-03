@@ -1,5 +1,5 @@
 ---
-title: "M08 — Mock an API response to test an error state"
+title: 'M08 — Mock an API response to test an error state'
 description: Use route interception to force error and empty states and verify the app degrades correctly.
 ---
 
@@ -79,14 +79,14 @@ expect(page.getByRole('listitem')).toHaveCount(0)` is a solid, structure-based w
 let apiWasCalled = false;
 await page.route('**/api/v1/fruits', async (route) => {
   apiWasCalled = true;
-  await route.fulfill({json: []});
+  await route.fulfill({ json: [] });
 });
 await page.goto('https://demo.playwright.dev/api-mocking/');
 // ... your assertions on the resulting UI state ...
 expect(apiWasCalled).toBe(true); // confirms the route handler ran
 ```
 
-This confirms *your handler* ran — combined with the app showing mocked (not real) data, it
+This confirms _your handler_ ran — combined with the app showing mocked (not real) data, it
 demonstrates the real backend was never actually reached.
 
 </details>
@@ -97,14 +97,14 @@ demonstrates the real backend was never actually reached.
 <summary>Reference solution</summary>
 
 ```ts
-import {test, expect} from '@playwright/test';
+import { test, expect } from '@playwright/test';
 
-test('shows no fruits when the API returns an empty list', async ({page}) => {
+test('shows no fruits when the API returns an empty list', async ({ page }) => {
   let apiWasCalled = false;
 
   await page.route('**/api/v1/fruits', async (route) => {
     apiWasCalled = true;
-    await route.fulfill({json: []});
+    await route.fulfill({ json: [] });
   });
 
   await page.goto('https://demo.playwright.dev/api-mocking/');
@@ -113,12 +113,12 @@ test('shows no fruits when the API returns an empty list', async ({page}) => {
   expect(apiWasCalled).toBe(true);
 });
 
-test('does not show real fruit data when the API returns a 500', async ({page}) => {
+test('does not show real fruit data when the API returns a 500', async ({ page }) => {
   await page.route('**/api/v1/fruits', async (route) => {
     await route.fulfill({
       status: 500,
       contentType: 'application/json',
-      body: JSON.stringify({error: 'Internal server error'}),
+      body: JSON.stringify({ error: 'Internal server error' }),
     });
   });
 
@@ -131,21 +131,20 @@ test('does not show real fruit data when the API returns a 500', async ({page}) 
 ```
 
 <Callout type="qa-insight">
-  Notice the second test's assertion is deliberately conservative — it proves the real data
-  didn't leak through, without asserting on a specific error-state UI that this milestone's
-  instructions asked *you* to discover by actually running the app. If your own exploration
-  in task 3 found a specific error message or loading indicator, add that as an additional,
-  stronger assertion in your own version — that's a genuine improvement, and it's exactly
-  the kind of finding worth reporting to developers if the app currently shows **no**
-  visible error state at all on a failed fetch (a real, common bug this exact exercise is
-  designed to surface).
+  Notice the second test's assertion is deliberately conservative — it proves the real data didn't
+  leak through, without asserting on a specific error-state UI that this milestone's instructions
+  asked *you* to discover by actually running the app. If your own exploration in task 3 found a
+  specific error message or loading indicator, add that as an additional, stronger assertion in your
+  own version — that's a genuine improvement, and it's exactly the kind of finding worth reporting
+  to developers if the app currently shows **no** visible error state at all on a failed fetch (a
+  real, common bug this exact exercise is designed to surface).
 </Callout>
 
 </details>
 
 ## Stretch goals
 
-- If your exploration in task 3 revealed the app shows *no* visible feedback at all on a
+- If your exploration in task 3 revealed the app shows _no_ visible feedback at all on a
   500 (a genuinely common real-world bug), write a one-paragraph bug report for it using the
   format from [Bug Reporting](/qa-process/bug-reporting).
 - Add a third scenario: a slow response (`route.fulfill` after an artificial delay) and

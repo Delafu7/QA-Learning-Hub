@@ -1,5 +1,5 @@
 ---
-title: "Maintainability and PR Review"
+title: 'Maintainability and PR Review'
 sidebar_position: 5
 description: A review checklist for automation PRs, naming, DRY vs. readability trade-offs, and when to delete a test.
 ---
@@ -22,13 +22,13 @@ problematic PR.
 <Checklist
   id="automation-pr-review-checklist"
   items={[
-    "Does the test name describe the behavior and expected outcome, not just the feature area?",
-    "Is the test atomic — one behavior per test — or does it bundle several unrelated assertions?",
-    "Are locators role/label/text-based, with data-testid used only where nothing semantic exists?",
-    "Is there any waitForTimeout or hard sleep that should be a web-first assertion or a specific wait instead?",
-    "Is test data unique/isolated per test, or could this test collide with another running in parallel?",
+    'Does the test name describe the behavior and expected outcome, not just the feature area?',
+    'Is the test atomic — one behavior per test — or does it bundle several unrelated assertions?',
+    'Are locators role/label/text-based, with data-testid used only where nothing semantic exists?',
+    'Is there any waitForTimeout or hard sleep that should be a web-first assertion or a specific wait instead?',
+    'Is test data unique/isolated per test, or could this test collide with another running in parallel?',
     "Does setup use the API/fixtures for anything that isn't the actual behavior under test?",
-    "Is authentication handled via storageState/fixtures, not a UI login inside this test?",
+    'Is authentication handled via storageState/fixtures, not a UI login inside this test?',
     "Are there any conditional branches (if/else) inside the test body that suggest it's actually testing two different scenarios?",
     "If this test depends on another test's side effects, is that dependency intentional and documented, or accidental?",
   ]}
@@ -50,12 +50,11 @@ far it can make an individual test harder to understand in isolation, because un
 what it actually does requires jumping through several layers of abstraction.
 
 <Callout type="qa-insight">
-  A useful heuristic: duplication *within a test's own logic* (repeating the same 4 lines of
-  setup in every test in a file) is worth extracting. Duplication *of a full scenario across
-  test files* (two tests in different files that happen to look similar) is often fine to
-  leave alone — premature extraction based on surface-level similarity tends to produce a
-  shared abstraction that has to grow awkward conditional branches the moment the two cases
-  actually diverge.
+  A useful heuristic: duplication *within a test's own logic* (repeating the same 4 lines of setup
+  in every test in a file) is worth extracting. Duplication *of a full scenario across test files*
+  (two tests in different files that happen to look similar) is often fine to leave alone —
+  premature extraction based on surface-level similarity tends to produce a shared abstraction that
+  has to grow awkward conditional branches the moment the two cases actually diverge.
 </Callout>
 
 ## When to delete a test
@@ -92,7 +91,7 @@ silently or by accident.
 
 - Review automation PRs with the same rigor as application code — a passing CI run doesn't
   tell you whether the test is well-built.
-- Extract shared setup when duplication is *within* a test file's own logic; be more
+- Extract shared setup when duplication is _within_ a test file's own logic; be more
   cautious extracting shared abstractions across scenarios that merely look similar today.
 - Deleting a test that's no longer earning its keep is a legitimate, healthy decision — make
   it deliberately and visibly, not by letting it rot in permanent quarantine.

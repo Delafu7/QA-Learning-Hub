@@ -1,5 +1,5 @@
 ---
-title: "M03 — Construisez un plan de test pour une petite fonctionnalité"
+title: 'M03 — Construisez un plan de test pour une petite fonctionnalité'
 description: Rédigez un plan de test ciblé pour une fonctionnalité réelle à l'aide du modèle réutilisable.
 ---
 
@@ -99,6 +99,7 @@ explicitement plutôt que de la laisser ambiguë.
 # Plan de test : Import en masse de contacts via CSV
 
 ## Périmètre
+
 Téléverser un fichier CSV (jusqu'à 5 Mo, jusqu'à 10 000 lignes) avec des colonnes nom/email/
 téléphone/entreprise ; validation et import par ligne ; logique d'omission des emails en
 double ; le résumé post-import. Explicitement hors périmètre pour ce plan : fichiers CSV
@@ -108,12 +109,14 @@ validation finale) et tests de performance/charge au-delà de la limite de 10 00
 indiquée.
 
 ## Objectifs
+
 Vérifier le comportement d'import correct sur des données valides, des conditions limites
 (taille de fichier, nombre de lignes), la gestion des doublons, et la récupération après
 échec partiel, étant donné que ceci remplace un flux dont dépendent des utilisateurs
 payants existants et s'exécute de manière synchrone sur des données en direct.
 
 ## Approche de test
+
 - Partitionnement en classes d'équivalence + analyse des valeurs limites sur la taille de
   fichier (juste en dessous/à/au-dessus de 5 Mo) et le nombre de lignes (0 ligne, 1 ligne,
   9999, 10 000, 10 001).
@@ -129,15 +132,18 @@ payants existants et s'exécute de manière synchrone sur des données en direct
   de données après chaque import de test.
 
 ## Environnement et données de test
+
 Staging (avec une configuration de base de données équivalente à la production), en
 utilisant des fixtures CSV générées pour chaque cas limite, plus un petit ensemble de
 contacts préexistants pour tester le comportement d'omission des emails en double.
 
 ## Critères d'entrée
+
 Fonctionnalité déployée en staging ; DoR satisfait sur le ticket d'origine ; fichiers
 fixtures CSV préparés pour chaque cas de test prévu.
 
 ## Critères de sortie
+
 Tous les cas de test prévus exécutés ; tous les cas limites et de table de décision
 réussissent ; aucun défaut ouvert de gravité Critique/Élevée ; le scénario d'échec
 partiel/interruption a été testé au moins une fois et son comportement réel documenté
@@ -146,6 +152,7 @@ partiel/interruption a été testé au moins une fois et son comportement réel 
 fonctionnalité à risque plus élevé).
 
 ## Risques et hypothèses
+
 1. **Import partiel/interrompu (risque élevé) :** les écritures synchrones sur des données
    de production sans file d'attente de staging signifient qu'un échec en cours d'import
    pourrait laisser les données dans un état incohérent et peu clair. Reçoit la couverture
@@ -153,16 +160,18 @@ fonctionnalité à risque plus élevé).
 2. **Logique de validation/doublons par ligne (risque moyen) :** bien définie, vérifiable
    via une table de décision — risque modéré car c'est du nouveau code, mais la logique
    elle-même est entièrement spécifiée et non ambiguë.
-3. **Gestion des fichiers mal formés (supposée hors périmètre, risque faible *pour ce
-   plan*) :** signalée comme hypothèse ouverte nécessitant confirmation, non testée ici —
+3. **Gestion des fichiers mal formés (supposée hors périmètre, risque faible _pour ce
+   plan_) :** signalée comme hypothèse ouverte nécessitant confirmation, non testée ici —
    si le développement confirme que ce n'est pas géré par une passe séparée, ce plan devra
    être révisé avant validation.
 
 ## Rôles et responsabilités
+
 [Nom du testeur] exécute le plan ; [Nom de l'ingénieur] disponible pour trier tout défaut
 trouvé lors de la session exploratoire d'import interrompu.
 
 ## Calendrier
+
 Les tests commencent une fois les critères d'entrée satisfaits ; objectif de validation
 sous 3 jours ouvrés étant donné qu'il s'agit d'une nouvelle fonctionnalité orientée
 utilisateur déployée vers une large base de comptes existante.

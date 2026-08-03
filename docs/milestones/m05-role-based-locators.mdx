@@ -1,5 +1,5 @@
 ---
-title: "M05 — Refactor CSS selectors to role-based locators"
+title: 'M05 — Refactor CSS selectors to role-based locators'
 description: Take a brittle, selector-heavy spec and rebuild it on user-facing locators.
 ---
 
@@ -27,9 +27,9 @@ tightly coupled to the exact current markup — any CSS refactor that doesn't ch
 visible behavior at all would break it:
 
 ```ts
-import {test, expect} from '@playwright/test';
+import { test, expect } from '@playwright/test';
 
-test('todo flow', async ({page}) => {
+test('todo flow', async ({ page }) => {
   await page.goto('https://demo.playwright.dev/todomvc');
 
   await page.click('.new-todo');
@@ -99,9 +99,9 @@ pattern used in [Milestone M04](/milestones/m04-first-playwright-tests).
 <summary>Reference solution</summary>
 
 ```ts
-import {test, expect} from '@playwright/test';
+import { test, expect } from '@playwright/test';
 
-test.beforeEach(async ({page}) => {
+test.beforeEach(async ({ page }) => {
   await page.goto('https://demo.playwright.dev/todomvc');
 });
 
@@ -110,33 +110,33 @@ async function addTodo(page, text: string) {
   await page.getByPlaceholder('What needs to be done?').press('Enter');
 }
 
-test('adding two items shows both in the list', async ({page}) => {
+test('adding two items shows both in the list', async ({ page }) => {
   await addTodo(page, 'Buy milk');
   await addTodo(page, 'Walk the dog');
 
   await expect(page.getByTestId('todo-item')).toHaveCount(2);
 });
 
-test('completing an item marks it complete without affecting others', async ({page}) => {
+test('completing an item marks it complete without affecting others', async ({ page }) => {
   await addTodo(page, 'Buy milk');
   await addTodo(page, 'Walk the dog');
 
-  const milkItem = page.getByTestId('todo-item').filter({hasText: 'Buy milk'});
+  const milkItem = page.getByTestId('todo-item').filter({ hasText: 'Buy milk' });
   await milkItem.getByRole('checkbox').check();
 
   await expect(milkItem).toHaveClass(/completed/);
-  await expect(
-    page.getByTestId('todo-item').filter({hasText: 'Walk the dog'}),
-  ).not.toHaveClass(/completed/);
+  await expect(page.getByTestId('todo-item').filter({ hasText: 'Walk the dog' })).not.toHaveClass(
+    /completed/,
+  );
 });
 
-test('deleting an item removes only that item', async ({page}) => {
+test('deleting an item removes only that item', async ({ page }) => {
   await addTodo(page, 'Buy milk');
   await addTodo(page, 'Walk the dog');
 
-  const milkItem = page.getByTestId('todo-item').filter({hasText: 'Buy milk'});
+  const milkItem = page.getByTestId('todo-item').filter({ hasText: 'Buy milk' });
   await milkItem.hover();
-  await milkItem.getByRole('button', {name: 'Delete'}).click();
+  await milkItem.getByRole('button', { name: 'Delete' }).click();
 
   await expect(page.getByTestId('todo-item')).toHaveCount(1);
   await expect(page.getByTestId('todo-title')).toHaveText('Walk the dog');

@@ -9,11 +9,5 @@
       "addWords": true
     }
   ],
-  "ignorePaths": [
-    "node_modules/**",
-    "build/**",
-    ".docusaurus/**",
-    "package-lock.json",
-    "i18n/**"
-  ]
+  "ignorePaths": ["node_modules/**", "build/**", ".docusaurus/**", "package-lock.json", "i18n/**"]
 }

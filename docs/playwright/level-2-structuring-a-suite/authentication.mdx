@@ -1,5 +1,5 @@
 ---
-title: "Authentication"
+title: 'Authentication'
 sidebar_position: 5
 description: storageState, setup projects, and per-role auth states — avoiding logging in through the UI in every test.
 ---
@@ -11,7 +11,7 @@ description: storageState, setup projects, and per-role auth states — avoiding
 ## Why this matters in real QA work
 
 If every test logs in through the UI first, you're paying the cost (time, and a chance of
-failure) of the login flow in every single test, and a bug in login blocks your *entire*
+failure) of the login flow in every single test, and a bug in login blocks your _entire_
 suite, not just the tests actually about login. Authenticating once and reusing the result is
 both faster and more resilient. [Milestone M07](/milestones/m07-fixture-based-auth) is the
 hands-on version of everything on this page.
@@ -24,7 +24,7 @@ with no login form interaction at all:
 
 ```ts
 // Save state after logging in once
-await page.context().storageState({path: 'playwright/.auth/user.json'});
+await page.context().storageState({ path: 'playwright/.auth/user.json' });
 ```
 
 ```ts
@@ -41,18 +41,18 @@ once, logs in, and saves `storageState` — then have your real test projects de
 
 ```ts
 // tests/auth.setup.ts
-import {test as setup} from '@playwright/test';
+import { test as setup } from '@playwright/test';
 
 const authFile = 'playwright/.auth/user.json';
 
-setup('authenticate', async ({page}) => {
+setup('authenticate', async ({ page }) => {
   await page.goto('/login');
   await page.getByLabel('Email').fill('user@example.com');
   await page.getByLabel('Password').fill('correct-password');
-  await page.getByRole('button', {name: 'Sign in'}).click();
+  await page.getByRole('button', { name: 'Sign in' }).click();
   await page.waitForURL('/dashboard');
 
-  await page.context().storageState({path: authFile});
+  await page.context().storageState({ path: authFile });
 });
 ```
 
@@ -60,10 +60,10 @@ setup('authenticate', async ({page}) => {
 // playwright.config.ts
 export default defineConfig({
   projects: [
-    {name: 'setup', testMatch: /auth\.setup\.ts/},
+    { name: 'setup', testMatch: /auth\.setup\.ts/ },
     {
       name: 'chromium',
-      use: {...devices['Desktop Chrome'], storageState: 'playwright/.auth/user.json'},
+      use: { ...devices['Desktop Chrome'], storageState: 'playwright/.auth/user.json' },
       dependencies: ['setup'],
     },
   ],
@@ -81,23 +81,23 @@ reference the one each test needs:
 
 ```ts
 // tests/auth.setup.ts
-setup('authenticate as admin', async ({page}) => {
+setup('authenticate as admin', async ({ page }) => {
   await loginAs(page, 'admin@example.com', 'admin-password');
-  await page.context().storageState({path: 'playwright/.auth/admin.json'});
+  await page.context().storageState({ path: 'playwright/.auth/admin.json' });
 });
 
-setup('authenticate as member', async ({page}) => {
+setup('authenticate as member', async ({ page }) => {
   await loginAs(page, 'member@example.com', 'member-password');
-  await page.context().storageState({path: 'playwright/.auth/member.json'});
+  await page.context().storageState({ path: 'playwright/.auth/member.json' });
 });
 ```
 
 ```ts
-test.use({storageState: 'playwright/.auth/admin.json'});
+test.use({ storageState: 'playwright/.auth/admin.json' });
 
-test('admin can access the billing settings page', async ({page}) => {
+test('admin can access the billing settings page', async ({ page }) => {
   await page.goto('/settings/billing');
-  await expect(page.getByRole('heading', {name: 'Billing'})).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Billing' })).toBeVisible();
 });
 ```
 
@@ -112,12 +112,12 @@ projects for each — just separate saved state files, selected per test file or
 
 ```ts
 // auth happens once per full run, in the dedicated setup project
-test.use({storageState: 'playwright/.auth/user.json'});
+test.use({ storageState: 'playwright/.auth/user.json' });
 
-test('user can update their profile', async ({page}) => {
+test('user can update their profile', async ({ page }) => {
   await page.goto('/profile'); // already logged in
   await page.getByLabel('Display name').fill('Ada');
-  await page.getByRole('button', {name: 'Save'}).click();
+  await page.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByText('Profile updated')).toBeVisible();
 });
 ```
@@ -126,16 +126,16 @@ test('user can update their profile', async ({page}) => {
 <BadExample title="Log in through the UI in every test">
 
 ```ts
-test('user can update their profile', async ({page}) => {
+test('user can update their profile', async ({ page }) => {
   await page.goto('/login');
   await page.getByLabel('Email').fill('user@example.com');
   await page.getByLabel('Password').fill('correct-password');
-  await page.getByRole('button', {name: 'Sign in'}).click();
+  await page.getByRole('button', { name: 'Sign in' }).click();
   await page.waitForURL('/dashboard'); // 4 extra lines, every single test
 
   await page.goto('/profile');
   await page.getByLabel('Display name').fill('Ada');
-  await page.getByRole('button', {name: 'Save'}).click();
+  await page.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByText('Profile updated')).toBeVisible();
 });
 ```
@@ -148,10 +148,10 @@ profile feature this test is actually about) breaks every single test in the sui
 simultaneously, which makes triage much harder: is this one failure, or a hundred?
 
 <Callout type="qa-insight">
-  This doesn't mean you should never test the login form itself through the UI — you
-  absolutely should, in a dedicated set of tests specifically about login (including its
-  unhappy paths). The point is that every *other* test shouldn't re-verify login as an
-  unintentional side effect of its own setup.
+  This doesn't mean you should never test the login form itself through the UI — you absolutely
+  should, in a dedicated set of tests specifically about login (including its unhappy paths). The
+  point is that every *other* test shouldn't re-verify login as an unintentional side effect of its
+  own setup.
 </Callout>
 
 ## Common mistakes

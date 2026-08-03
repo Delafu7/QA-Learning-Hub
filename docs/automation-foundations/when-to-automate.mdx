@@ -14,13 +14,13 @@ Automation has a real, recurring cost: every automated test needs to be written,
 run, and — critically — maintained every time the thing it tests changes. A test that's
 cheaper to run manually a handful of times than to write, debug, and maintain as an
 automated script is a net loss, even though "we automated it" sounds like progress. The
-skill isn't automating *more* — it's automating the *right* things.
+skill isn't automating _more_ — it's automating the _right_ things.
 
 ## The ROI framework
 
 Treat each automation candidate as an investment decision:
 
-```
+```text
 ROI ≈ (cost of manual execution × frequency needed) − (cost to build + cost to maintain)
 ```
 
@@ -60,20 +60,20 @@ explicitly instead of defaulting to "automate everything" or "automate nothing."
   more to automate reliably than it saves.
 
 <Callout type="qa-insight">
-  "Can this be automated" and "should this be automated" are different questions. Playwright
-  can technically drive almost any browser interaction — that capability doesn't mean every
-  interaction is worth the ongoing maintenance cost of an automated test.
+  "Can this be automated" and "should this be automated" are different questions. Playwright can
+  technically drive almost any browser interaction — that capability doesn't mean every interaction
+  is worth the ongoing maintenance cost of an automated test.
 </Callout>
 
 ## A worked comparison
 
-| Scenario | Automate? | Why |
-|---|---|---|
-| Login flow, run on every PR | Yes | High frequency, stable, foundational to almost everything else |
-| Checkout with 12 currency/tax combinations | Yes | Wide, tedious, error-prone coverage a human would skip corners on |
-| A new onboarding flow still being A/B tested weekly | Not yet | High volatility — wait until the design stabilizes |
-| Visual polish of a marketing landing page | Manual/exploratory | Subjective judgment, low regression risk |
-| A complex data-migration script run once | Manual | One-time execution; automation cost exceeds the one-time manual cost |
+| Scenario                                            | Automate?          | Why                                                                  |
+| --------------------------------------------------- | ------------------ | -------------------------------------------------------------------- |
+| Login flow, run on every PR                         | Yes                | High frequency, stable, foundational to almost everything else       |
+| Checkout with 12 currency/tax combinations          | Yes                | Wide, tedious, error-prone coverage a human would skip corners on    |
+| A new onboarding flow still being A/B tested weekly | Not yet            | High volatility — wait until the design stabilizes                   |
+| Visual polish of a marketing landing page           | Manual/exploratory | Subjective judgment, low regression risk                             |
+| A complex data-migration script run once            | Manual             | One-time execution; automation cost exceeds the one-time manual cost |
 
 ## Common mistakes
 

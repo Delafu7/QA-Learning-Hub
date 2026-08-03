@@ -1,5 +1,5 @@
 ---
-title: "M11 — Set up sharding and reporting in GitHub Actions"
+title: 'M11 — Set up sharding and reporting in GitHub Actions'
 description: Split a suite across shards in CI and merge the HTML reports into one artifact.
 ---
 
@@ -96,7 +96,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: {node-version: 20, cache: npm}
+        with: { node-version: 20, cache: npm }
       - run: npm ci
       - run: npx playwright install --with-deps
       - run: npx playwright test --shard=${{ matrix.shard }}/2
@@ -114,7 +114,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: {node-version: 20, cache: npm}
+        with: { node-version: 20, cache: npm }
       - run: npm ci
       - uses: actions/download-artifact@v4
         with:

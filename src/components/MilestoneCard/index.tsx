@@ -1,18 +1,22 @@
 import React from 'react';
 import Link from '@docusaurus/Link';
 import Heading from '@theme/Heading';
-import {translate} from '@docusaurus/Translate';
+import { translate } from '@docusaurus/Translate';
 import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
 import clsx from 'clsx';
-import {useProgress} from '@site/src/components/ProgressContext';
+import { useProgress } from '@site/src/components/ProgressContext';
 import LevelBadge from '@site/src/components/LevelBadge';
 import TimeEstimate from '@site/src/components/TimeEstimate';
-import {localizeMilestone, type MilestoneMeta} from '@site/src/data/milestones';
+import { localizeMilestone, type MilestoneMeta } from '@site/src/data/milestones';
 import styles from './styles.module.css';
 
-export default function MilestoneCard({milestone}: {milestone: MilestoneMeta}): React.ReactElement {
-  const {progress, toggle} = useProgress();
-  const {i18n} = useDocusaurusContext();
+export default function MilestoneCard({
+  milestone,
+}: {
+  milestone: MilestoneMeta;
+}): React.ReactElement {
+  const { progress, toggle } = useProgress();
+  const { i18n } = useDocusaurusContext();
   const done = Boolean(progress[milestone.id]);
   const localized = localizeMilestone(milestone, i18n.currentLocale);
 
@@ -22,7 +26,7 @@ export default function MilestoneCard({milestone}: {milestone: MilestoneMeta}): 
         <span className={styles.id}>{milestone.id}</span>
         <label className={styles.checkboxLabel}>
           <input type="checkbox" checked={done} onChange={() => toggle(milestone.id)} />
-          {translate({id: 'milestoneCard.markComplete', message: 'Complete'})}
+          {translate({ id: 'milestoneCard.markComplete', message: 'Complete' })}
         </label>
       </div>
       <Heading as="h3" className={styles.title}>

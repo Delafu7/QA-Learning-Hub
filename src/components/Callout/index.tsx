@@ -1,5 +1,5 @@
-import React, {type ReactNode} from 'react';
-import {translate} from '@docusaurus/Translate';
+import React, { type ReactNode } from 'react';
+import { translate } from '@docusaurus/Translate';
 import clsx from 'clsx';
 import styles from './styles.module.css';
 
@@ -22,21 +22,25 @@ const ICONS: Record<CalloutType, string> = {
 function defaultTitle(type: CalloutType): string {
   switch (type) {
     case 'tip':
-      return translate({id: 'callout.title.tip', message: 'Tip'});
+      return translate({ id: 'callout.title.tip', message: 'Tip' });
     case 'warning':
-      return translate({id: 'callout.title.warning', message: 'Warning'});
+      return translate({ id: 'callout.title.warning', message: 'Warning' });
     case 'pitfall':
-      return translate({id: 'callout.title.pitfall', message: 'Pitfall'});
+      return translate({ id: 'callout.title.pitfall', message: 'Pitfall' });
     case 'best-practice':
-      return translate({id: 'callout.title.bestPractice', message: 'Best practice'});
+      return translate({ id: 'callout.title.bestPractice', message: 'Best practice' });
     case 'qa-insight':
-      return translate({id: 'callout.title.qaInsight', message: 'QA insight'});
+      return translate({ id: 'callout.title.qaInsight', message: 'QA insight' });
     default:
       return '';
   }
 }
 
-export default function Callout({type = 'tip', title, children}: CalloutProps): React.ReactElement {
+export default function Callout({
+  type = 'tip',
+  title,
+  children,
+}: CalloutProps): React.ReactElement {
   return (
     <div className={clsx(styles.callout, styles[type])}>
       <div className={styles.header}>

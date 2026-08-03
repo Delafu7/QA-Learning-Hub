@@ -1,5 +1,5 @@
 ---
-title: "Hooks and Fixtures"
+title: 'Hooks and Fixtures'
 sidebar_position: 3
 description: Built-in fixtures, custom fixtures, worker-scoped vs. test-scoped, fixture composition, and why fixtures usually beat beforeEach chains.
 ---
@@ -22,17 +22,17 @@ Every test function already receives fixtures — `page`, `context`, `browser`, 
 more — injected automatically based on which ones you name in the test's parameter object:
 
 ```ts
-test('adding an item updates the count', async ({page}) => {
+test('adding an item updates the count', async ({ page }) => {
   // `page` is a built-in fixture: a fresh, isolated page for this test
 });
 
-test('the API returns the seeded products', async ({request}) => {
+test('the API returns the seeded products', async ({ request }) => {
   // `request` is a built-in fixture: an API request context, no browser needed
 });
 ```
 
 Playwright creates these automatically, scoped and torn down per test (a new, isolated
-`page`/`context` every time), which is *why* tests are isolated from each other by default
+`page`/`context` every time), which is _why_ tests are isolated from each other by default
 without any manual setup.
 
 ## Hooks: `beforeEach`/`afterEach`
@@ -41,18 +41,18 @@ The traditional pattern, familiar from most test frameworks:
 
 ```ts
 test.describe('cart', () => {
-  test.beforeEach(async ({page}) => {
+  test.beforeEach(async ({ page }) => {
     await page.goto('/cart');
   });
 
-  test('shows the item count', async ({page}) => {
+  test('shows the item count', async ({ page }) => {
     await expect(page.getByTestId('cart-count')).toBeVisible();
   });
 });
 ```
 
 This works and is perfectly reasonable for simple, single-purpose setup. It starts to strain
-once you need setup that other tests *don't* need (conditionally running extra hooks), setup
+once you need setup that other tests _don't_ need (conditionally running extra hooks), setup
 that depends on parameters, or setup whose teardown needs to happen in a guaranteed order
 relative to other teardown — none of which `beforeEach` handles cleanly.
 
@@ -63,15 +63,15 @@ into any test that asks for it:
 
 ```ts
 // fixtures.ts
-import {test as base} from '@playwright/test';
-import {TodoPage} from './pages/TodoPage';
+import { test as base } from '@playwright/test';
+import { TodoPage } from './pages/TodoPage';
 
 type Fixtures = {
   todoPage: TodoPage;
 };
 
 export const test = base.extend<Fixtures>({
-  todoPage: async ({page}, use) => {
+  todoPage: async ({ page }, use) => {
     const todoPage = new TodoPage(page);
     await todoPage.goto();
     // Everything before `use()` is setup; everything after is teardown,
@@ -81,14 +81,14 @@ export const test = base.extend<Fixtures>({
   },
 });
 
-export {expect} from '@playwright/test';
+export { expect } from '@playwright/test';
 ```
 
 ```ts
 // tests/todo.spec.ts
-import {test, expect} from '../fixtures';
+import { test, expect } from '../fixtures';
 
-test('adding an item shows it in the list', async ({todoPage}) => {
+test('adding an item shows it in the list', async ({ todoPage }) => {
   await todoPage.addItem('Buy milk');
   await expect(todoPage.items).toHaveText(['Buy milk']);
 });
@@ -116,18 +116,18 @@ export const test = base.extend<{}, WorkerFixtures>({
       const token = await fetchServiceAccountToken(); // expensive, do it once
       await use(token);
     },
-    {scope: 'worker'},
+    { scope: 'worker' },
   ],
 });
 ```
 
 <Callout type="warning">
-  Worker scope is a real performance win for genuinely read-only, expensive setup (an
-  authenticated API client, a compiled test-data snapshot) — but sharing anything mutable at
-  worker scope reintroduces the shared-mutable-state problem from [test data
-  strategy](/automation-foundations/test-data-strategy). If two tests in the same worker
-  would mutate a worker-scoped fixture in a way that affects each other, it needs to be
-  test-scoped instead, even at the cost of some speed.
+  Worker scope is a real performance win for genuinely read-only, expensive setup (an authenticated
+  API client, a compiled test-data snapshot) — but sharing anything mutable at worker scope
+  reintroduces the shared-mutable-state problem from [test data
+  strategy](/automation-foundations/test-data-strategy). If two tests in the same worker would
+  mutate a worker-scoped fixture in a way that affects each other, it needs to be test-scoped
+  instead, even at the cost of some speed.
 </Callout>
 
 ## Fixture composition
@@ -136,13 +136,13 @@ Fixtures can depend on other fixtures, including your own custom ones — this i
 setup stays readable instead of becoming one giant fixture that does everything:
 
 ```ts
-export const test = base.extend<{todoPage: TodoPage; seededTodoPage: TodoPage}>({
-  todoPage: async ({page}, use) => {
+export const test = base.extend<{ todoPage: TodoPage; seededTodoPage: TodoPage }>({
+  todoPage: async ({ page }, use) => {
     const todoPage = new TodoPage(page);
     await todoPage.goto();
     await use(todoPage);
   },
-  seededTodoPage: async ({todoPage, request}, use) => {
+  seededTodoPage: async ({ todoPage, request }, use) => {
     await request.post('/api/todos/seed'); // fixture depending on another fixture
     await todoPage.reload();
     await use(todoPage);
@@ -160,7 +160,7 @@ setup; you just declare what each fixture needs, the same way a test declares wh
 - **Composability** — fixtures depending on other fixtures forms a clean dependency graph;
   nested `beforeEach` hooks across multiple `describe` blocks quickly become hard to trace.
 - **Opt-in, per-test** — a test only pays for (and only receives) the fixtures it actually
-  names; `beforeEach` inside a `describe` block runs for *every* test in that block whether
+  names; `beforeEach` inside a `describe` block runs for _every_ test in that block whether
   it needs that setup or not.
 - **Scoping control** — the worker-vs-test scope choice has no clean equivalent in a
   `beforeEach` model.

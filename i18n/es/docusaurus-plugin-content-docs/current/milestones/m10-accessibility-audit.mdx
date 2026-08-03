@@ -1,5 +1,5 @@
 ---
-title: "M10 — Ejecuta una auditoría de accesibilidad y triaje los hallazgos"
+title: 'M10 — Ejecuta una auditoría de accesibilidad y triaje los hallazgos'
 description: Ejecuta axe-core contra una página real y convierte las violaciones en un backlog priorizado.
 ---
 
@@ -51,7 +51,7 @@ en vivo es una práctica más honesta que una clave de respuestas fija.
 
 - Tu prueba se ejecuta con éxito e imprime datos reales de violaciones (o confirma cero
   violaciones — cualquiera de las dos es un hallazgo válido, pero debe ser el resultado
-  *real* de ejecutar el escaneo, no asumido).
+  _real_ de ejecutar el escaneo, no asumido).
 - Cada violación encontrada tiene una fila de triaje con un efecto real declarado y una
   prioridad, no solo la salida cruda de axe-core copiada literalmente.
 - Tu decisión de bloqueo está justificada con razonamiento, no solo "bloquear todo" o "no
@@ -68,7 +68,7 @@ en vivo es una práctica más honesta que una clave de respuestas fija.
 Ese es un resultado legítimo y real — TodoMVC es una app de referencia pequeña y bien
 construida, y es totalmente posible que axe-core no reporte nada. Si eso pasa, no
 fabriques hallazgos para completar la tabla de triaje — en su lugar, escribe tu sección de
-triaje explicando *por qué* cero violaciones no significa que la página sea totalmente
+triaje explicando _por qué_ cero violaciones no significa que la página sea totalmente
 accesible (conéctalo con la sección "qué pueden y no pueden detectar los chequeos
 automáticos" de la página de [Testing de
 accesibilidad](/playwright/level-3-advanced/accessibility-testing)), y completa la tarea 5
@@ -92,10 +92,10 @@ a abajo) con el orden lógico que seguiría un usuario vidente?
 <summary>Enfoque de referencia</summary>
 
 ```ts
-import {test, expect} from '@playwright/test';
+import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
-test('accessibility audit of the TodoMVC app', async ({page}) => {
+test('accessibility audit of the TodoMVC app', async ({ page }) => {
   await page.goto('https://demo.playwright.dev/todomvc');
 
   // Añade un todo primero para que el escaneo cubra también el estado
@@ -103,7 +103,7 @@ test('accessibility audit of the TodoMVC app', async ({page}) => {
   await page.getByPlaceholder('What needs to be done?').fill('Buy milk');
   await page.getByPlaceholder('What needs to be done?').press('Enter');
 
-  const results = await new AxeBuilder({page}).analyze();
+  const results = await new AxeBuilder({ page }).analyze();
 
   for (const violation of results.violations) {
     console.log(`[${violation.impact}] ${violation.id}: ${violation.description}`);
@@ -123,9 +123,9 @@ test('accessibility audit of the TodoMVC app', async ({page}) => {
 
 **Plantilla de tabla de triaje** (rellena con tus resultados reales):
 
-| ID de violación | Impacto | Efecto real | Prioridad | ¿Bloquea la suite? |
-|---|---|---|---|---|
-| *(de tu escaneo)* | | | | |
+| ID de violación   | Impacto | Efecto real | Prioridad | ¿Bloquea la suite? |
+| ----------------- | ------- | ----------- | --------- | ------------------ |
+| _(de tu escaneo)_ |         |             |           |                    |
 
 **Un hueco solo-manual, sin importar tus resultados específicos de escaneo:** si el orden
 en el que un lector de pantalla anunciaría el input "What needs to be done?", el contador

@@ -1,5 +1,5 @@
 ---
-title: "playwright.config.ts In Depth"
+title: 'playwright.config.ts In Depth'
 sidebar_position: 2
 description: Projects, browsers, devices, base URL, timeouts, reporters, retries, workers, and testMatch.
 ---
@@ -18,7 +18,7 @@ understanding it fully is a high-leverage half hour.
 ## A realistic annotated config
 
 ```ts
-import {defineConfig, devices} from '@playwright/test';
+import { defineConfig, devices } from '@playwright/test';
 
 export default defineConfig({
   testDir: './tests',
@@ -38,7 +38,7 @@ export default defineConfig({
   workers: process.env.CI ? 4 : undefined,
 
   reporter: [
-    ['html', {open: 'never'}],
+    ['html', { open: 'never' }],
     ['list'],
     ...(process.env.CI ? [['github'] as const] : []),
   ],
@@ -51,10 +51,10 @@ export default defineConfig({
   },
 
   projects: [
-    {name: 'chromium', use: {...devices['Desktop Chrome']}},
-    {name: 'firefox', use: {...devices['Desktop Firefox']}},
-    {name: 'webkit', use: {...devices['Desktop Safari']}},
-    {name: 'mobile-chrome', use: {...devices['Pixel 5']}},
+    { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
+    { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
+    { name: 'webkit', use: { ...devices['Desktop Safari'] } },
+    { name: 'mobile-chrome', use: { ...devices['Pixel 5'] } },
   ],
 
   webServer: {

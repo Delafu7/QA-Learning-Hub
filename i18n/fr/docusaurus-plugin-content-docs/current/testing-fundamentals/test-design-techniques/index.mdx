@@ -35,13 +35,13 @@ de test rate systématiquement.
 
 ## Comment choisir
 
-| Si le problème ressemble à... | Utilisez... |
-|---|---|
-| Un champ ou paramètre avec des plages valides/invalides | Partitionnement en classes d'équivalence + valeurs limites (presque toujours ensemble) |
-| Plusieurs règles métier qui se combinent pour décider d'un résultat | Tables de décision |
-| Quelque chose qui traverse des états distincts (statut d'une commande, étapes d'un assistant, statut d'un compte) | Test de transition d'états |
-| Beaucoup d'options de configuration où tester chaque combinaison est infaisable | Test par paires / combinatoire |
-| Une nouvelle fonctionnalité sans modèle formel clair, ou « j'ai un pressentiment que c'est fragile » | Devination d'erreurs / chartes exploratoires |
+| Si le problème ressemble à...                                                                                     | Utilisez...                                                                            |
+| ----------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| Un champ ou paramètre avec des plages valides/invalides                                                           | Partitionnement en classes d'équivalence + valeurs limites (presque toujours ensemble) |
+| Plusieurs règles métier qui se combinent pour décider d'un résultat                                               | Tables de décision                                                                     |
+| Quelque chose qui traverse des états distincts (statut d'une commande, étapes d'un assistant, statut d'un compte) | Test de transition d'états                                                             |
+| Beaucoup d'options de configuration où tester chaque combinaison est infaisable                                   | Test par paires / combinatoire                                                         |
+| Une nouvelle fonctionnalité sans modèle formel clair, ou « j'ai un pressentiment que c'est fragile »              | Devination d'erreurs / chartes exploratoires                                           |
 
 Ces techniques ne s'excluent pas mutuellement — un formulaire de connexion réaliste reçoit
 un partitionnement en classes d'équivalence et des valeurs limites sur ses champs, plus de
@@ -56,7 +56,7 @@ vous fait appliquer deux de ces techniques ensemble sur un formulaire réel.
   et l'analyse des valeurs limites ne vous aidera pas à modéliser une politique de remise à
   cinq règles.
 - **Les traiter comme séparées du test exploratoire.** Les techniques formelles vous disent
-  *où* regarder ; le test exploratoire, c'est comment vous approfondissez ce que vous
+  _où_ regarder ; le test exploratoire, c'est comment vous approfondissez ce que vous
   trouvez en regardant. Elles sont complémentaires, pas concurrentes.
 
 ## Points clés

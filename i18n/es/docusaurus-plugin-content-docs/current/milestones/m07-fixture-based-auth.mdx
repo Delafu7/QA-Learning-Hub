@@ -1,5 +1,5 @@
 ---
-title: "M07 — Construye una configuración de autenticación basada en fixtures"
+title: 'M07 — Construye una configuración de autenticación basada en fixtures'
 description: Reemplaza el login por interfaz en cada prueba con una fixture de storageState y configuración global.
 ---
 
@@ -38,22 +38,22 @@ async function login(page) {
   await page.goto('https://the-internet.herokuapp.com/login');
   await page.getByLabel('Username').fill('tomsmith');
   await page.getByLabel('Password').fill('SuperSecretPassword!');
-  await page.getByRole('button', {name: 'Login'}).click();
+  await page.getByRole('button', { name: 'Login' }).click();
 }
 
-test('secure area shows a welcome message', async ({page}) => {
+test('secure area shows a welcome message', async ({ page }) => {
   await login(page);
   await expect(page.getByText('You logged into a secure area!')).toBeVisible();
 });
 
-test('secure area has a logout link', async ({page}) => {
+test('secure area has a logout link', async ({ page }) => {
   await login(page);
-  await expect(page.getByRole('link', {name: 'Logout'})).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Logout' })).toBeVisible();
 });
 
-test('secure area heading is correct', async ({page}) => {
+test('secure area heading is correct', async ({ page }) => {
   await login(page);
-  await expect(page.getByRole('heading', {name: 'Secure Area'})).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Secure Area' })).toBeVisible();
 });
 ```
 
@@ -109,18 +109,18 @@ tu estado guardado ya está presente.
 
 ```ts
 // tests/auth.setup.ts
-import {test as setup} from '@playwright/test';
+import { test as setup } from '@playwright/test';
 
 const authFile = 'playwright/.auth/user.json';
 
-setup('authenticate', async ({page}) => {
+setup('authenticate', async ({ page }) => {
   await page.goto('https://the-internet.herokuapp.com/login');
   await page.getByLabel('Username').fill('tomsmith');
   await page.getByLabel('Password').fill('SuperSecretPassword!');
-  await page.getByRole('button', {name: 'Login'}).click();
+  await page.getByRole('button', { name: 'Login' }).click();
   await page.waitForURL('**/secure');
 
-  await page.context().storageState({path: authFile});
+  await page.context().storageState({ path: authFile });
 });
 ```
 
@@ -128,10 +128,10 @@ setup('authenticate', async ({page}) => {
 // playwright.config.ts
 export default defineConfig({
   projects: [
-    {name: 'setup', testMatch: /auth\.setup\.ts/},
+    { name: 'setup', testMatch: /auth\.setup\.ts/ },
     {
       name: 'chromium',
-      use: {...devices['Desktop Chrome'], storageState: 'playwright/.auth/user.json'},
+      use: { ...devices['Desktop Chrome'], storageState: 'playwright/.auth/user.json' },
       dependencies: ['setup'],
     },
   ],
@@ -140,26 +140,26 @@ export default defineConfig({
 
 ```ts
 // tests/secure-area.spec.ts
-import {test, expect} from '@playwright/test';
+import { test, expect } from '@playwright/test';
 
-test.beforeEach(async ({page}) => {
+test.beforeEach(async ({ page }) => {
   await page.goto('https://the-internet.herokuapp.com/secure');
 });
 
-test('secure area shows a welcome message', async ({page}) => {
+test('secure area shows a welcome message', async ({ page }) => {
   await expect(page.getByText('You logged into a secure area!')).toBeVisible();
 });
 
-test('secure area has a logout link', async ({page}) => {
-  await expect(page.getByRole('link', {name: 'Logout'})).toBeVisible();
+test('secure area has a logout link', async ({ page }) => {
+  await expect(page.getByRole('link', { name: 'Logout' })).toBeVisible();
 });
 
-test('secure area heading is correct', async ({page}) => {
-  await expect(page.getByRole('heading', {name: 'Secure Area'})).toBeVisible();
+test('secure area heading is correct', async ({ page }) => {
+  await expect(page.getByRole('heading', { name: 'Secure Area' })).toBeVisible();
 });
 ```
 
-```
+```text
 # .gitignore
 playwright/.auth/
 ```

@@ -1,5 +1,5 @@
 ---
-title: "M01 — Diseña casos de prueba para un formulario de login"
+title: 'M01 — Diseña casos de prueba para un formulario de login'
 description: Aplica particionamiento de equivalencia, análisis de valores límite y una tabla de decisión a un formulario de login realista.
 ---
 
@@ -82,10 +82,10 @@ de fallo distinto (validación de campo requerido) que "demasiado corta".
 <summary>Pista 2 — la ambigüedad a buscar</summary>
 
 Lee de nuevo la regla de bloqueo: "un login exitoso reinicia el contador de intentos
-fallidos a cero". ¿Qué pasa en el *6º* intento si los intentos 1-5 fallaron todos — la
+fallidos a cero". ¿Qué pasa en el _6º_ intento si los intentos 1-5 fallaron todos — la
 cuenta ya está bloqueada antes de que se envíe siquiera el intento 6, o el intento 5
 bloquea la cuenta y el intento 6 nunca se evalúa? Las reglas tal como están escritas no
-dicen si "bloqueada" se verifica *antes* o *después* de evaluar una contraseña enviada en
+dicen si "bloqueada" se verifica _antes_ o _después_ de evaluar una contraseña enviada en
 el intento límite.
 
 </details>
@@ -97,23 +97,23 @@ el intento límite.
 
 **Casos de prueba del campo de contraseña:**
 
-| ID | Entrada | Esperado |
-|---|---|---|
-| PWD-01 | Cadena vacía | Rechazado — "la contraseña es obligatoria" |
-| PWD-02 | 7 caracteres | Rechazado — "la contraseña debe tener al menos 8 caracteres" |
-| PWD-03 | 8 caracteres | Aceptado |
-| PWD-04 | 20 caracteres (típico) | Aceptado |
-| PWD-05 | 64 caracteres | Aceptado |
-| PWD-06 | 65 caracteres | Rechazado — "la contraseña debe tener como máximo 64 caracteres" |
+| ID     | Entrada                | Esperado                                                         |
+| ------ | ---------------------- | ---------------------------------------------------------------- |
+| PWD-01 | Cadena vacía           | Rechazado — "la contraseña es obligatoria"                       |
+| PWD-02 | 7 caracteres           | Rechazado — "la contraseña debe tener al menos 8 caracteres"     |
+| PWD-03 | 8 caracteres           | Aceptado                                                         |
+| PWD-04 | 20 caracteres (típico) | Aceptado                                                         |
+| PWD-05 | 64 caracteres          | Aceptado                                                         |
+| PWD-06 | 65 caracteres          | Rechazado — "la contraseña debe tener como máximo 64 caracteres" |
 
 **Tabla de decisión del bloqueo:**
 
-| Contraseña correcta | 5º intento fallido consecutivo | Actualmente bloqueada | Resultado |
-|:---:|:---:|:---:|---|
-| — | — | V | Rechazado — cuenta bloqueada, sin importar si la contraseña es correcta |
-| V | — | F | Login exitoso, el contador de intentos fallidos se reinicia a 0 |
-| F | F | F | Login rechazado, el contador de intentos fallidos aumenta en 1 |
-| F | V | F | Login rechazado, la cuenta queda bloqueada durante 15 minutos |
+| Contraseña correcta | 5º intento fallido consecutivo | Actualmente bloqueada | Resultado                                                               |
+| :-----------------: | :----------------------------: | :-------------------: | ----------------------------------------------------------------------- |
+|          —          |               —                |           V           | Rechazado — cuenta bloqueada, sin importar si la contraseña es correcta |
+|          V          |               —                |           F           | Login exitoso, el contador de intentos fallidos se reinicia a 0         |
+|          F          |               F                |           F           | Login rechazado, el contador de intentos fallidos aumenta en 1          |
+|          F          |               V                |           F           | Login rechazado, la cuenta queda bloqueada durante 15 minutos           |
 
 Nota que esto colapsa las 2³=8 combinaciones completas a 4 filas significativas usando "no
 importa" (—) para que `actualmente bloqueada` anule todo lo demás, y para que `5º intento
@@ -122,7 +122,7 @@ fallido` sea irrelevante una vez que la contraseña es correcta — esta es la t
 decisión](/testing-fundamentals/test-design-techniques/decision-tables).
 
 **La ambigüedad:** las reglas no especifican si una cuenta bloqueada rechaza un intento de
-login *antes* de verificar la corrección de la contraseña, o *después*. Esto importa para
+login _antes_ de verificar la corrección de la contraseña, o _después_. Esto importa para
 la seguridad (¿una cuenta bloqueada filtra si una contraseña enviada habría sido correcta?)
 y para la UX (¿el mensaje de error del 5º intento fallido dice "bloqueada" o "contraseña
 incorrecta, este fue tu último intento antes del bloqueo"?). La tabla de referencia arriba

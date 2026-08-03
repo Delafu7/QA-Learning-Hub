@@ -15,7 +15,7 @@ options and a browser matrix of 3 and you're at 768. Full combinatorial testing 
 [exhaustive testing](/testing-fundamentals/seven-principles), which is impossible in
 practice for anything but the smallest parameter sets. Pairwise testing is the pragmatic
 middle ground: empirically, most interaction bugs come from just **two** parameters
-interacting badly, not three or more at once — so testing every *pair* of values together
+interacting badly, not three or more at once — so testing every _pair_ of values together
 catches the large majority of interaction bugs for a small fraction of the test count.
 
 ## The concept
@@ -35,17 +35,17 @@ Full combinatorial: 3 × 3 × 2 = 18 test cases.
 
 A pairwise set covering every pair of values needs only 9:
 
-| # | Format | Date range | Include charts |
-|---|---|---|---|
-| 1 | PDF | Last 7 days | Yes |
-| 2 | PDF | Last 30 days | No |
-| 3 | PDF | Custom | Yes |
-| 4 | CSV | Last 7 days | No |
-| 5 | CSV | Last 30 days | Yes |
-| 6 | CSV | Custom | No |
-| 7 | XLSX | Last 7 days | Yes |
-| 8 | XLSX | Last 30 days | No |
-| 9 | XLSX | Custom | Yes |
+| #   | Format | Date range   | Include charts |
+| --- | ------ | ------------ | -------------- |
+| 1   | PDF    | Last 7 days  | Yes            |
+| 2   | PDF    | Last 30 days | No             |
+| 3   | PDF    | Custom       | Yes            |
+| 4   | CSV    | Last 7 days  | No             |
+| 5   | CSV    | Last 30 days | Yes            |
+| 6   | CSV    | Custom       | No             |
+| 7   | XLSX   | Last 7 days  | Yes            |
+| 8   | XLSX   | Last 30 days | No             |
+| 9   | XLSX   | Custom       | Yes            |
 
 Check: does (CSV, Custom) appear together? Row 6. Does (XLSX, Yes) appear? Row 7 and 9. Every
 pair of values, across every two parameters, shows up in at least one row — half the test
@@ -54,12 +54,11 @@ interaction bugs (like "charts can't be included in CSV export" or "custom date 
 XLSX formatting").
 
 <Callout type="warning">
-  Pairwise testing is a coverage/cost trade-off, not a free lunch. It will miss a bug that
-  only manifests from a specific *three-way* interaction (e.g. only PDF + Custom range +
-  charts enabled together triggers a rendering timeout). If you have specific reason to
-  suspect a three-way interaction — because of how the code is structured, or because you've
-  seen this bug class before — test that combination explicitly in addition to the pairwise
-  set.
+  Pairwise testing is a coverage/cost trade-off, not a free lunch. It will miss a bug that only
+  manifests from a specific *three-way* interaction (e.g. only PDF + Custom range + charts enabled
+  together triggers a rendering timeout). If you have specific reason to suspect a three-way
+  interaction — because of how the code is structured, or because you've seen this bug class before
+  — test that combination explicitly in addition to the pairwise set.
 </Callout>
 
 ## When to reach for this technique
@@ -76,9 +75,9 @@ keep once the full combinatorial count is too large to realistically execute or 
 ## Common mistakes
 
 - **Using pairwise as a replacement for boundary/equivalence analysis on each individual
-  parameter**, instead of a complement to it. Pairwise tells you which *combinations* to
+  parameter**, instead of a complement to it. Pairwise tells you which _combinations_ to
   test; you still need equivalence partitioning and boundary values to decide which
-  *values* of each parameter are worth including in the matrix in the first place.
+  _values_ of each parameter are worth including in the matrix in the first place.
 - **Generating a pairwise set by hand for a large parameter space.** Beyond 3-4 parameters
   this is tedious and error-prone — use a generator tool.
 - **Assuming pairwise coverage means "no interaction bugs exist."** It systematically

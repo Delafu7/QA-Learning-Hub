@@ -11,7 +11,7 @@ description: How to shape a test suite across levels, and the anti-pattern shape
 ## Why this matters in real QA work
 
 The single biggest predictor of whether a team's test suite is fast, stable, and trusted (or
-slow, flaky, and ignored) is its *shape* — how testing effort is distributed across
+slow, flaky, and ignored) is its _shape_ — how testing effort is distributed across
 [levels](/testing-fundamentals/test-levels). Get the shape wrong and no amount of individual
 test quality saves you: a suite that's 90% E2E tests will be slow and flaky no matter how
 well each individual test is written.
@@ -94,16 +94,16 @@ flaky — see [determinism and flakiness](/automation-foundations/determinism-an
 and expensive maintenance (every small UI change risks breaking dozens of brittle E2E tests).
 
 <Callout type="pitfall">
-  The ice-cream cone isn't a tooling problem, so it can't be fixed with a tooling change.
-  It's usually an ownership problem — testing is siloed to QA instead of being a
-  whole-team responsibility. Fixing the shape means developers writing unit and integration
-  tests as part of "done," not QA writing more E2E tests faster.
+  The ice-cream cone isn't a tooling problem, so it can't be fixed with a tooling change. It's
+  usually an ownership problem — testing is siloed to QA instead of being a whole-team
+  responsibility. Fixing the shape means developers writing unit and integration tests as part of
+  "done," not QA writing more E2E tests faster.
 </Callout>
 
 ## Common mistakes
 
 - **Copying the pyramid ratios as a literal rule ("70/20/10").** The exact proportions
-  don't matter; what matters is the *direction* — more tests at cheaper levels, fewer at the
+  don't matter; what matters is the _direction_ — more tests at cheaper levels, fewer at the
   top — and that the shape matches where your actual bugs come from.
 - **Blaming QA for an ice-cream-cone shape.** The shape is a consequence of who owns testing
   at each level. If only QA writes tests, only E2E and manual testing will exist, because

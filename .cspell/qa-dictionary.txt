@@ -153,3 +153,40 @@ promisify
 promisified
 callback
 callbacks
+unconfigured
+scaffolder
+inspectable
+multiplicatively
+navigations
+hotspots
+unmergeably
+unparameterized
+trenchcoat
+deprioritized
+deprioritizing
+deprioritizable
+
+# British/international spelling variants used in some pages
+artefact
+artefacts
+Artefacts
+organisation
+Organisation
+prioritisation
+
+# Demo APIs and public test sites referenced in examples
+dummyjson
+typicode
+herokuapp
+tomsmith
+emilyspass
+Noob
+
+# Book/author names in the reading list
+Hendrickson
+Kaner
+Pettichord
+Meszaros
+Dodds
+Cohn
+MTTR

@@ -11,7 +11,7 @@ description: How much internal knowledge a test uses, and how that shapes what i
 ## Why this matters in real QA work
 
 This axis is orthogonal to both [level](/testing-fundamentals/test-levels) and
-[type](/testing-fundamentals/test-types) — it's about *how much you know about the internals*
+[type](/testing-fundamentals/test-types) — it's about _how much you know about the internals_
 when you design the test, and that changes what kinds of bugs you're positioned to find. A
 team that only ever tests black-box will systematically miss a category of bug that white-box
 techniques exist specifically to catch.
@@ -35,17 +35,17 @@ to design smarter black-box-style tests. Knowing that a field maps to a specific
 column with a `VARCHAR(50)` constraint, for instance, tells you exactly where a boundary
 value test belongs, even though you're still testing through the public interface.
 
-| Approach | Knowledge used | Finds |
-|---|---|---|
-| Black-box | Requirements/spec only | Behavior that doesn't match the spec, missing requirements coverage |
-| White-box | Source code, branches, paths | Unreachable code, untested branches, logic errors invisible from outside |
-| Grey-box | Partial internals (schema, API contract, architecture) | Smarter-targeted black-box tests, integration boundary issues |
+| Approach  | Knowledge used                                         | Finds                                                                    |
+| --------- | ------------------------------------------------------ | ------------------------------------------------------------------------ |
+| Black-box | Requirements/spec only                                 | Behavior that doesn't match the spec, missing requirements coverage      |
+| White-box | Source code, branches, paths                           | Unreachable code, untested branches, logic errors invisible from outside |
+| Grey-box  | Partial internals (schema, API contract, architecture) | Smarter-targeted black-box tests, integration boundary issues            |
 
 <Callout type="qa-insight">
   Code coverage is a white-box concept — it literally means "which lines/branches did tests
   execute." A black-box test suite can have high code coverage by accident, but you can only
-  deliberately *target* coverage gaps if you're looking at the code, which makes closing
-  coverage gaps inherently a white-box activity.
+  deliberately *target* coverage gaps if you're looking at the code, which makes closing coverage
+  gaps inherently a white-box activity.
 </Callout>
 
 ## Example

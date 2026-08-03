@@ -35,12 +35,12 @@ pass for low-risk ones.
 
 ## Worked example: prioritizing for a release
 
-| Area | Likelihood | Impact | Risk | Testing investment |
-|---|---|---|---|---|
-| Checkout payment flow | Medium (moderate recent changes) | High (money, legal) | **High** | Full regression, all design techniques, manual exploratory pass |
-| New "export to PDF" feature | High (brand new code) | Medium (useful but not critical) | **High** | Focused design-technique coverage, exploratory charter |
-| Profile picture upload | Low (unchanged in months) | Low (cosmetic) | **Low** | Smoke test only |
-| Admin-only reporting dashboard | Medium | Low (internal users only) | **Medium** | Light regression pass |
+| Area                           | Likelihood                       | Impact                           | Risk       | Testing investment                                              |
+| ------------------------------ | -------------------------------- | -------------------------------- | ---------- | --------------------------------------------------------------- |
+| Checkout payment flow          | Medium (moderate recent changes) | High (money, legal)              | **High**   | Full regression, all design techniques, manual exploratory pass |
+| New "export to PDF" feature    | High (brand new code)            | Medium (useful but not critical) | **High**   | Focused design-technique coverage, exploratory charter          |
+| Profile picture upload         | Low (unchanged in months)        | Low (cosmetic)                   | **Low**    | Smoke test only                                                 |
+| Admin-only reporting dashboard | Medium                           | Low (internal users only)        | **Medium** | Light regression pass                                           |
 
 Notice the export feature and the checkout flow land in the same risk tier for different
 reasons — one because it's new and untested in production, one because the consequences of a
@@ -50,10 +50,10 @@ under-invested in checkout, and a naive "test what matters most to the business"
 would have under-invested in the brand-new export feature.
 
 <Callout type="best-practice">
-  Do this exercise collaboratively — with developers (who know the technical risk) and
-  product (who knows the business impact) — rather than as a solo QA judgment call. Risk
-  assessments made in isolation tend to be systematically biased toward whichever axis the
-  person doing them is closest to.
+  Do this exercise collaboratively — with developers (who know the technical risk) and product (who
+  knows the business impact) — rather than as a solo QA judgment call. Risk assessments made in
+  isolation tend to be systematically biased toward whichever axis the person doing them is closest
+  to.
 </Callout>
 
 ## Common mistakes

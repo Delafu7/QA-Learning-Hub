@@ -1,5 +1,5 @@
 ---
-title: "M02 — Transformez un bug confus en un excellent rapport"
+title: 'M02 — Transformez un bug confus en un excellent rapport'
 description: Réécrivez un rapport de bug vague et sans preuve pour qu'un développeur puisse agir immédiatement.
 ---
 
@@ -35,7 +35,7 @@ chose que l'équipe backend puisse réellement exploiter. Grâce à votre propre
 (imaginez que vous avez reproduit ceci vous-même sur une fonctionnalité de rapports
 permettant à un utilisateur de filtrer un tableau de données par plage de dates et
 d'exporter le résultat filtré en CSV), vous avez établi les faits suivants — votre travail
-est de transformer *ces faits* en un rapport correctement structuré :
+est de transformer _ces faits_ en un rapport correctement structuré :
 
 - Cela se reproduit spécifiquement quand la plage de dates sélectionnée traverse une
   **transition d'heure d'été (DST)** (par exemple, filtrer « 8 mars – 12 mars 2026 » sur un
@@ -57,7 +57,7 @@ est de transformer *ces faits* en un rapport correctement structuré :
 2. Rédigez l'environnement, les préconditions, et les étapes de reproduction numérotées et
    précises en utilisant les faits donnés ci-dessus.
 3. Rédigez le résultat attendu par rapport au résultat réel, avec précision.
-4. Attribuez gravité et priorité de manière *indépendante*, chacune avec une justification
+4. Attribuez gravité et priorité de manière _indépendante_, chacune avec une justification
    en une phrase.
 5. Notez quelle preuve vous joindriez si c'était un vrai bug (pas besoin de produire de
    vraies captures d'écran — indiquez simplement ce que vous capteriez et pourquoi).
@@ -92,7 +92,7 @@ considérations différentes ?
 <details>
 <summary>Indice 2 — ce qui manque encore même dans les « faits » donnés</summary>
 
-Remarquez que le scénario ne précise pas si cela se produit dans *tous* les fuseaux
+Remarquez que le scénario ne précise pas si cela se produit dans _tous_ les fuseaux
 horaires, ou seulement ceux observant l'heure d'été — et ne précise pas s'il s'agit
 spécifiquement de la transition de printemps, d'automne, ou des deux. Un rapport vraiment
 excellent signalerait cela comme une question ouverte à investiguer davantage, plutôt que de
@@ -105,7 +105,7 @@ supposer silencieusement la réponse.
 <details>
 <summary>Solution de référence</summary>
 
-```
+```text
 Titre : L'export CSV affiche des horodatages décalés d'1 heure pour
   les lignes d'un jour de transition d'heure d'été
 

@@ -52,7 +52,7 @@ résultats en direct est une pratique plus honnête qu'un corrigé fixe.
 ## Critères d'acceptation
 
 - Votre test s'exécute avec succès et affiche de vraies données de violations (ou confirme
-  zéro violation — les deux sont un résultat valide, mais ce doit être le résultat *réel*
+  zéro violation — les deux sont un résultat valide, mais ce doit être le résultat _réel_
   de l'exécution du scan, pas supposé).
 - Chaque violation trouvée a une ligne de triage avec un effet réel énoncé et une
   priorité, pas seulement la sortie brute d'axe-core copiée telle quelle.
@@ -70,7 +70,7 @@ résultats en direct est une pratique plus honnête qu'un corrigé fixe.
 C'est un résultat légitime et réel — TodoMVC est une petite application de référence bien
 construite, et il est tout à fait possible qu'axe-core ne rapporte rien. Si cela arrive, ne
 fabriquez pas de résultats pour remplir le tableau de triage — écrivez plutôt votre section
-de triage expliquant *pourquoi* zéro violation ne signifie pas que la page est pleinement
+de triage expliquant _pourquoi_ zéro violation ne signifie pas que la page est pleinement
 accessible (reliez cela à la section « ce que les vérifications automatisées peuvent et ne
 peuvent pas détecter » de la page [Test
 d'accessibilité](/playwright/level-3-advanced/accessibility-testing)), et complétez la tâche
@@ -94,10 +94,10 @@ en bas) correspond-il à l'ordre logique qu'un utilisateur voyant suivrait visue
 <summary>Approche de référence</summary>
 
 ```ts
-import {test, expect} from '@playwright/test';
+import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
-test('accessibility audit of the TodoMVC app', async ({page}) => {
+test('accessibility audit of the TodoMVC app', async ({ page }) => {
   await page.goto('https://demo.playwright.dev/todomvc');
 
   // Ajoutez d'abord un todo pour que le scan couvre aussi l'état avec
@@ -105,7 +105,7 @@ test('accessibility audit of the TodoMVC app', async ({page}) => {
   await page.getByPlaceholder('What needs to be done?').fill('Buy milk');
   await page.getByPlaceholder('What needs to be done?').press('Enter');
 
-  const results = await new AxeBuilder({page}).analyze();
+  const results = await new AxeBuilder({ page }).analyze();
 
   for (const violation of results.violations) {
     console.log(`[${violation.impact}] ${violation.id}: ${violation.description}`);
@@ -125,9 +125,9 @@ test('accessibility audit of the TodoMVC app', async ({page}) => {
 
 **Modèle de tableau de triage** (à remplir avec vos vrais résultats) :
 
-| ID de violation | Impact | Effet réel | Priorité | Bloque la suite ? |
-|---|---|---|---|---|
-| *(de votre scan)* | | | | |
+| ID de violation   | Impact | Effet réel | Priorité | Bloque la suite ? |
+| ----------------- | ------ | ---------- | -------- | ----------------- |
+| _(de votre scan)_ |        |            |          |                   |
 
 **Une lacune uniquement manuelle, quels que soient vos résultats de scan spécifiques :**
 que l'ordre dans lequel un lecteur d'écran annoncerait le champ « What needs to be done? »,

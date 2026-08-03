@@ -1,5 +1,5 @@
 ---
-title: "M01 — Concevez des cas de test pour un formulaire de connexion"
+title: 'M01 — Concevez des cas de test pour un formulaire de connexion'
 description: Appliquez le partitionnement en classes d'équivalence, l'analyse des valeurs limites et une table de décision à un formulaire de connexion réaliste.
 ---
 
@@ -83,11 +83,11 @@ différent (validation de champ requis) que « trop court ».
 <summary>Indice 2 — l'ambiguïté à chercher</summary>
 
 Relisez la règle de verrouillage : « une connexion réussie réinitialise le compteur de
-tentatives échouées à zéro ». Que se passe-t-il à la *6ᵉ* tentative si les tentatives 1 à 5
+tentatives échouées à zéro ». Que se passe-t-il à la _6ᵉ_ tentative si les tentatives 1 à 5
 ont toutes échoué — le compte est-il déjà verrouillé avant même que la tentative 6 ne soit
 soumise, ou la tentative 5 verrouille-t-elle le compte et la tentative 6 n'est-elle jamais
 évaluée ? Les règles telles qu'écrites ne précisent pas si « verrouillé » est vérifié
-*avant* ou *après* l'évaluation d'un mot de passe soumis lors de la tentative limite.
+_avant_ ou _après_ l'évaluation d'un mot de passe soumis lors de la tentative limite.
 
 </details>
 
@@ -98,23 +98,23 @@ soumise, ou la tentative 5 verrouille-t-elle le compte et la tentative 6 n'est-e
 
 **Cas de test du champ mot de passe :**
 
-| ID | Entrée | Attendu |
-|---|---|---|
-| PWD-01 | Chaîne vide | Rejeté — « le mot de passe est obligatoire » |
-| PWD-02 | 7 caractères | Rejeté — « le mot de passe doit contenir au moins 8 caractères » |
-| PWD-03 | 8 caractères | Accepté |
-| PWD-04 | 20 caractères (typique) | Accepté |
-| PWD-05 | 64 caractères | Accepté |
-| PWD-06 | 65 caractères | Rejeté — « le mot de passe doit contenir au maximum 64 caractères » |
+| ID     | Entrée                  | Attendu                                                             |
+| ------ | ----------------------- | ------------------------------------------------------------------- |
+| PWD-01 | Chaîne vide             | Rejeté — « le mot de passe est obligatoire »                        |
+| PWD-02 | 7 caractères            | Rejeté — « le mot de passe doit contenir au moins 8 caractères »    |
+| PWD-03 | 8 caractères            | Accepté                                                             |
+| PWD-04 | 20 caractères (typique) | Accepté                                                             |
+| PWD-05 | 64 caractères           | Accepté                                                             |
+| PWD-06 | 65 caractères           | Rejeté — « le mot de passe doit contenir au maximum 64 caractères » |
 
 **Table de décision du verrouillage :**
 
-| Mot de passe correct | 5ᵉ échec consécutif | Actuellement verrouillé | Résultat |
-|:---:|:---:|:---:|---|
-| — | — | V | Rejeté — compte verrouillé, quelle que soit la correction du mot de passe |
-| V | — | F | Connexion réussie, le compteur de tentatives échouées revient à 0 |
-| F | F | F | Connexion rejetée, le compteur de tentatives échouées augmente de 1 |
-| F | V | F | Connexion rejetée, le compte est verrouillé pendant 15 minutes |
+| Mot de passe correct | 5ᵉ échec consécutif | Actuellement verrouillé | Résultat                                                                  |
+| :------------------: | :-----------------: | :---------------------: | ------------------------------------------------------------------------- |
+|          —           |          —          |            V            | Rejeté — compte verrouillé, quelle que soit la correction du mot de passe |
+|          V           |          —          |            F            | Connexion réussie, le compteur de tentatives échouées revient à 0         |
+|          F           |          F          |            F            | Connexion rejetée, le compteur de tentatives échouées augmente de 1       |
+|          F           |          V          |            F            | Connexion rejetée, le compte est verrouillé pendant 15 minutes            |
 
 Notez que ceci réduit les 2³=8 combinaisons complètes à 4 lignes significatives en
 utilisant « peu importe » (—) pour que `actuellement verrouillé` prime sur tout le reste, et
@@ -123,7 +123,7 @@ c'est la technique de « réduction de la taille de la table » de la page [tabl
 décision](/testing-fundamentals/test-design-techniques/decision-tables).
 
 **L'ambiguïté :** les règles ne précisent pas si un compte verrouillé rejette une tentative
-de connexion *avant* de vérifier l'exactitude du mot de passe, ou *après*. Cela compte pour
+de connexion _avant_ de vérifier l'exactitude du mot de passe, ou _après_. Cela compte pour
 la sécurité (un compte verrouillé révèle-t-il si un mot de passe soumis aurait été correct
 ?) et pour l'UX (le message d'erreur de la 5ᵉ tentative échouée dit-il « verrouillé » ou
 « mot de passe incorrect, c'était votre dernière tentative avant verrouillage » ?). La table

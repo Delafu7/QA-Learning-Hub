@@ -1,5 +1,5 @@
 ---
-title: "The Flakiness Triage Playbook"
+title: 'The Flakiness Triage Playbook'
 sidebar_position: 3
 description: How to reproduce, diagnose with traces, fix, and prevent regressions — a repeatable process, not guesswork.
 ---
@@ -10,7 +10,7 @@ description: How to reproduce, diagnose with traces, fix, and prevent regression
 
 ## Why this matters in real QA work
 
-[Determinism and Flakiness](/automation-foundations/determinism-and-flakiness) covers *why*
+[Determinism and Flakiness](/automation-foundations/determinism-and-flakiness) covers _why_
 flakiness matters and its root causes; this page is the concrete, repeatable process for
 actually fixing a specific flaky test in front of you. Having a playbook — instead of
 re-deriving an approach each time — is what makes triage fast enough that it actually
@@ -72,13 +72,13 @@ which other test is the actual source of contention.
 
 ## Step 5: fix at the right layer
 
-| Root cause found | Fix |
-|---|---|
-| Timing/race not covered by auto-waiting | Add a specific `waitForResponse`/web-first assertion for the actual condition, not a sleep |
-| Shared/contended test data | Make the data unique/isolated per test — see test data strategy |
-| Real, intermittent application bug | File it as a real defect — the "flaky test" was correct |
-| Environment/external dependency | Mock the dependency, or accept and document the limitation |
-| Genuinely can't reproduce or diagnose yet | Quarantine explicitly, with an owner and a deadline — see Determinism and Flakiness |
+| Root cause found                          | Fix                                                                                        |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Timing/race not covered by auto-waiting   | Add a specific `waitForResponse`/web-first assertion for the actual condition, not a sleep |
+| Shared/contended test data                | Make the data unique/isolated per test — see test data strategy                            |
+| Real, intermittent application bug        | File it as a real defect — the "flaky test" was correct                                    |
+| Environment/external dependency           | Mock the dependency, or accept and document the limitation                                 |
+| Genuinely can't reproduce or diagnose yet | Quarantine explicitly, with an owner and a deadline — see Determinism and Flakiness        |
 
 ## Step 6: prevent regression
 
@@ -94,10 +94,10 @@ definition, intermittent, so the verification needs the same repeated-run rigor 
 original reproduction.
 
 <Callout type="qa-insight">
-  A test that's "usually fine" after a fix but still fails 1 in 30 runs hasn't been fixed —
-  it's been made *less* flaky, which is a different, weaker claim. Be honest about the
-  distinction when reporting a fix, especially if the underlying cause (e.g. a genuinely
-  racy application behavior) can't be fully eliminated from the test side.
+  A test that's "usually fine" after a fix but still fails 1 in 30 runs hasn't been fixed — it's
+  been made *less* flaky, which is a different, weaker claim. Be honest about the distinction when
+  reporting a fix, especially if the underlying cause (e.g. a genuinely racy application behavior)
+  can't be fully eliminated from the test side.
 </Callout>
 
 ## Common mistakes

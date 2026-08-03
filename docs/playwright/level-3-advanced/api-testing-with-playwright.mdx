@@ -1,5 +1,5 @@
 ---
-title: "API Testing with the request Fixture"
+title: 'API Testing with the request Fixture'
 sidebar_position: 3
 description: Hybrid API + UI tests, and using the API to set up state fast instead of clicking through the UI.
 ---
@@ -25,7 +25,7 @@ Playwright provides a built-in `request` fixture — an API client with no brows
 usable in any test:
 
 ```ts
-test('the products endpoint returns seeded data', async ({request}) => {
+test('the products endpoint returns seeded data', async ({ request }) => {
   const response = await request.get('/api/products');
   expect(response.ok()).toBeTruthy();
 
@@ -43,11 +43,11 @@ integrates with `baseURL` from your config the same way `page.goto()` does.
 <GoodExample title="Seed via API, verify via UI">
 
 ```ts
-test('a seeded order appears in the order history', async ({request, page}) => {
+test('a seeded order appears in the order history', async ({ request, page }) => {
   const order = await request.post('/api/orders', {
-    data: {items: [{sku: 'SKU-1', quantity: 2}]},
+    data: { items: [{ sku: 'SKU-1', quantity: 2 }] },
   });
-  const {id} = await order.json();
+  const { id } = await order.json();
 
   await page.goto('/account/orders');
 
@@ -59,14 +59,14 @@ test('a seeded order appears in the order history', async ({request, page}) => {
 <BadExample title="Build the same state by clicking through the UI">
 
 ```ts
-test('a seeded order appears in the order history', async ({page}) => {
+test('a seeded order appears in the order history', async ({ page }) => {
   await page.goto('/products/sku-1');
-  await page.getByRole('button', {name: 'Add to cart'}).click();
-  await page.getByRole('button', {name: 'Add to cart'}).click(); // qty 2
+  await page.getByRole('button', { name: 'Add to cart' }).click();
+  await page.getByRole('button', { name: 'Add to cart' }).click(); // qty 2
   await page.goto('/cart');
-  await page.getByRole('button', {name: 'Checkout'}).click();
+  await page.getByRole('button', { name: 'Checkout' }).click();
   await page.getByLabel('Address').fill('123 Main St');
-  await page.getByRole('button', {name: 'Place order'}).click();
+  await page.getByRole('button', { name: 'Place order' }).click();
   await page.waitForURL(/\/orders\/\d+/);
   const id = page.url().split('/').pop();
 
@@ -86,9 +86,9 @@ checkout button, a slow product page) far more often than the API-seeded version
 
 <Callout type="qa-insight">
   This isn't an argument against ever testing checkout through the UI — you absolutely need
-  dedicated tests that click through checkout, because that flow itself needs coverage. The
-  point is narrower: a test *about order history* shouldn't also, incidentally, be a test
-  about checkout. Keep each test's setup minimal and focused on what it's actually verifying.
+  dedicated tests that click through checkout, because that flow itself needs coverage. The point is
+  narrower: a test *about order history* shouldn't also, incidentally, be a test about checkout.
+  Keep each test's setup minimal and focused on what it's actually verifying.
 </Callout>
 
 ## Hybrid tests: combining API and UI in one test
@@ -97,7 +97,7 @@ Beyond just using the API for setup, you can interleave API calls and UI actions
 single test to verify state changes made one way are reflected the other way:
 
 ```ts
-test('cancelling via the API updates the UI in real time', async ({request, page}) => {
+test('cancelling via the API updates the UI in real time', async ({ request, page }) => {
   const order = await createOrder(request);
   await page.goto(`/orders/${order.id}`);
   await expect(page.getByText('Status: Processing')).toBeVisible();
@@ -117,7 +117,7 @@ M09](/milestones/m09-hybrid-api-ui-test) walks through building one of these end
 ## Common mistakes
 
 - **Using API setup for the exact behavior the test is supposed to be verifying.** If a test
-  is *about* the checkout flow, it needs to actually exercise checkout through the UI — API
+  is _about_ the checkout flow, it needs to actually exercise checkout through the UI — API
   shortcuts are for the parts of setup that aren't the point of the test.
 - **Not handling auth for API calls.** The `request` fixture doesn't automatically share
   browser cookies with a page unless configured to — check whether your API needs a

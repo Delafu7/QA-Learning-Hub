@@ -1,5 +1,5 @@
 ---
-title: "Auto-Waiting and Actionability"
+title: 'Auto-Waiting and Actionability'
 sidebar_position: 3
 description: What Playwright actually waits for before acting, and why waitForTimeout is an anti-pattern.
 ---
@@ -34,7 +34,7 @@ default `use.actionTimeout` from config, itself defaulting to 0/unlimited unless
 projects set an explicit timeout). This is why:
 
 ```ts
-await page.getByRole('button', {name: 'Submit'}).click();
+await page.getByRole('button', { name: 'Submit' }).click();
 ```
 
 ...just works, even if that button is initially hidden behind a loading spinner and only
@@ -76,7 +76,7 @@ invisible contributor to slow CI runs.
 <GoodExample title="Wait for the actual condition">
 
 ```ts
-await page.getByRole('button', {name: 'Save'}).click();
+await page.getByRole('button', { name: 'Save' }).click();
 await expect(page.getByText('Saved')).toBeVisible();
 ```
 

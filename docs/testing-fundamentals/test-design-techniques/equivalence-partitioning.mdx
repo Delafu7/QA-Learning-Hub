@@ -12,8 +12,8 @@ description: Group inputs into classes that should behave the same way, and test
 
 Testing "every possible input" to a field that accepts, say, any integer is impossible.
 Equivalence partitioning is the technique that makes testing such a field tractable: instead
-of testing every value, you test one value from each group of values the system is *supposed
-to* treat identically, on the theory that if the system handles one representative correctly,
+of testing every value, you test one value from each group of values the system is _supposed
+to_ treat identically, on the theory that if the system handles one representative correctly,
 it handles the rest of that group correctly too — and if it doesn't, you've found a bug in
 how the grouping itself is implemented.
 
@@ -33,27 +33,27 @@ Partitions come in two flavors:
 
 Rule: age must be a whole number from 18 to 120 inclusive.
 
-| Partition | Example value | Expected outcome |
-|---|---|---|
-| Invalid — too low | -5 | Rejected |
-| Invalid — below minimum | 17 | Rejected |
-| Valid | 45 | Accepted |
-| Invalid — above maximum | 121 | Rejected |
-| Invalid — non-numeric | "abc" | Rejected |
-| Invalid — decimal | 25.5 | Rejected (if the field requires a whole number) |
+| Partition               | Example value | Expected outcome                                |
+| ----------------------- | ------------- | ----------------------------------------------- |
+| Invalid — too low       | -5            | Rejected                                        |
+| Invalid — below minimum | 17            | Rejected                                        |
+| Valid                   | 45            | Accepted                                        |
+| Invalid — above maximum | 121           | Rejected                                        |
+| Invalid — non-numeric   | "abc"         | Rejected                                        |
+| Invalid — decimal       | 25.5          | Rejected (if the field requires a whole number) |
 
 Six test cases, one per partition, instead of testing every integer from -100 to 200. Note
 this table already overlaps with [boundary value
 analysis](/testing-fundamentals/test-design-techniques/boundary-value-analysis) — 17 and 121
 are boundary values as well as invalid-partition representatives. In practice the two
-techniques are almost always applied together; equivalence partitioning tells you *which
-groups* exist, boundary value analysis tells you *exactly where* within and around each group
+techniques are almost always applied together; equivalence partitioning tells you _which
+groups_ exist, boundary value analysis tells you _exactly where_ within and around each group
 to place your test point.
 
 <Callout type="tip">
-  A common mistake is only identifying the "obvious" valid and invalid partitions and missing
-  ones like non-numeric input or wrong data type. Ask "what are all the fundamentally
-  different kinds of wrong input here," not just "what number is out of range."
+  A common mistake is only identifying the "obvious" valid and invalid partitions and missing ones
+  like non-numeric input or wrong data type. Ask "what are all the fundamentally different kinds of
+  wrong input here," not just "what number is out of range."
 </Callout>
 
 ## Common mistakes
