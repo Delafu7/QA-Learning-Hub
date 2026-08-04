@@ -1,12 +1,161 @@
 ---
 title: "Test d'API avec Playwright"
+sidebar_position: 4
+description: Structurer une suite de tests d'API pure — sans navigateur — avec la fixture request et des contextes de requête autonomes.
 ---
 
 # Test d'API avec Playwright
 
-Comment structurer une suite de tests d'API pure, sans navigateur, en utilisant la fixture request et des contextes de requête indépendants.
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={25} />
 
-<Callout type="warning" title="Traduction en cours">
-  Cette page n'est pas encore entièrement traduite en français. Le résumé ci-dessus l'est ; pour le
-  contenu complet, passez à l'anglais avec le sélecteur de langue dans la barre de navigation.
+## Pourquoi c'est important dans le travail QA réel
+
+Le [Niveau 3 du parcours Playwright](/playwright/level-3-advanced/api-testing-with-playwright)
+couvre l'utilisation de la fixture `request` _à l'intérieur_ de tests navigateur,
+principalement pour une préparation rapide. Cette page concerne l'autre cas d'usage : une
+**suite de tests d'API pure**, sans aucun navigateur impliqué — plus rapide à exécuter,
+moins coûteuse en CI (aucun binaire de navigateur nécessaire pour ce projet), et
+naturellement adaptée pour tester un backend indépendamment de toute interface construite
+par-dessus.
+
+## Un projet de test d'API dédié
+
+Puisque les tests d'API purs n'ont pas besoin de navigateur, donnez-leur leur propre
+projet Playwright sans `browserName`, pour que le CI ne perde pas de temps à lancer
+Chromium/Firefox/WebKit pour des tests qui n'en touchent jamais un :
+
+```ts
+// playwright.config.ts
+export default defineConfig({
+  projects: [
+    {
+      name: 'api',
+      testDir: './tests/api',
+      use: { baseURL: 'https://jsonplaceholder.typicode.com' },
+    },
+    { name: 'chromium', testDir: './tests/e2e', use: { ...devices['Desktop Chrome'] } },
+  ],
+});
+```
+
+```ts
+// tests/api/posts.spec.ts
+import { test, expect } from '@playwright/test';
+
+test('GET /posts returns a list of posts', async ({ request }) => {
+  const response = await request.get('/posts');
+  expect(response.status()).toBe(200);
+
+  const posts = await response.json();
+  expect(Array.isArray(posts)).toBe(true);
+  expect(posts.length).toBeGreaterThan(0);
+});
+```
+
+Parce que le `baseURL` de ce projet pointe directement vers l'API, `request.get('/posts')`
+n'a besoin d'aucun contexte navigateur du tout — véritablement rapide, et cela peut
+s'exécuter en CI sans jamais installer de navigateur pour ce projet spécifique.
+
+## Enchaîner des requêtes au sein d'un test
+
+Beaucoup de vrais tests d'API ont besoin de créer quelque chose, puis de le vérifier, puis
+de le nettoyer — trois requêtes en séquence au sein d'un test :
+
+```ts
+test('creating a post returns the expected shape', async ({ request }) => {
+  const createResponse = await request.post('/posts', {
+    data: { title: 'A new post', body: 'Some content', userId: 1 },
+  });
+  expect(createResponse.status()).toBe(201);
+
+  const created = await createResponse.json();
+  expect(created).toMatchObject({ title: 'A new post', body: 'Some content', userId: 1 });
+  expect(created.id).toBeDefined();
+});
+```
+
+<Callout type="tip">
+  jsonplaceholder.typicode.com est une fausse API REST — les opérations d'écriture renvoient une
+  réponse réaliste (un `201` avec un `id` assigné) mais ne persistent en réalité rien côté serveur.
+  C'est très bien pour pratiquer les assertions de forme requête/réponse, mais cela signifie que
+  vous ne pouvez pas enchaîner une séquence créer → récupérer-par-id → vérifier contre elle et vous
+  attendre à ce que les données créées soient réellement là lors du `GET` de suivi. Contre un vrai
+  backend avec une vraie persistance, cette chaîne complète (créer, puis récupérer, puis asserter,
+  puis supprimer) est exactement le motif que vous utiliseriez.
 </Callout>
+
+## Un contexte de requête autonome (en dehors de la fixture de test)
+
+Pour des scripts de préparation/nettoyage, ou des appels API nécessaires avant qu'aucune
+fixture du framework de test ne soit disponible (un fichier `globalSetup`, par exemple),
+créez un contexte de requête directement :
+
+```ts
+// global-setup.ts
+import { request } from '@playwright/test';
+
+export default async function globalSetup() {
+  const context = await request.newContext({ baseURL: 'https://jsonplaceholder.typicode.com' });
+  const response = await context.get('/users/1');
+  console.log('Confirmed test API is reachable:', response.status());
+  await context.dispose();
+}
+```
+
+`context.dispose()` compte ici — contrairement à la fixture `request` (que Playwright
+Test nettoie automatiquement), un contexte créé manuellement a besoin d'un nettoyage
+explicite.
+
+## Helpers de requête réutilisables
+
+Pour une suite de tests d'API grandissante, extrayez les motifs de requête communs dans
+de petites fonctions helper ciblées — l'équivalent en test d'API des [page
+objects](/automation-foundations/design-patterns) :
+
+```ts
+// helpers/postsApi.ts
+import type { APIRequestContext } from '@playwright/test';
+
+export async function createPost(request: APIRequestContext, overrides = {}) {
+  const response = await request.post('/posts', {
+    data: { title: 'Default title', body: 'Default body', userId: 1, ...overrides },
+  });
+  return response.json();
+}
+```
+
+```ts
+test('a post created with a custom title has that title', async ({ request }) => {
+  const post = await createPost(request, { title: 'Custom title' });
+  expect(post.title).toBe('Custom title');
+});
+```
+
+C'est le même motif factory de [Fondamentaux d'Automatisation de
+Test](/automation-foundations/design-patterns) appliqué aux données de test d'API — chaque
+test énonce seulement ce qui diffère de la valeur par défaut, gardant l'intention claire.
+
+## Erreurs courantes
+
+- **Exécuter des tests d'API purs à l'intérieur d'un projet navigateur « parce que c'est
+  là que sont les autres tests ».** Cela fonctionne, mais gaspille un lancement de
+  navigateur sur des tests qui n'en ont jamais besoin — un projet dédié, sans navigateur,
+  est plus rapide et plus clair sur ce qui est réellement testé.
+- **Oublier `context.dispose()` sur des contextes de requête créés manuellement.** Les
+  contextes créés en dehors de la fixture `request` ne sont pas nettoyés automatiquement.
+- **Écrire chaque requête en ligne sans helpers, à travers une grande suite d'API.** Le
+  même jugement DRY-vs-lisibilité de [Maintenabilité et Revue de
+  PR](/playwright/level-4-professional-practice/maintainability-and-pr-review) s'applique —
+  extrayez les motifs de requête véritablement répétés, gardez les corps spécifiques à un
+  test en ligne.
+
+## Points clés
+
+- Les tests d'API purs n'ont pas besoin de navigateur — un projet Playwright dédié sans
+  `browserName` les exécute plus vite et garde les coûts d'installation de navigateur en
+  CI plus bas.
+- `request.newContext()` crée un contexte de requête autonome à utiliser en dehors des
+  fixtures de test (scripts de préparation, `globalSetup`) — souvenez-vous de faire
+  `dispose()` manuellement.
+- Extrayez des helpers de requête de la même façon que vous extrairiez des page objects —
+  pour des motifs véritablement répétés, pas chaque requête individuelle.

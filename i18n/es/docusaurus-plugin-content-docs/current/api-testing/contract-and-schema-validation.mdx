@@ -1,13 +1,124 @@
 ---
 title: 'Validación de contrato frente a esquema'
+sidebar_position: 3
+description: Verificar la forma de una respuesta (esquema) vs. verificar que dos servicios están de acuerdo en una interfaz (contrato).
 ---
 
 # Validación de contrato frente a esquema
 
-Verificar la forma de una respuesta (esquema) frente a verificar que dos servicios están de acuerdo (contrato), y cuándo usar cada enfoque.
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={20} />
 
-<Callout type="warning" title="Traducción en curso">
-  Esta página todavía no está traducida por completo al español. El resumen de arriba sí lo está;
-  para el contenido completo, cambia el idioma a inglés con el selector de idioma en la barra de
-  navegación.
+## Por qué importa en el trabajo real de QA
+
+"La API devolvió los datos correctos" y "la API devolvió datos con la forma que cada
+consumidor espera" son afirmaciones diferentes, y probar solo la primera pasa por alto
+toda una clase de bug: un campo renombrado silenciosamente, un tipo cambiado
+discretamente de string a number, un campo que se vuelve `null` bajo una condición
+específica que nadie previó. Estos bugs frecuentemente no rompen el servicio que cambió —
+rompen a quien lo consume, a veces sin ningún error, solo un comportamiento incorrecto.
+
+## Validación de esquema: ¿coincide esta respuesta con una forma definida?
+
+Un esquema describe la estructura esperada de una respuesta — nombres de campo, tipos,
+qué campos son requeridos — y la validación de esquema comprueba una respuesta específica
+contra él, independientemente de cualquier otro servicio:
+
+```ts
+import { test, expect } from '@playwright/test';
+import { z } from 'zod';
+
+const PostSchema = z.object({
+  id: z.number(),
+  userId: z.number(),
+  title: z.string(),
+  body: z.string(),
+});
+
+test('GET /posts/1 returns the expected shape', async ({ request }) => {
+  const response = await request.get('https://jsonplaceholder.typicode.com/posts/1');
+  expect(response.status()).toBe(200);
+
+  const result = PostSchema.safeParse(await response.json());
+  expect(result.success).toBe(true);
+});
+```
+
+Esto detecta "la respuesta tiene un campo extra", "falta un campo", o "un campo es del
+tipo equivocado" — independientemente de si los _valores_ reales son correctos. Una
+respuesta puede pasar la validación de esquema y aun así estar mal (el `title` incorrecto
+para ese ID de post) — la validación de esquema comprueba la forma, no la corrección del
+contenido, por eso todavía necesitas aserciones de valor ordinarias junto a ella, no en
+lugar de ella.
+
+<Callout type="tip">
+  [Zod](https://zod.dev) (mostrado arriba) es una opción popular en proyectos TypeScript porque el
+  mismo esquema también funciona como tipo en tiempo de compilación. `ajv` (basado en JSON Schema)
+  es la opción más tradicional y agnóstica del lenguaje si tus esquemas ya están escritos como
+  documentos JSON Schema, por ejemplo compartidos con las propias pruebas de contrato de un equipo
+  de backend. Cualquiera de las dos es una elección razonable — lo que importa es validar la
+  estructura explícitamente en vez de comprobar solo un puñado de campos específicos.
 </Callout>
+
+## Testing de contrato: ¿están de acuerdo dos servicios desplegados de forma independiente?
+
+El testing de contrato es una afirmación más amplia: no solo "esta respuesta coincide con
+un esquema", sino "el comportamiento real del servicio proveedor coincide con lo que un
+consumidor específico espera de él", verificado de forma independiente en cada lado sin
+necesitar que ambos servicios se ejecuten juntos. Esto importa más cuando dos servicios
+pertenecen a equipos diferentes con calendarios de lanzamiento independientes — ver la
+introducción en [Dobles de Prueba y
+Entornos](/automation-foundations/test-doubles-and-environments) para dónde encaja esto en
+el panorama más amplio de enfoques de testing.
+
+La forma general (agnóstica de herramienta; [Pact](https://pact.io) es la implementación
+más ampliamente usada):
+
+1. El **consumidor** escribe una prueba que describe lo que espera del proveedor (un
+   "contrato") — por ejemplo, "llamar a `GET /users/1` devuelve un objeto con un `id` y un
+   `email`."
+2. Ese contrato se publica en algún lugar al que ambos lados puedan acceder (un broker, un
+   repositorio compartido).
+3. El **proveedor** ejecuta el contrato contra su propia implementación real en su propio
+   CI, verificando que realmente satisface las expectativas registradas de cada
+   consumidor — detectando un cambio incompatible antes de que se despliegue, sin que la
+   suite de pruebas del consumidor tenga que ejecutarse nunca contra un proveedor en vivo.
+
+## Cuándo usar cada uno
+
+|                        | Validación de esquema                           | Testing de contrato                                                                                  |
+| ---------------------- | ----------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Verifica               | La forma de una respuesta                       | El acuerdo entre un consumidor y un proveedor específicos                                            |
+| Alcance                | Un único servicio, de forma aislada             | Dos servicios desplegados de forma independiente                                                     |
+| Costo de configuración | Bajo — una definición de esquema y una aserción | Mayor — un flujo de broker/publicación, compromiso de ambos equipos                                  |
+| Detecta                | Forma de respuesta malformada/inesperada        | Un cambio incompatible en una interfaz compartida antes de que cualquiera de los lados lo despliegue |
+
+La validación de esquema vale la pena añadirla a casi cada prueba de API, en cada
+proyecto, más o menos gratis. El testing de contrato vale la mayor inversión de
+configuración específicamente cuando tienes servicios desplegados de forma independiente
+con un riesgo real de divergir — un monolito o el pequeño proyecto paralelo de un solo
+equipo rara vez lo necesita.
+
+## Errores comunes
+
+- **Saltarse la validación de esquema porque "ya comprobamos los campos específicos que
+  nos importan".** Las aserciones campo por campo no detectan campos _adicionales_
+  inesperados, o un campo que cambia de tipo de una forma que resulta seguir satisfaciendo
+  una comprobación de igualdad en un campo diferente.
+- **Recurrir a infraestructura completa de testing de contrato cuando la validación de
+  esquema más un puñado de pruebas de integración bien colocadas cubrirían el riesgo
+  real.** El testing de contrato tiene un costo real de mantenimiento continuo (mantener
+  el broker funcionando, mantener los contratos actualizados); asegúrate de que el riesgo
+  de divergencia entre equipos lo justifique.
+- **Tratar la validación de esquema como prueba suficiente de corrección.** Prueba la
+  forma, no los valores — una respuesta puede ser válida según el esquema y aun así
+  contener datos incorrectos.
+
+## Puntos clave
+
+- La validación de esquema comprueba la estructura de una respuesta contra una forma
+  definida — barata, y vale la pena hacerlo en casi cada prueba de API.
+- El testing de contrato verifica que dos servicios desplegados de forma independiente
+  realmente están de acuerdo en una interfaz, cada lado probando de forma independiente
+  contra un contrato compartido y publicado.
+- Ninguno reemplaza las aserciones de valor ordinarias — ambos comprueban _forma/acuerdo_,
+  no si los datos reales devueltos son correctos para la petición específica realizada.

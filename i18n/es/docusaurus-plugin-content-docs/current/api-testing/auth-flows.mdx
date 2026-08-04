@@ -1,13 +1,163 @@
 ---
 title: 'Testing de flujos de autenticación'
+sidebar_position: 5
+description: Probar el login, endpoints protegidos, expiración de tokens, y renovación — usando una API pública real.
 ---
 
 # Testing de flujos de autenticación
 
-Cómo probar el login, los endpoints protegidos y la renovación de tokens usando una API pública real.
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={25} />
 
-<Callout type="warning" title="Traducción en curso">
-  Esta página todavía no está traducida por completo al español. El resumen de arriba sí lo está;
-  para el contenido completo, cambia el idioma a inglés con el selector de idioma en la barra de
-  navegación.
-</Callout>
+## Por qué importa en el trabajo real de QA
+
+Los bugs de autenticación son desproporcionadamente graves — un login roto bloquea a cada
+usuario, y una comprobación de _autorización_ rota puede exponer datos a personas que no
+deberían verlos. Ambos merecen pruebas deliberadas y explícitas a nivel de API, no solo
+cobertura incidental de probar el login por la interfaz una vez. Los ejemplos aquí usan
+[dummyjson.com](https://dummyjson.com/docs/auth) — una API pública y gratuita con un flujo
+real de login/renovación/endpoint protegido y sin necesidad de registro.
+
+## Probar un endpoint de login
+
+```ts
+test('login with valid credentials returns a token', async ({ request }) => {
+  const response = await request.post('https://dummyjson.com/auth/login', {
+    data: { username: 'emilys', password: 'emilyspass' },
+  });
+
+  expect(response.status()).toBe(200);
+  const body = await response.json();
+  expect(body.accessToken).toBeDefined();
+  expect(body.refreshToken).toBeDefined();
+});
+
+test('login with an invalid password is rejected', async ({ request }) => {
+  const response = await request.post('https://dummyjson.com/auth/login', {
+    data: { username: 'emilys', password: 'wrong-password' },
+  });
+
+  expect(response.status()).toBe(400);
+  const body = await response.json();
+  expect(body.message).toBe('Invalid credentials');
+});
+```
+
+Dos pruebas, dos resultados diferentes — el camino feliz (un login válido devuelve tokens
+utilizables) y un camino infeliz (la API rechaza correctamente credenciales incorrectas
+con un estado y mensaje específicos, no un 500 vago o una respuesta engañosamente
+exitosa).
+
+## Probar un endpoint protegido
+
+```ts
+test('an authenticated request can access a protected endpoint', async ({ request }) => {
+  const login = await request.post('https://dummyjson.com/auth/login', {
+    data: { username: 'emilys', password: 'emilyspass' },
+  });
+  const { accessToken } = await login.json();
+
+  const response = await request.get('https://dummyjson.com/auth/me', {
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+
+  expect(response.status()).toBe(200);
+  const user = await response.json();
+  expect(user.username).toBe('emilys');
+});
+
+test('an unauthenticated request to a protected endpoint is rejected', async ({ request }) => {
+  const response = await request.get('https://dummyjson.com/auth/me');
+
+  expect(response.status()).toBe(401);
+});
+```
+
+Ambas pruebas importan, y la segunda es fácil de saltarse cuando te enfocas en "¿funciona
+el login?" en vez de "¿está realmente protegido lo que el login protege?". Un endpoint que
+silenciosamente permite acceso sin autenticación es un defecto grave que una suite de
+pruebas centrada solo en el camino feliz nunca detectará.
+
+## Probar la renovación de tokens
+
+```ts
+test('a refresh token can be exchanged for a new access token', async ({ request }) => {
+  const login = await request.post('https://dummyjson.com/auth/login', {
+    data: { username: 'emilys', password: 'emilyspass' },
+  });
+  const { refreshToken } = await login.json();
+
+  const refreshed = await request.post('https://dummyjson.com/auth/refresh', {
+    data: { refreshToken },
+  });
+
+  expect(refreshed.status()).toBe(200);
+  const body = await refreshed.json();
+  expect(body.accessToken).toBeDefined();
+});
+```
+
+Si los tokens de tu aplicación real expiran, una prueba que vale la pena tener (contra un
+backend real, con control sobre la vida útil de los tokens en un entorno de prueba) es:
+usar un token de acceso expirado contra un endpoint protegido y confirmar que es
+rechazado — una expiración que en realidad no se aplica es un bug de seguridad real y
+grave, fácil de pasar por alto si cada prueba usa un token recién emitido.
+
+## Construir un contexto de petición autenticado una vez, reutilizándolo entre pruebas
+
+Para una suite con muchas pruebas contra endpoints protegidos, autentícate una vez y
+reutiliza el token, en vez de iniciar sesión dentro de cada prueba — el mismo principio
+que [reutilizar autenticación en el track de
+Playwright](/playwright/level-2-structuring-a-suite/authentication), aplicado a pruebas
+puramente de API:
+
+```ts
+export const test = base.extend<{ authenticatedRequest: APIRequestContext }>({
+  authenticatedRequest: async ({ playwright }, use) => {
+    const loginContext = await playwright.request.newContext();
+    const login = await loginContext.post('https://dummyjson.com/auth/login', {
+      data: { username: 'emilys', password: 'emilyspass' },
+    });
+    const { accessToken } = await login.json();
+    await loginContext.dispose();
+
+    const authenticatedContext = await playwright.request.newContext({
+      baseURL: 'https://dummyjson.com',
+      extraHTTPHeaders: { Authorization: `Bearer ${accessToken}` },
+    });
+    await use(authenticatedContext);
+    await authenticatedContext.dispose();
+  },
+});
+```
+
+```ts
+test('fetching the current user works with the shared authenticated context', async ({
+  authenticatedRequest,
+}) => {
+  const response = await authenticatedRequest.get('/auth/me');
+  expect(response.status()).toBe(200);
+});
+```
+
+## Errores comunes
+
+- **Probar solo que el login tiene éxito, nunca que falla correctamente.** Ambas
+  direcciones son comportamientos reales y distintos que necesitan sus propias pruebas.
+- **Nunca probar el límite de autorización de un endpoint — solo si la autenticación
+  funciona.** Que un usuario esté _autenticado_ y que un usuario esté _autorizado a hacer
+  algo específico_ son comprobaciones diferentes (401 vs. 403, de [Fundamentos de
+  HTTP](/api-testing/http-fundamentals)) — ambas necesitan cobertura.
+- **Codificar un token capturado una vez, en vez de generar uno por ejecución de
+  prueba.** Los tokens expiran — uno codificado eventualmente hará que cada prueba que lo
+  use falle por una razón no relacionada con el código que se está probando.
+
+## Puntos clave
+
+- Prueba ambas direcciones del login (acepta credenciales válidas, rechaza inválidas) y
+  ambas direcciones de la autorización (permite al usuario correcto, bloquea a todos los
+  demás) — cada una es un comportamiento real y distinto.
+- Construir una pequeña fixture de petición autenticada una vez y reutilizarla evita
+  repetir el login en cada prueba, el mismo principio que `storageState` en el mundo del
+  testing de UI.
+- Nunca codifiques un token capturado en una prueba — genéralo de nuevo a través del flujo
+  de login real en cada ejecución.

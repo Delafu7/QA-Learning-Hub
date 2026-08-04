@@ -1,13 +1,114 @@
 ---
 title: 'Fundamentos de HTTP'
+sidebar_position: 2
+description: Métodos, códigos de estado, cabeceras, e idempotencia — el vocabulario del que depende cada prueba de API.
 ---
 
 # Fundamentos de HTTP
 
-Métodos, códigos de estado, cabeceras e idempotencia: el vocabulario del que depende toda prueba de API significativa.
+<LevelBadge level="beginner" /> <TimeEstimate minutes={20} />
 
-<Callout type="warning" title="Traducción en curso">
-  Esta página todavía no está traducida por completo al español. El resumen de arriba sí lo está;
-  para el contenido completo, cambia el idioma a inglés con el selector de idioma en la barra de
-  navegación.
-</Callout>
+## Por qué importa en el trabajo real de QA
+
+No puedes escribir una aserción significativa sobre una respuesta de API sin saber qué
+está afirmando realmente la respuesta. Una prueba que solo comprueba "la petición no lanzó
+un error" pasa por alto si la API devolvió el código de estado _correcto_ para la
+situación — y los códigos de estado son a menudo donde está el bug real (un fallo de
+validación que incorrectamente devuelve 200, un no-encontrado que devuelve 500 en vez de
+404).
+
+## Métodos y qué significan
+
+| Método   | Propósito                               | Cuerpo típico                  |
+| -------- | --------------------------------------- | ------------------------------ |
+| `GET`    | Obtener un recurso                      | Ninguno                        |
+| `POST`   | Crear un recurso, o disparar una acción | Sí                             |
+| `PUT`    | Reemplazar un recurso por completo      | Sí (el recurso completo)       |
+| `PATCH`  | Actualizar parcialmente un recurso      | Sí (solo los campos cambiados) |
+| `DELETE` | Eliminar un recurso                     | Normalmente ninguno            |
+
+Un bug común y comprobable: una API que acepta `PUT` con un cuerpo parcial y elimina
+silenciosamente los campos que no se incluyeron, cuando la intención real era la semántica
+de `PATCH`. Probar qué pasa cuando haces `PUT` de un objeto parcial es una prueba negativa
+real y valiosa — ver [Testing Negativo](/api-testing/negative-testing).
+
+## Idempotencia
+
+Una operación es **idempotente** si realizarla múltiples veces produce el mismo resultado
+que realizarla una vez. Esto importa para las pruebas de API porque te dice qué es seguro
+reintentar y qué _debería_ hacer una API correctamente implementada ante una llamada
+repetida:
+
+- `GET`, `PUT`, `DELETE` — deberían ser idempotentes. Eliminar un recurso ya eliminado
+  debería comportarse de forma consistente (comúnmente un 404 en la segunda llamada, no un
+  error que sugiera que algo salió mal), y hacer `PUT` del mismo recurso completo dos veces
+  debería dejarlo en el mismo estado ambas veces.
+- `POST` — generalmente **no** es idempotente por diseño; se espera que cada llamada cree
+  un nuevo recurso (o dispare la acción de nuevo).
+- `PATCH` — depende del cambio específico; establecer un campo a un valor fijo es
+  idempotente, incrementar un contador no lo es.
+
+Una prueba que vale la pena escribir: llamar dos veces seguidas a un endpoint que se supone
+que es idempotente y confirmar que la segunda llamada no produce un resultado diferente (o
+con error) que la primera — esto genuinamente ocurre como un bug real cuando el caché, los
+efectos secundarios, o los disparadores se implementan sin cuidado.
+
+## Códigos de estado, por categoría
+
+| Rango | Categoría                                                             | Ejemplos comunes                                                                                    |
+| ----- | --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| 2xx   | Éxito                                                                 | `200 OK`, `201 Created`, `204 No Content`                                                           |
+| 3xx   | Redirección                                                           | `301 Moved Permanently`, `304 Not Modified`                                                         |
+| 4xx   | Error del cliente — la petición en sí estaba mal                      | `400 Bad Request`, `401 Unauthorized`, `403 Forbidden`, `404 Not Found`, `422 Unprocessable Entity` |
+| 5xx   | Error del servidor — el servidor falló al manejar una petición válida | `500 Internal Server Error`, `503 Service Unavailable`                                              |
+
+La distinción 4xx vs. 5xx vale la pena probarla deliberadamente: una petición malformada
+debería producir un 4xx (culpa del cliente, y el cliente puede corregirlo enviando una
+petición correcta); un 5xx significa que el servidor se rompió con una petición que en
+realidad estaba bien, lo cual es un bug independientemente de lo que se envió. Una API que
+devuelve `500` para una entrada de usuario incorrecta, o `200` para una petición que en
+realidad falló, son ambos defectos reales que merecen una prueba dedicada.
+
+**401 vs. 403**, comúnmente confundidos: `401 Unauthorized` significa "no has demostrado
+quién eres" (credenciales faltantes o inválidas) — `403 Forbidden` significa "sé quién
+eres, y no se te permite hacer esto." Una prueba que golpea un endpoint protegido sin token
+debería esperar `401`; una prueba que golpea un endpoint para el que el usuario
+autenticado genuinamente carece de permiso debería esperar `403` — verificar que una API
+devuelve el correcto de estos dos es una comprobación real y específica, no un detalle a
+pasar por alto.
+
+## Cabeceras que vale la pena comprobar
+
+- `Content-Type` — confirma que el cuerpo de la respuesta es realmente lo que estás a
+  punto de parsear (`application/json`, no una página de error HTML de un proxy o
+  balanceador de carga que interceptó la petición antes de que llegara a la aplicación
+  real).
+- `Cache-Control` — relevante para endpoints donde necesitas confirmar que datos sensibles
+  no se están cacheando en algún lugar donde no deberían.
+- Cabeceras personalizadas de límite de tasa (comúnmente `X-RateLimit-Remaining` o
+  similar) — vale la pena afirmar sobre ellas si tu API las expone, ya que la limitación
+  de tasa es un comportamiento real que vale la pena probar deliberadamente (ver [testing
+  negativo](/api-testing/negative-testing)).
+
+## Errores comunes
+
+- **Comprobar solo `response.ok()` y nunca el código de estado específico.** `ok()` es
+  verdadero para cualquier 2xx — no puede distinguir `200` de `201`, lo cual importa
+  cuando un contrato de API promete específicamente uno u otro (`201 Created` para un
+  `POST` exitoso, comúnmente con una cabecera `Location` apuntando al nuevo recurso).
+- **Tratar un 500 como "la prueba encontró un bug en mi prueba", y reintentar hasta que
+  pase.** Un 500 en una petición bien formada casi siempre es un bug real de la
+  aplicación — investígalo, no lo disimules.
+- **No probar la idempotencia en operaciones que se supone que deberían tenerla.** Esta es
+  una prueba negativa fácil y de alto valor que comúnmente se omite por completo.
+
+## Puntos clave
+
+- Los códigos de estado llevan un significado real y específico — 4xx significa que la
+  petición del cliente estaba mal, 5xx significa que el servidor se rompió con algo que
+  debería haber funcionado; 401 significa "demuestra quién eres", 403 significa "sé quién
+  eres y la respuesta es no."
+- La idempotencia (`GET`/`PUT`/`DELETE` deberían tenerla, `POST` generalmente no)
+  es una propiedad concreta y comprobable, no solo teoría.
+- Comprobar solo `response.ok()` no es suficiente cuando el contrato promete
+  específicamente un código de estado en particular.

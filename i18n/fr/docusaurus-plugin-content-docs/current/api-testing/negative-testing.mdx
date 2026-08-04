@@ -1,12 +1,133 @@
 ---
-title: 'Test négatif'
+title: 'Test Négatif'
+sidebar_position: 6
+description: Concevoir des tests qui sondent délibérément la gestion des erreurs d'une API, pas seulement son chemin heureux.
 ---
 
-# Test négatif
+# Test Négatif
 
-Comment concevoir des tests qui examinent délibérément la gestion des erreurs d'une API, plutôt que de se limiter au chemin nominal.
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={20} />
 
-<Callout type="warning" title="Traduction en cours">
-  Cette page n'est pas encore entièrement traduite en français. Le résumé ci-dessus l'est ; pour le
-  contenu complet, passez à l'anglais avec le sélecteur de langue dans la barre de navigation.
+## Pourquoi c'est important dans le travail QA réel
+
+Les API sont consommées par d'autres logiciels — une app mobile avec un bug, une
+intégration tierce, un acteur malveillant — dont aucun n'envoie de façon fiable des
+requêtes bien formées. Une API qui ne se comporte correctement que lorsqu'elle reçoit
+exactement l'entrée qu'un testeur humain a par hasard essayée est une API avec une
+surface de gestion d'erreurs non testée (et souvent cassée), ce qui est précisément d'où
+viennent les vrais incidents de production. Le test négatif signifie envoyer
+délibérément et systématiquement la mauvaise chose et vérifier que l'API échoue
+_correctement_ — une vraie compétence, pas juste « essayer aussi de mauvaises données ».
+
+## Catégories de test négatif, systématiquement
+
+C'est de la [devinette d'erreurs](/testing-fundamentals/test-design-techniques/error-guessing-exploratory-charters)
+et du [partitionnement
+d'équivalence](/testing-fundamentals/test-design-techniques/equivalence-partitioning)
+appliqués spécifiquement aux entrées d'API :
+
+- **Champs requis manquants**
+- **Mauvais types** (une chaîne là où un nombre est attendu, un objet là où un tableau est
+  attendu)
+- **Violations de limite** (voir [analyse des valeurs
+  limites](/testing-fundamentals/test-design-techniques/boundary-value-analysis)) — la
+  longueur maximale d'un champ texte dépassée d'un caractère, un nombre négatif là où
+  seul un positif est valide
+- **Structure malformée** (JSON entièrement invalide, une forme d'imbrication inattendue)
+- **Références invalides** (un ID qui n'existe pas, une clé étrangère pointant vers rien)
+- **Violations d'autorisation** (un utilisateur valide et authentifié essayant d'accéder à
+  ou de modifier une ressource qu'il ne possède pas — voir [Test des Flux
+  d'Authentification](/api-testing/auth-flows))
+- **Tentatives d'injection** — SQL, balises script, motifs d'injection de commande dans
+  des champs texte, pour confirmer que l'entrée est correctement assainie/échappée plutôt
+  qu'exécutée ou reflétée de façon dangereuse
+
+## Exemples résolus contre une vraie API
+
+```ts
+test('creating a post with a missing required field is rejected', async ({ request }) => {
+  const response = await request.post('https://jsonplaceholder.typicode.com/posts', {
+    data: { body: 'Missing a title' }, // title omitted
+  });
+  // Note: jsonplaceholder is a fake API that accepts anything and always
+  // returns 201 — against a real backend with actual validation, this
+  // should return 400 with a message identifying the missing field.
+  expect(response.status()).toBe(201);
+});
+
+test('fetching a non-existent resource returns 404, not 200 with empty data', async ({
+  request,
+}) => {
+  const response = await request.get('https://jsonplaceholder.typicode.com/posts/999999');
+  expect(response.status()).toBe(404);
+});
+
+test('an invalid ID format is rejected, not silently coerced', async ({ request }) => {
+  const response = await request.get('https://jsonplaceholder.typicode.com/posts/not-a-number');
+  // A real, well-validated API should reject this with 400; verify what
+  // actually happens rather than assuming — this is itself a useful test
+  // to run against any real backend you're responsible for.
+  expect([400, 404]).toContain(response.status());
+});
+```
+
+<Callout type="qa-insight">
+  jsonplaceholder.typicode.com est intentionnellement permissive (c'est une fausse API destinée à
+  pratiquer les formes de requête/réponse, pas à pratiquer la logique de validation) — le premier
+  test ci-dessus documente cette limitation plutôt que de prétendre le contraire. Contre tout
+  backend réel dont vous êtes responsable, remplacez cette assertion par le vrai comportement `400`
+  attendu avec un message spécifique, et traitez « l'API a accepté une entrée invalide » comme le
+  défaut que c'est.
 </Callout>
+
+## Asserter sur la forme de la réponse d'erreur, pas seulement le code de statut
+
+Une bonne API renvoie une forme d'erreur cohérente et utile — tester cette forme fait
+partie du test négatif, pas une réflexion après coup :
+
+```ts
+test('a validation error includes a machine-readable field identifier', async ({ request }) => {
+  const response = await request.post('/api/orders', {
+    data: { quantity: -1 }, // invalid: negative quantity
+  });
+
+  expect(response.status()).toBe(400);
+  const body = await response.json();
+  expect(body).toMatchObject({
+    error: expect.any(String),
+    field: 'quantity', // lets a consumer highlight the specific offending field
+  });
+});
+```
+
+Une API qui renvoie `400` avec seulement un message générique `"Bad Request"` force
+chaque consommateur à deviner ce qui n'allait réellement pas — tester que les réponses
+d'erreur sont spécifiques et cohérentes est une vraie vérification précieuse, pas un
+agrément.
+
+## Erreurs courantes
+
+- **Traiter le test négatif comme un petit ajout optionnel au test du chemin heureux.**
+  Pour toute API avec de vrais utilisateurs ou une vraie exposition de sécurité, les
+  chemins malheureux méritent un effort de test proportionnel à leur risque réel — souvent
+  comparable, pas une fraction, du chemin heureux.
+- **Tester seulement les cas négatifs auxquels le développeur a déjà pensé à gérer.** La
+  valeur du test négatif systématique (la liste de catégories ci-dessus) est de trouver
+  des lacunes que _personne_ n'avait anticipées — envoyer littéralement chaque combinaison
+  d'entrée manquante/mal typée/violant les limites que les catégories suggèrent, pas
+  seulement celles qui vous sont venues à l'esprit en premier.
+- **Asserter seulement sur le code de statut et ignorer le corps de la réponse
+  d'erreur.** Une forme d'erreur spécifique et cohérente fait partie du vrai contrat de
+  l'API avec ses consommateurs.
+
+## Points clés
+
+- Le test négatif signifie sonder systématiquement les champs manquants, les mauvais
+  types, les violations de limite, les références invalides, les lacunes
+  d'autorisation, et les tentatives d'injection — pas juste « essayer de mauvaises
+  données ».
+- Une API bien conçue renvoie une forme d'erreur spécifique et cohérente en cas d'échec —
+  testez cette forme, pas seulement le code de statut.
+- Les API de démonstration publiques comme jsonplaceholder sont souvent délibérément
+  permissives à des fins pédagogiques — soyez explicite dans vos tests sur cette
+  limitation, et tenez les vrais backends dont vous êtes propriétaire au standard réel.

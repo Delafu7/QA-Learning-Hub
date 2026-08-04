@@ -1,12 +1,127 @@
 ---
-title: 'Validation de contrat vs. de schéma'
+title: 'Validation de Contrat vs. de Schéma'
+sidebar_position: 3
+description: Vérifier la forme d'une réponse (schéma) vs. vérifier que deux services sont d'accord sur une interface (contrat).
 ---
 
-# Validation de contrat vs. de schéma
+# Validation de Contrat vs. de Schéma
 
-Vérifier la forme d'une réponse (schéma) par rapport à vérifier que deux services sont d'accord (contrat), et quand utiliser chaque approche.
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={20} />
 
-<Callout type="warning" title="Traduction en cours">
-  Cette page n'est pas encore entièrement traduite en français. Le résumé ci-dessus l'est ; pour le
-  contenu complet, passez à l'anglais avec le sélecteur de langue dans la barre de navigation.
+## Pourquoi c'est important dans le travail QA réel
+
+« L'API a renvoyé les bonnes données » et « l'API a renvoyé des données avec la forme que
+chaque consommateur attend » sont des affirmations différentes, et ne tester que la
+première manque toute une classe de bug : un champ renommé silencieusement, un type
+discrètement changé de chaîne à nombre, un champ qui devient `null` sous une condition
+spécifique que personne n'avait anticipée. Ces bugs ne cassent fréquemment pas le service
+qui a changé — ils cassent qui le consomme, parfois sans aucune erreur, juste un
+comportement incorrect.
+
+## Validation de schéma : cette réponse correspond-elle à une forme définie ?
+
+Un schéma décrit la structure attendue d'une réponse — noms de champs, types, quels
+champs sont requis — et la validation de schéma vérifie une réponse spécifique contre
+celui-ci, indépendamment de tout autre service :
+
+```ts
+import { test, expect } from '@playwright/test';
+import { z } from 'zod';
+
+const PostSchema = z.object({
+  id: z.number(),
+  userId: z.number(),
+  title: z.string(),
+  body: z.string(),
+});
+
+test('GET /posts/1 returns the expected shape', async ({ request }) => {
+  const response = await request.get('https://jsonplaceholder.typicode.com/posts/1');
+  expect(response.status()).toBe(200);
+
+  const result = PostSchema.safeParse(await response.json());
+  expect(result.success).toBe(true);
+});
+```
+
+Cela détecte « la réponse a un champ en trop », « il manque un champ », ou « un champ est
+du mauvais type » — indépendamment de si les _valeurs_ réelles sont correctes. Une réponse
+peut passer la validation de schéma et être quand même erronée (le mauvais `title` pour
+cet ID de post) — la validation de schéma vérifie la forme, pas l'exactitude du contenu,
+c'est pourquoi vous avez toujours besoin d'assertions de valeur ordinaires à côté, pas à
+la place.
+
+<Callout type="tip">
+  [Zod](https://zod.dev) (montré ci-dessus) est un choix populaire dans les projets TypeScript parce
+  que le même schéma sert aussi de type à la compilation. `ajv` (basé sur JSON Schema) est l'option
+  plus traditionnelle, agnostique du langage, si vos schémas sont déjà écrits comme des documents
+  JSON Schema, par exemple partagés avec les propres tests de contrat d'une équipe backend. Les deux
+  sont un choix raisonnable — ce qui compte est de valider la structure explicitement plutôt que de
+  vérifier seulement une poignée de champs spécifiques.
 </Callout>
+
+## Test de contrat : deux services déployés indépendamment sont-ils d'accord ?
+
+Le test de contrat est une affirmation plus large : pas seulement « cette réponse
+correspond à un schéma », mais « le comportement réel du service fournisseur correspond à
+ce qu'un consommateur spécifique en attend », vérifié indépendamment de chaque côté sans
+avoir besoin que les deux services tournent ensemble. Cela compte le plus quand deux
+services appartiennent à des équipes différentes avec des calendriers de release
+indépendants — voir l'introduction dans [Doublures de Test et
+Environnements](/automation-foundations/test-doubles-and-environments) pour où cela
+s'inscrit dans le paysage plus large des approches de test.
+
+La forme générale (agnostique de l'outil ; [Pact](https://pact.io) est l'implémentation
+la plus largement utilisée) :
+
+1. Le **consommateur** écrit un test décrivant ce qu'il attend du fournisseur (un
+   « contrat ») — par exemple, « appeler `GET /users/1` renvoie un objet avec un `id` et
+   un `email` ».
+2. Ce contrat est publié quelque part accessible aux deux côtés (un broker, un dépôt
+   partagé).
+3. Le **fournisseur** exécute le contrat contre sa propre implémentation réelle dans son
+   propre CI, vérifiant qu'il satisfait réellement les attentes enregistrées de chaque
+   consommateur — détectant un changement cassant avant qu'il ne soit déployé, sans que la
+   suite de tests du consommateur n'ait jamais à s'exécuter contre un fournisseur en
+   direct.
+
+## Quand utiliser lequel
+
+|                       | Validation de schéma                               | Test de contrat                                                                               |
+| --------------------- | -------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Vérifie               | La forme d'une réponse                             | L'accord entre un consommateur et un fournisseur spécifiques                                  |
+| Portée                | Un seul service, isolément                         | Deux services déployés indépendamment                                                         |
+| Coût de configuration | Faible — une définition de schéma et une assertion | Plus élevé — un workflow de broker/publication, adhésion des deux équipes                     |
+| Détecte               | Forme de réponse malformée/inattendue              | Un changement cassant sur une interface partagée avant que l'un ou l'autre côté ne le déploie |
+
+La validation de schéma vaut la peine d'être ajoutée à presque chaque test d'API, dans
+chaque projet, plus ou moins gratuitement. Le test de contrat vaut l'investissement de
+configuration plus élevé spécifiquement quand vous avez des services déployés
+indépendamment avec un vrai risque de diverger — un monolithe ou le petit projet
+secondaire d'une seule équipe en a rarement besoin.
+
+## Erreurs courantes
+
+- **Sauter la validation de schéma parce que « nous vérifions déjà les champs spécifiques
+  qui nous importent ».** Les assertions champ par champ ne détectent pas de champs
+  _supplémentaires_ inattendus, ou un champ changeant de type d'une façon qui satisfait
+  quand même une vérification d'égalité sur un champ différent.
+- **Recourir à une infrastructure complète de test de contrat quand la validation de
+  schéma plus une poignée de tests d'intégration bien placés couvrirait le risque
+  réel.** Le test de contrat a un vrai coût de maintenance continu (garder le broker en
+  fonctionnement, garder les contrats à jour) ; assurez-vous que le risque de divergence
+  inter-équipes le justifie.
+- **Traiter la validation de schéma comme preuve suffisante de correction.** Elle prouve
+  la forme, pas les valeurs — une réponse peut être valide selon le schéma et contenir
+  quand même de mauvaises données.
+
+## Points clés
+
+- La validation de schéma vérifie la structure d'une réponse contre une forme définie —
+  bon marché, et vaut la peine d'être faite dans presque chaque test d'API.
+- Le test de contrat vérifie que deux services déployés indépendamment sont réellement
+  d'accord sur une interface, chaque côté testant indépendamment contre un contrat partagé
+  et publié.
+- Aucun des deux ne remplace les assertions de valeur ordinaires — les deux vérifient la
+  _forme/l'accord_, pas si les données réelles renvoyées sont correctes pour la requête
+  spécifique effectuée.

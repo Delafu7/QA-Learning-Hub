@@ -1,12 +1,169 @@
 ---
-title: "Test des flux d'authentification"
+title: "Test des Flux d'Authentification"
+sidebar_position: 5
+description: Tester la connexion, les points de terminaison protégés, l'expiration de jetons, et le rafraîchissement — en utilisant une API publique réelle.
 ---
 
-# Test des flux d'authentification
+# Test des Flux d'Authentification
 
-Comment tester la connexion, les points de terminaison protégés et le rafraîchissement de jetons avec une API publique réelle.
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={25} />
 
-<Callout type="warning" title="Traduction en cours">
-  Cette page n'est pas encore entièrement traduite en français. Le résumé ci-dessus l'est ; pour le
-  contenu complet, passez à l'anglais avec le sélecteur de langue dans la barre de navigation.
-</Callout>
+## Pourquoi c'est important dans le travail QA réel
+
+Les bugs d'authentification sont disproportionnellement graves — une connexion cassée
+bloque chaque utilisateur, et une vérification d'_autorisation_ cassée peut exposer des
+données à des personnes qui ne devraient pas les voir. Les deux méritent des tests
+délibérés et explicites au niveau API, pas juste une couverture accessoire venant du test
+de la connexion via l'interface une seule fois. Les exemples ici utilisent
+[dummyjson.com](https://dummyjson.com/docs/auth) — une API publique et gratuite avec un
+vrai flux de connexion/rafraîchissement/point de terminaison protégé et sans inscription
+requise.
+
+## Tester un point de terminaison de connexion
+
+```ts
+test('login with valid credentials returns a token', async ({ request }) => {
+  const response = await request.post('https://dummyjson.com/auth/login', {
+    data: { username: 'emilys', password: 'emilyspass' },
+  });
+
+  expect(response.status()).toBe(200);
+  const body = await response.json();
+  expect(body.accessToken).toBeDefined();
+  expect(body.refreshToken).toBeDefined();
+});
+
+test('login with an invalid password is rejected', async ({ request }) => {
+  const response = await request.post('https://dummyjson.com/auth/login', {
+    data: { username: 'emilys', password: 'wrong-password' },
+  });
+
+  expect(response.status()).toBe(400);
+  const body = await response.json();
+  expect(body.message).toBe('Invalid credentials');
+});
+```
+
+Deux tests, deux résultats différents — le chemin heureux (une connexion valide renvoie
+des jetons utilisables) et un chemin malheureux (l'API rejette correctement de mauvais
+identifiants avec un statut et un message spécifiques, pas un 500 vague ou une réponse
+faussement réussie).
+
+## Tester un point de terminaison protégé
+
+```ts
+test('an authenticated request can access a protected endpoint', async ({ request }) => {
+  const login = await request.post('https://dummyjson.com/auth/login', {
+    data: { username: 'emilys', password: 'emilyspass' },
+  });
+  const { accessToken } = await login.json();
+
+  const response = await request.get('https://dummyjson.com/auth/me', {
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+
+  expect(response.status()).toBe(200);
+  const user = await response.json();
+  expect(user.username).toBe('emilys');
+});
+
+test('an unauthenticated request to a protected endpoint is rejected', async ({ request }) => {
+  const response = await request.get('https://dummyjson.com/auth/me');
+
+  expect(response.status()).toBe(401);
+});
+```
+
+Les deux tests comptent, et le second est facile à sauter quand vous vous concentrez sur
+« est-ce que la connexion fonctionne » plutôt que « ce que la connexion protège est-il
+réellement protégé ». Un point de terminaison qui permet silencieusement l'accès non
+authentifié est un défaut grave qu'une suite de tests centrée uniquement sur le chemin
+heureux ne détectera jamais.
+
+## Tester le rafraîchissement de jeton
+
+```ts
+test('a refresh token can be exchanged for a new access token', async ({ request }) => {
+  const login = await request.post('https://dummyjson.com/auth/login', {
+    data: { username: 'emilys', password: 'emilyspass' },
+  });
+  const { refreshToken } = await login.json();
+
+  const refreshed = await request.post('https://dummyjson.com/auth/refresh', {
+    data: { refreshToken },
+  });
+
+  expect(refreshed.status()).toBe(200);
+  const body = await refreshed.json();
+  expect(body.accessToken).toBeDefined();
+});
+```
+
+Si les jetons de votre vraie application expirent, un test qui vaut la peine d'être écrit
+(contre un vrai backend, avec contrôle sur la durée de vie des jetons dans un
+environnement de test) est : utiliser un jeton d'accès expiré contre un point de
+terminaison protégé et confirmer qu'il est rejeté — une expiration qui n'est en réalité
+pas appliquée est un vrai bug de sécurité grave, facile à manquer si chaque test utilise un
+jeton fraîchement émis.
+
+## Construire un contexte de requête authentifié une fois, le réutiliser à travers les tests
+
+Pour une suite avec de nombreux tests contre des points de terminaison protégés,
+authentifiez-vous une fois et réutilisez le jeton, plutôt que de vous connecter à
+l'intérieur de chaque test — le même principe que [réutiliser l'authentification dans le
+parcours Playwright](/playwright/level-2-structuring-a-suite/authentication), appliqué à
+des tests d'API purs :
+
+```ts
+export const test = base.extend<{ authenticatedRequest: APIRequestContext }>({
+  authenticatedRequest: async ({ playwright }, use) => {
+    const loginContext = await playwright.request.newContext();
+    const login = await loginContext.post('https://dummyjson.com/auth/login', {
+      data: { username: 'emilys', password: 'emilyspass' },
+    });
+    const { accessToken } = await login.json();
+    await loginContext.dispose();
+
+    const authenticatedContext = await playwright.request.newContext({
+      baseURL: 'https://dummyjson.com',
+      extraHTTPHeaders: { Authorization: `Bearer ${accessToken}` },
+    });
+    await use(authenticatedContext);
+    await authenticatedContext.dispose();
+  },
+});
+```
+
+```ts
+test('fetching the current user works with the shared authenticated context', async ({
+  authenticatedRequest,
+}) => {
+  const response = await authenticatedRequest.get('/auth/me');
+  expect(response.status()).toBe(200);
+});
+```
+
+## Erreurs courantes
+
+- **Tester seulement que la connexion réussit, jamais qu'elle échoue correctement.** Les
+  deux directions sont de vrais comportements distincts qui ont besoin de leurs propres
+  tests.
+- **Ne jamais tester la limite d'autorisation d'un point de terminaison — seulement si
+  l'authentification fonctionne.** Qu'un utilisateur soit _connecté_ et qu'un utilisateur
+  soit _autorisé à faire cette chose spécifique_ sont des vérifications différentes (401
+  vs. 403, de [Fondamentaux HTTP](/api-testing/http-fundamentals)) — les deux ont besoin de
+  couverture.
+- **Coder en dur un jeton capturé une fois, plutôt que d'en générer un par exécution de
+  test.** Les jetons expirent — un jeton codé en dur fera éventuellement échouer chaque
+  test qui l'utilise pour une raison sans rapport avec le code testé.
+
+## Points clés
+
+- Testez les deux directions de la connexion (accepte des identifiants valides, rejette
+  les invalides) et les deux directions de l'autorisation (autorise le bon utilisateur,
+  bloque tous les autres) — chacune est un comportement réel et distinct.
+- Construire une petite fixture de requête authentifiée une fois et la réutiliser évite de
+  répéter la connexion dans chaque test, le même principe que `storageState` dans le monde
+  du test UI.
+- Ne codez jamais en dur un jeton capturé dans un test — générez-en un nouveau via le
+  vrai flux de connexion à chaque exécution.
