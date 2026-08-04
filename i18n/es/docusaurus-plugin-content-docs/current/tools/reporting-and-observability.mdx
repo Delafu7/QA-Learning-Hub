@@ -1,0 +1,114 @@
+---
+title: Reportes y observabilidad
+sidebar_position: 11
+description: Allure Report, ReportPortal, y alimentar resultados de pruebas a plataformas de observabilidad más amplias como Datadog y Grafana.
+---
+
+# Reportes y observabilidad
+
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={20} />
+
+**Última revisión:** 2026-08
+
+## Qué cubre esta categoría
+
+[Reporteros Personalizados, Trazas, y Video](/playwright/level-3-advanced/reporters-tracing-video)
+cubre los propios reporteros integrados de Playwright (`list`, `html`, `json`, `junit`) y
+cuándo construir uno personalizado. Esta página cubre plataformas dedicadas de
+reportes/analítica que se sitúan encima de los resultados de pruebas en bruto — convirtiendo
+la salida de una ejecución individual en tendencias a lo largo del tiempo, seguimiento de
+pruebas inestables, y dashboards que otros interesados (no solo ingenieros leyendo un log
+de CI) realmente pueden usar.
+
+## Comparación
+
+| Herramienta                                                 | Modelo                                                            | Qué añade                                                                                                                       |
+| ----------------------------------------------------------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Allure Report                                               | Gratis, código abierto                                            | Reportes HTML ricos y estructurados con historial/tendencias entre ejecuciones                                                  |
+| ReportPortal                                                | Gratis, código abierto (+ nube comercial/soporte)                 | Agrupación de fallos asistida por IA, dashboards de equipo, reportes en tiempo real durante una ejecución                       |
+| Datadog / Grafana (plataformas de observabilidad generales) | Comercial (Datadog) / código abierto gratis + comercial (Grafana) | Resultados de pruebas como una señal más junto a métricas/logs/trazas de aplicación, para equipos que ya usan estas plataformas |
+
+## Las herramientas
+
+### Allure Report
+
+Genera reportes HTML ricos y estructurados a partir de la salida de la mayoría de los
+frameworks de pruebas principales (incluyendo Playwright), con funcionalidades integradas
+que el propio reportero `html` de Playwright no tiene por defecto — gráficos de tendencia
+histórica a través de múltiples ejecuciones, agrupación categorizada de fallos, y soporte
+de adjuntos (screenshots, logs) organizados por prueba. Una mejora común una vez que un
+equipo supera la vista de una sola ejecución del reportero HTML por defecto.
+
+**Cuándo NO usar esto:** si el reportero HTML integrado de Playwright ya cumple tus
+necesidades (los resultados de una sola ejecución, navegables localmente o en artefactos
+de CI), añadir Allure es herramienta extra para una capacidad (tendencias históricas) que
+quizás aún no necesites.
+
+Documentación oficial: [allurereport.org](https://allurereport.org)
+
+### ReportPortal
+
+Un servicio dedicado de reportes de pruebas (auto-alojado o nube comercial) con reportes en
+tiempo real mientras se ejecutan las pruebas (no solo después de completar), agrupación de
+fallos similares asistida por IA (útil para detectar un problema sistémico que afecta a
+muchas pruebas a la vez), y dashboards orientados a equipo. Más infraestructura para
+ejecutar/mantener que el modelo de generación de reportes de Allure.
+
+**Cuándo NO usar esto:** las funcionalidades de tiempo real durante la ejecución y
+agrupación de fallos son genuinamente valiosas a la escala de una suite grande y
+frecuentemente ejecutada con muchos colaboradores — para una suite más pequeña, esto es
+probablemente más sobrecarga operativa de la que justifica la necesidad de reportes.
+
+Documentación oficial: [reportportal.io](https://reportportal.io)
+
+### Plataformas de observabilidad generales (Datadog, Grafana, y similares)
+
+Para organizaciones que ya usan una plataforma de observabilidad de aplicaciones (métricas,
+logs, trazas) para monitoreo de producción, alimentar resultados de pruebas como otra
+fuente de datos permite que las tendencias de pruebas vivan junto a los datos de salud de
+la aplicación en los mismos dashboards — útil para correlacionar, digamos, un pico en
+fallos de pruebas inestables con un cambio de infraestructura, o rastrear tendencias de
+duración de suite de la misma forma que rastrearías la latencia de una API.
+
+**Cuándo NO usar esto:** si tu organización no usa ya una de estas plataformas para otros
+propósitos, adoptar una solo para reportes de pruebas es una sobrecarga significativa — una
+herramienta específica de pruebas (Allure, ReportPortal) es un encaje mejor acotado.
+
+Documentación oficial: [docs.datadoghq.com](https://docs.datadoghq.com) /
+[grafana.com/docs](https://grafana.com/docs/)
+
+## Cómo elegir
+
+```mermaid
+flowchart TD
+    A{¿El reportero HTML integrado<br/>de Playwright es suficiente<br/>para tus necesidades actuales?} -->|Sí| B[Quédate con el reportero<br/>integrado — no se necesita<br/>herramienta extra]
+    A -->|No, necesitas historial/tendencias| C{¿El equipo ya usa una<br/>plataforma de observabilidad<br/>general?}
+    C -->|Sí| D[Alimenta los resultados a esa<br/>plataforma — Datadog/Grafana]
+    C -->|No| E{¿Necesitas reportes en tiempo real<br/>durante la ejecución y agrupación<br/>de fallos a escala?}
+    E -->|Sí| F[ReportPortal]
+    E -->|No, solo quieres reportes<br/>HTML históricos más ricos| G[Allure Report]
+```
+
+## Errores comunes
+
+- **Adoptar una plataforma de reportes dedicada antes de sentir realmente los límites del
+  reportero integrado.** Un reporte HTML de una sola ejecución es genuinamente suficiente
+  para muchos equipos, especialmente los más pequeños o suites en etapa temprana.
+- **Generar reportes ricos que nadie realmente mira.** El valor de un dashboard está en
+  revisarlo regularmente — ver [Métricas que Ayudan y Métricas que
+  Engañan](/qa-process/metrics) para el mismo principio aplicado a cualquier esfuerzo de
+  reportes.
+- **Ejecutar una plataforma auto-alojada (ReportPortal, Grafana) sin la capacidad operativa
+  de mantenerla**, terminando con dashboards obsoletos o poco confiables que erosionan la
+  confianza en vez de construirla.
+
+## Puntos clave
+
+- Los reporteros integrados de Playwright son genuinamente suficientes para muchos casos de
+  uso — recurre a una plataforma dedicada cuando específicamente necesites tendencias
+  históricas, dashboards de equipo, o integración con observabilidad más amplia.
+- Allure añade reportes históricos más ricos con sobrecarga operativa modesta; ReportPortal
+  añade funcionalidades de tiempo real/agrupación a mayor costo operativo.
+- Si tu organización ya ejecuta una plataforma de observabilidad general, alimentar
+  resultados de pruebas a ella puede ser más eficiente que adoptar una herramienta separada
+  específica de pruebas.

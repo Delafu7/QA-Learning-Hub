@@ -1,0 +1,124 @@
+---
+title: Security Testing for QA
+sidebar_position: 6
+description: What a QA role can realistically own in security testing — OWASP ZAP, Burp Suite, and dependency scanning — versus what belongs to a dedicated security team.
+---
+
+# Security Testing for QA
+
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={20} />
+
+**Last reviewed:** 2026-08
+
+## What this category solves, and what it doesn't
+
+Full penetration testing, threat modeling, and deep security research are a specialized
+discipline — this page is not about turning a QA engineer into a security researcher.
+What genuinely falls within a QA role's reach is **automated baseline security scanning**:
+running a tool that checks for well-known, common vulnerability classes (SQL injection,
+XSS, insecure headers, outdated dependencies with known CVEs) as a routine, repeatable part
+of the pipeline — the security equivalent of a smoke test, not a full audit.
+
+<Callout type="qa-insight">
+  A baseline automated scan is a floor, not a ceiling — directly analogous to automated
+  accessibility scans (see [Accessibility
+  Testing](/playwright/level-3-advanced/accessibility-testing)) catching a real but partial slice of
+  issues. It does not replace a real penetration test or a security team's expert review for
+  anything genuinely sensitive.
+</Callout>
+
+## Comparison
+
+| Tool                   | Type                                        | Model                                 | QA-role fit                                                                                        |
+| ---------------------- | ------------------------------------------- | ------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| OWASP ZAP              | Automated web app scanner (DAST)            | Free, open-source                     | Strong — designed to be automatable and CI-friendly                                                |
+| Burp Suite             | Manual + automated web app testing proxy    | Free (Community) / commercial (Pro)   | Community edition is manual-focused; Pro adds automation but is aimed more at security specialists |
+| Snyk                   | Dependency/container vulnerability scanning | Freemium, commercial tiers            | Strong — checks known CVEs in dependencies, easy to add to CI                                      |
+| npm audit / equivalent | Built-in dependency vulnerability check     | Free (built into the package manager) | Baseline minimum — already available with no setup                                                 |
+
+## The tools
+
+### OWASP ZAP (Zed Attack Proxy)
+
+A free, open-source dynamic application security testing (DAST) tool from the OWASP
+Foundation, designed to scan a running web application for common vulnerability classes. It
+has both a GUI for manual, guided exploration and a fully scriptable/CLI mode built
+specifically for CI automation — a "baseline scan" mode exists specifically for exactly the
+routine, automated use case this page is about.
+
+**When NOT to use this:** for a deep, adversarial security assessment of a
+high-value/high-risk system, this is a floor-level automated check, not a substitute for an
+actual penetration test conducted by security specialists.
+
+Official docs: [www.zaproxy.org](https://www.zaproxy.org)
+
+### Burp Suite
+
+The dominant tool among dedicated security testers, functioning as an intercepting proxy
+for manually exploring and manipulating requests, with a free Community edition (manual
+only) and a commercial Professional edition (adds automated scanning and more advanced
+tooling). Its skill ceiling and primary audience is security specialists rather than QA
+engineers running a routine automated check.
+
+**When NOT to use this:** for a routine, automated CI baseline scan (this category's main
+QA-relevant use case), ZAP's automation-first design is a better fit — Burp's strength is
+manual, expert-driven exploration.
+
+Official docs: [portswigger.net/burp](https://portswigger.net/burp)
+
+### Snyk
+
+Scans project dependencies (and container images) against known vulnerability databases,
+flagging outdated packages with known CVEs — a different, complementary problem from
+ZAP/Burp's "scan the running application" approach, since a perfectly-coded application can
+still ship a vulnerable third-party dependency.
+
+**When NOT to use this:** Snyk doesn't scan your application's own code/logic for
+vulnerabilities the way a DAST tool does — the two are complementary, not substitutes for
+each other.
+
+Official docs: [snyk.io](https://snyk.io)
+
+### Built-in dependency auditing (`npm audit` and equivalents)
+
+Every mainstream package manager (npm, pip, etc.) has a built-in command that checks
+installed dependencies against a vulnerability database, for free, with zero setup — the
+genuine floor of dependency security checking, worth running in CI even before considering
+a dedicated tool like Snyk.
+
+**When NOT to use this:** it's a reasonable baseline but generally has less depth
+(remediation guidance, container scanning, ongoing monitoring) than a dedicated tool — treat
+it as the minimum, not the ceiling.
+
+## How to choose
+
+```mermaid
+flowchart TD
+    A{What are you scanning?} -->|Dependencies for known CVEs| B[npm audit/equivalent as<br/>a baseline; Snyk for more depth]
+    A -->|A running application for<br/>common vuln classes| C{Routine, automated<br/>CI check, or deep<br/>manual assessment?}
+    C -->|Routine automated check| D[OWASP ZAP baseline scan]
+    C -->|Deep manual assessment| E[Bring in a security specialist —<br/>Burp Suite, or a real pentest]
+```
+
+## Common mistakes
+
+- **Treating a passing automated scan as "the application is secure."** Same failure mode
+  as treating zero accessibility violations as "fully accessible" — an automated scan
+  catches a known, mechanical slice of issues, not everything.
+- **Assuming security is entirely someone else's job.** A baseline automated scan in CI is
+  genuinely within a QA role's reach and catches real, common issues cheaply — not owning
+  any security testing at all leaves an easy, low-cost check undone.
+- **Running a security scanner against a production environment without authorization.**
+  Even a "baseline" scan sends real requests designed to probe for vulnerabilities — always
+  confirm you have explicit authorization and are targeting a test/staging environment,
+  not production, unless specifically authorized otherwise.
+
+## Key takeaways
+
+- A QA role's realistic reach in security is automated baseline scanning (OWASP ZAP,
+  dependency scanning) — not full penetration testing, which is a distinct specialist
+  discipline.
+- Dependency scanning (Snyk, `npm audit`) and application scanning (ZAP) check different
+  things and are complementary, not substitutes.
+- A baseline scan is a floor, not proof of security — treat findings as a starting point
+  for triage, not a certificate of safety.

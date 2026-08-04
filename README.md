@@ -22,6 +22,10 @@ see [Deployment](#deployment) below)
   practice (CI, flakiness triage, maintainability, PR review).
 - **API Testing** — HTTP fundamentals, contract/schema validation, negative testing, auth
   flows, testing APIs with Playwright's `request` fixture.
+- **Tools & Technology Landscape** — a decision-first map of the QA tooling landscape: test
+  management/ALM, load/performance, network/resilience, cross-browser/mobile, security,
+  accessibility, visual regression, test data/environments, CI/CD, reporting, BDD, and
+  low-code/AI-assisted testing tools, plus what the industry actually asks for.
 - **Milestones & Challenges** — 14 hands-on exercises, each with objectives, acceptance
   criteria, hints, a reference solution with reasoning, and a self-assessment checklist.
 - **Reference** — glossary, cheat sheets, an anti-patterns catalogue, a curated reading
@@ -34,10 +38,8 @@ sources rather than assumed from memory — if something here is wrong or has dr
 
 ## Languages
 
-The site is available in English, Spanish, and French. Getting Started, every track/section
-overview page, all 14 milestones, and the glossary are fully translated in all three
-languages. Other deep-dive pages are translated progressively; pages not yet translated show
-an in-progress notice and a link back to the English version.
+The site is available in English, Spanish, and French. Every page is fully translated in
+all three languages.
 
 ## Tech stack
 

@@ -1,0 +1,135 @@
+---
+title: Testing de seguridad para QA
+sidebar_position: 6
+description: Qué puede poseer realmente un rol de QA en testing de seguridad — OWASP ZAP, Burp Suite, y escaneo de dependencias — frente a lo que pertenece a un equipo de seguridad dedicado.
+---
+
+# Testing de seguridad para QA
+
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={20} />
+
+**Última revisión:** 2026-08
+
+## Qué resuelve esta categoría, y qué no
+
+El pentesting completo, el modelado de amenazas, y la investigación de seguridad profunda
+son una disciplina especializada — esta página no trata de convertir a un ingeniero de QA
+en un investigador de seguridad. Lo que genuinamente está al alcance de un rol de QA es el
+**escaneo de seguridad automatizado de referencia**: ejecutar una herramienta que comprueba
+clases de vulnerabilidad comunes y bien conocidas (inyección SQL, XSS, cabeceras
+inseguras, dependencias desactualizadas con CVEs conocidos) como parte rutinaria y
+repetible del pipeline — el equivalente de seguridad de una prueba smoke, no una auditoría
+completa.
+
+<Callout type="qa-insight">
+  Un escaneo automatizado de referencia es un suelo, no un techo — directamente análogo a cómo los
+  escaneos automatizados de accesibilidad (ver [Testing de
+  Accesibilidad](/playwright/level-3-advanced/accessibility-testing)) capturan una porción real pero
+  parcial de problemas. No reemplaza una verdadera prueba de penetración ni la revisión experta de
+  un equipo de seguridad para nada genuinamente sensible.
+</Callout>
+
+## Comparación
+
+| Herramienta             | Tipo                                                       | Modelo                                      | Encaje con el rol de QA                                                                                                    |
+| ----------------------- | ---------------------------------------------------------- | ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| OWASP ZAP               | Escáner automatizado de apps web (DAST)                    | Gratis, código abierto                      | Fuerte — diseñado para ser automatizable y amigable con CI                                                                 |
+| Burp Suite              | Proxy de testing de apps web manual + automatizado         | Gratis (Community) / comercial (Pro)        | La edición Community está enfocada en manual; Pro añade automatización pero está más dirigida a especialistas en seguridad |
+| Snyk                    | Escaneo de vulnerabilidades de dependencias/contenedores   | Freemium, niveles comerciales               | Fuerte — comprueba CVEs conocidos en dependencias, fácil de añadir a CI                                                    |
+| npm audit / equivalente | Comprobación de vulnerabilidades de dependencias integrada | Gratis (integrado en el gestor de paquetes) | Mínimo de referencia — ya disponible sin configuración                                                                     |
+
+## Las herramientas
+
+### OWASP ZAP (Zed Attack Proxy)
+
+Una herramienta de testing de seguridad de aplicaciones dinámico (DAST) gratuita y de
+código abierto de la Fundación OWASP, diseñada para escanear una aplicación web en
+ejecución en busca de clases de vulnerabilidad comunes. Tiene tanto una GUI para
+exploración manual guiada como un modo completamente scriptable/CLI construido
+específicamente para automatización de CI — existe un modo de "escaneo de referencia"
+específicamente para exactamente este caso de uso rutinario y automatizado del que trata
+esta página.
+
+**Cuándo NO usar esto:** para una evaluación de seguridad profunda y adversarial de un
+sistema de alto valor/alto riesgo, esto es una comprobación automatizada de nivel base, no
+un sustituto de una verdadera prueba de penetración realizada por especialistas en
+seguridad.
+
+Documentación oficial: [www.zaproxy.org](https://www.zaproxy.org)
+
+### Burp Suite
+
+La herramienta dominante entre los testers de seguridad dedicados, funcionando como un
+proxy interceptor para explorar y manipular manualmente peticiones, con una edición
+Community gratuita (solo manual) y una edición Professional comercial (añade escaneo
+automatizado y herramientas más avanzadas). Su techo de habilidad y audiencia principal son
+los especialistas en seguridad en vez de ingenieros de QA ejecutando una comprobación
+automatizada rutinaria.
+
+**Cuándo NO usar esto:** para un escaneo de referencia automatizado y rutinario en CI (el
+caso de uso principal relevante para QA en esta categoría), el diseño enfocado en
+automatización de ZAP es un mejor encaje — la fortaleza de Burp es la exploración manual y
+experta.
+
+Documentación oficial: [portswigger.net/burp](https://portswigger.net/burp)
+
+### Snyk
+
+Escanea las dependencias del proyecto (e imágenes de contenedor) contra bases de datos de
+vulnerabilidades conocidas, marcando paquetes desactualizados con CVEs conocidos — un
+problema diferente y complementario al enfoque de "escanear la aplicación en ejecución" de
+ZAP/Burp, ya que una aplicación perfectamente codificada aún puede enviar una dependencia
+de terceros vulnerable.
+
+**Cuándo NO usar esto:** Snyk no escanea el propio código/lógica de tu aplicación en busca
+de vulnerabilidades de la forma en que lo hace una herramienta DAST — los dos son
+complementarios, no sustitutos uno del otro.
+
+Documentación oficial: [snyk.io](https://snyk.io)
+
+### Auditoría de dependencias integrada (`npm audit` y equivalentes)
+
+Cada gestor de paquetes convencional (npm, pip, etc.) tiene un comando integrado que
+comprueba las dependencias instaladas contra una base de datos de vulnerabilidades, gratis,
+sin ninguna configuración — el suelo genuino de la comprobación de seguridad de
+dependencias, que vale la pena ejecutar en CI incluso antes de considerar una herramienta
+dedicada como Snyk.
+
+**Cuándo NO usar esto:** es una referencia razonable pero generalmente tiene menos
+profundidad (guía de remediación, escaneo de contenedores, monitoreo continuo) que una
+herramienta dedicada — trátalo como el mínimo, no el techo.
+
+## Cómo elegir
+
+```mermaid
+flowchart TD
+    A{¿Qué estás escaneando?} -->|Dependencias por CVEs conocidos| B[npm audit/equivalente como<br/>referencia; Snyk para más profundidad]
+    A -->|Una aplicación en ejecución por<br/>clases comunes de vulnerabilidad| C{¿Comprobación de CI rutinaria<br/>y automatizada, o evaluación<br/>manual profunda?}
+    C -->|Comprobación automatizada rutinaria| D[Escaneo de referencia de OWASP ZAP]
+    C -->|Evaluación manual profunda| E[Trae a un especialista en seguridad —<br/>Burp Suite, o un pentest real]
+```
+
+## Errores comunes
+
+- **Tratar un escaneo automatizado aprobado como "la aplicación es segura".** El mismo
+  modo de fallo que tratar cero violaciones de accesibilidad como "totalmente accesible" —
+  un escaneo automatizado captura una porción conocida y mecánica de problemas, no todo.
+- **Asumir que la seguridad es completamente el trabajo de otra persona.** Un escaneo
+  automatizado de referencia en CI está genuinamente al alcance de un rol de QA y captura
+  problemas reales y comunes de forma barata — no poseer ningún testing de seguridad en
+  absoluto deja sin hacer una comprobación fácil y de bajo costo.
+- **Ejecutar un escáner de seguridad contra un entorno de producción sin autorización.**
+  Incluso un escaneo "de referencia" envía peticiones reales diseñadas para sondear
+  vulnerabilidades — siempre confirma que tienes autorización explícita y que estás
+  apuntando a un entorno de prueba/staging, no producción, a menos que estés
+  específicamente autorizado de otra forma.
+
+## Puntos clave
+
+- El alcance realista de un rol de QA en seguridad es el escaneo automatizado de
+  referencia (OWASP ZAP, escaneo de dependencias) — no el pentesting completo, que es una
+  disciplina especializada distinta.
+- El escaneo de dependencias (Snyk, `npm audit`) y el escaneo de aplicaciones (ZAP)
+  comprueban cosas diferentes y son complementarios, no sustitutos.
+- Un escaneo de referencia es un suelo, no una prueba de seguridad — trata los hallazgos
+  como un punto de partida para triaje, no un certificado de seguridad.

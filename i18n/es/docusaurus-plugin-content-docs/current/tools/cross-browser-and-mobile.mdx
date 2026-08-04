@@ -1,0 +1,138 @@
+---
+title: Testing entre navegadores y móvil
+sidebar_position: 5
+description: Opciones de dispositivos reales y grids en la nube para cobertura entre navegadores y móvil — BrowserStack, Sauce Labs, LambdaTest, y Appium.
+---
+
+# Testing entre navegadores y móvil
+
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={20} />
+
+**Última revisión:** 2026-08
+
+## Qué resuelve esta categoría
+
+La propia [emulación móvil](/playwright/level-3-advanced/component-mobile-multi-context)
+de Playwright ejecuta Chromium/WebKit con un viewport móvil y eventos táctiles — un
+sustituto sólido para bugs de layout responsivo, pero no la app real de Safari/Chrome móvil
+en hardware real, y no un motor real de Internet Explorer/navegador legacy en absoluto.
+Esta categoría cubre herramientas que proporcionan **motores de navegador reales y
+dispositivos reales (o virtuales realistas)**, ya sea como un grid en la nube al que te
+conectas remotamente, o como granjas de dispositivos físicos/emulados — para los casos
+donde un sustituto emulado genuinamente no es suficientemente bueno.
+
+## Comparación
+
+| Herramienta                       | Modelo                                                    | ¿Dispositivos reales?                                              | Mejor encaje                                                                |
+| --------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------ | --------------------------------------------------------------------------- |
+| BrowserStack                      | Grid en la nube, comercial (por uso/asiento)              | Sí — nube de dispositivos reales                                   | Matriz más amplia de dispositivos/navegadores, integraciones maduras        |
+| Sauce Labs                        | Grid en la nube, comercial (por uso/asiento)              | Sí — nube de dispositivos reales                                   | Amplitud similar, fuertes integraciones de CI/analítica                     |
+| LambdaTest                        | Grid en la nube, comercial (por uso/asiento)              | Mezcla de reales y virtuales                                       | A menudo un punto de entrada de menor costo a grids en la nube              |
+| Appium                            | Framework de automatización de código abierto, no un grid | N/A — se conecta a cualquier dispositivo/emulador que proporciones | Automatización de apps móviles nativas/híbridas, no solo web móvil          |
+| Laboratorio local de dispositivos | Dispositivos físicos que posees                           | Sí                                                                 | Matriz de dispositivos pequeña y fija; cero costo recurrente tras la compra |
+
+## Las herramientas
+
+### BrowserStack
+
+Un grid en la nube que proporciona acceso a navegadores reales en sistemas operativos
+reales y dispositivos móviles físicos reales, alcanzable remotamente desde tu suite de
+pruebas (incluyendo suites basadas en Playwright, Selenium, y Appium) sin mantener ninguna
+infraestructura de dispositivo o VM tú mismo.
+
+**Cuándo NO usar esto:** para un equipo pequeño cuya base de usuarios real se concentra en
+un conjunto estrecho de navegadores modernos, el costo de una suscripción amplia de nube de
+dispositivos puede no estar justificado — los [propios proyectos multi-navegador de
+Playwright](/playwright/level-2-structuring-a-suite/playwright-config) ya cubren
+Chromium/Firefox/WebKit en escritorio gratis.
+
+Documentación oficial: [www.browserstack.com](https://www.browserstack.com)
+
+### Sauce Labs
+
+Funcionalmente similar a BrowserStack — un grid en la nube de dispositivos y navegadores
+reales — con sus propias fortalezas en analítica/reportes e integraciones de CI; la
+elección entre los dos a menudo se reduce a necesidades de integración específicas,
+estructura de precios, o relaciones organizacionales existentes en vez de un ganador
+técnico claro.
+
+**Cuándo NO usar esto:** misma advertencia que BrowserStack — confirma la necesidad real de
+amplitud de dispositivos reales antes de comprometerte a un costo recurrente de grid en la
+nube.
+
+Documentación oficial: [saucelabs.com](https://saucelabs.com)
+
+### LambdaTest
+
+Otro grid en la nube que ofrece una mezcla de dispositivos/navegadores reales y virtuales,
+generalmente posicionado como un punto de entrada de menor costo respecto a los dos
+jugadores más establecidos arriba — vale la pena evaluar si el presupuesto es la
+restricción principal y la matriz de dispositivos específica que necesitas está cubierta.
+
+**Cuándo NO usar esto:** si un dispositivo o versión de navegador específico que tus
+usuarios necesitan no está en la matriz actual, verifica la cobertura directamente contra
+la documentación actual antes de comprometerte — las matrices de dispositivos/navegadores
+varían y cambian con el tiempo en todos estos proveedores.
+
+Documentación oficial: [www.lambdatest.com](https://www.lambdatest.com)
+
+### Appium
+
+Un framework de automatización de código abierto (no una nube de dispositivos) para
+manejar aplicaciones móviles nativas e híbridas — no páginas web móviles en un navegador,
+sino aplicaciones realmente instaladas — usando un protocolo basado en WebDriver.
+Comúnmente combinado con una nube de dispositivos (BrowserStack, Sauce Labs) o un
+emulador/simulador local para el acceso real al dispositivo.
+
+**Cuándo NO usar esto:** para probar un _sitio web_ móvil (no una app nativa), la propia
+emulación móvil de Playwright o el acceso a navegador móvil de un grid en la nube es un
+mejor encaje — el valor de Appium es específicamente la automatización de apps
+nativas/híbridas.
+
+Documentación oficial: [appium.io](https://appium.io)
+
+### Un laboratorio local de dispositivos
+
+Para un conjunto pequeño y fijo de dispositivos que más importan a tus usuarios reales,
+poseer un puñado de teléfonos/tablets físicos y probar directamente en ellos no tiene costo
+recurrente ni preocupaciones de dependencia de red — genuinamente razonable para un equipo
+pequeño con una matriz de dispositivos estrecha y bien conocida.
+
+**Cuándo NO usar esto:** esto no escala más allá de un puñado de dispositivos — mantener,
+cargar, y actualizar el sistema operativo de una matriz grande de dispositivos físicos se
+convierte en su propia carga operativa continua que una nube de dispositivos existe
+específicamente para evitar.
+
+## Cómo elegir
+
+```mermaid
+flowchart TD
+    A{¿Probando una app móvil<br/>nativa/híbrida, o un sitio web?} -->|App nativa/híbrida| B[Appium, combinado con<br/>una nube de dispositivos o emulador]
+    A -->|Sitio web| C{¿La emulación móvil integrada<br/>de Playwright +<br/>Chromium/Firefox/WebKit<br/>cubre tu base real de usuarios?}
+    C -->|Sí| D[Quédate con los proyectos<br/>integrados de Playwright — no<br/>se necesita herramienta extra]
+    C -->|No — necesitas Safari/iOS real,<br/>navegadores legacy, o dispositivos<br/>reales específicos| E{¿Presupuesto para un<br/>grid en la nube comercial?}
+    E -->|Sí| F[BrowserStack, Sauce Labs,<br/>o LambdaTest]
+    E -->|No, conjunto de dispositivos<br/>fijo y estrecho| G[Laboratorio local de dispositivos]
+```
+
+## Errores comunes
+
+- **Pagar por una nube de dispositivos amplia sin antes comprobar si la cobertura integrada
+  multi-navegador/emulación móvil de Playwright ya es suficiente.** A menudo lo es,
+  especialmente al principio.
+- **Probar en cada dispositivo de la matriz de un grid en la nube "porque está
+  disponible".** Prioriza según analítica real de usuarios (qué navegadores/dispositivos
+  usan tus usuarios reales) en vez de cubrir exhaustivamente cada opción que una herramienta
+  resulte ofrecer.
+- **Confundir el testing web móvil con el testing de apps nativas** y recurrir a Appium
+  cuando el objetivo real es un sitio web responsivo, o viceversa.
+
+## Puntos clave
+
+- La propia emulación de Playwright es una fuerte primera línea de defensa y a menudo
+  suficiente — las nubes de dispositivos existen para los casos donde el hardware real/los
+  motores de navegador reales genuinamente importan.
+- Appium es específicamente para apps móviles nativas/híbridas, no sitios web móviles — no
+  recurras a él por defecto.
+- Acota la cobertura de dispositivos reales a la analítica de tu base real de usuarios, no
+  al catálogo completo de un grid.

@@ -1,0 +1,116 @@
+---
+title: 'Publier des Résultats Automatisés vers un Outil de Gestion de Tests'
+sidebar_position: 2
+description: La mécanique pratique de pousser les résultats de tests CI vers un outil de gestion de tests via API — un complément à la page de catégorie gestion de tests.
+---
+
+# Publier des Résultats Automatisés vers un Outil de Gestion de Tests
+
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={20} />
+
+**Dernière révision :** 2026-08
+
+## Pourquoi c'est important dans le travail QA réel
+
+Un [outil de gestion de tests](/tools/test-management-alm-traceability) est le plus
+précieux quand il reflète la réalité automatiquement — la saisie manuelle des résultats
+est lente, facile à oublier, et se désynchronise rapidement de ce que le CI a réellement
+exécuté. Presque chaque outil de gestion de tests courant expose une API REST
+spécifiquement pour cela : des résultats de tests automatisés, téléchargés depuis le CI,
+attachés à une exécution de test, reliés aux cas de test spécifiques qu'ils couvrent.
+
+## La forme générale de l'intégration
+
+Peu importe l'outil vers lequel vous publiez, la mécanique est cohérente :
+
+1. **Sortie structurée depuis l'exécuteur de tests** — la plupart des frameworks
+   (Playwright inclus) peuvent émettre des résultats sous forme de JUnit XML ou un format
+   structuré similaire, pas juste une sortie console lisible par un humain.
+2. **Une correspondance entre tests automatisés et ID de cas de test manuels** — l'outil
+   doit savoir que `checkout.spec.ts > applies a valid discount code` correspond au cas de
+   test `C1234` dans son propre système. Cette correspondance est généralement maintenue
+   via une convention de nommage, un tag, ou un ID intégré dans le titre du test.
+3. **Un appel API (ou outil CLI) qui téléverse les résultats** — créant une nouvelle
+   exécution de test (ou mettant à jour une existante) et marquant chaque cas
+   correspondant comme réussi/échoué, généralement comme une étape dans le pipeline CI
+   après la fin des tests.
+
+```mermaid
+flowchart LR
+    A[Exécution de test Playwright] --> B[Fichier de résultats JUnit/JSON]
+    B --> C[Outil CLI ou appel API<br/>en CI, après l'exécution]
+    C --> D[Outil de gestion de tests:<br/>exécution nouvelle/mise à jour,<br/>chaque cas marqué réussi/échoué]
+```
+
+## Un exemple résolu : sortie JUnit vers une API REST générique
+
+```ts
+// playwright.config.ts
+export default defineConfig({
+  reporter: [['junit', { outputFile: 'results/junit.xml' }], ['list']],
+});
+```
+
+```yaml
+# .github/workflows/ci.yml (relevant step only)
+- name: Run tests
+  run: npx playwright test
+  continue-on-error: true # publish results even if some tests failed
+
+- name: Publish results to test management tool
+  run: |
+    curl -X POST "https://your-instance.example.com/api/v2/runs/import" \
+      -H "Authorization: Bearer ${{ secrets.TEST_MGMT_API_TOKEN }}" \
+      -H "Content-Type: application/xml" \
+      --data-binary @results/junit.xml
+```
+
+L'endpoint exact, le schéma d'authentification, et le format de payload diffèrent selon
+l'outil (certains veulent du JUnit XML directement, certains veulent un payload JSON que
+vous construisez en parsant d'abord le fichier JUnit, certains fournissent un CLI officiel
+qui enveloppe l'appel API) — suivez toujours la documentation API actuelle de cet outil
+spécifique plutôt que de supposer que cette forme générique correspond exactement.
+
+## Faire correspondre les tests automatisés aux ID de cas de test
+
+La convention la plus courante consiste à intégrer l'ID de cas de l'outil de gestion de
+tests directement dans le titre du test Playwright, puis à faire en sorte que l'étape de
+publication l'extraie :
+
+```ts
+test('C1234: applies a valid discount code at checkout', async ({ page }) => {
+  // ...
+});
+```
+
+Les intégrations officielles de certains outils supportent cela nativement ; d'autres
+nécessitent un petit script pour parser les titres et construire la correspondance avant
+d'appeler l'API. Dans tous les cas, la correspondance doit être **explicite et visible
+dans le code du test** — une correspondance implicite maintenue uniquement dans la mémoire
+de quelqu'un ou un tableur séparé casse la première fois qu'un test est renommé.
+
+## Erreurs courantes
+
+- **Publier uniquement en cas de succès, en sautant silencieusement les exécutions
+  échouées.** Tout l'intérêt est la visibilité sur ce qui s'est réellement passé — une
+  étape de publication qui ne s'exécute que sur des builds verts cache exactement
+  l'information (les échecs) qui compte le plus. Utilisez `continue-on-error` ou
+  équivalent pour que l'étape de publication s'exécute indépendamment du résultat du test.
+- **Coder en dur les tokens API dans le fichier du pipeline au lieu d'utiliser les secrets
+  CI.** Les tokens API de gestion de tests sont des identifiants — traitez-les avec le
+  même soin que tout autre secret (voir [Automatisation en CI](/automation-foundations/automation-in-ci)).
+- **Laisser dériver la convention de correspondance d'ID** (certains tests tagués,
+  d'autres non, formats d'ID incohérents) jusqu'à ce que l'intégration cesse
+  silencieusement de couvrir de grandes parties de la suite. Traitez une correspondance
+  manquante comme quelque chose à remarquer et corriger, pas comme une lacune routinière.
+
+## Points clés
+
+- La forme de l'intégration est cohérente entre les outils : sortie structurée →
+  correspondance d'ID → un appel API/CLI en CI — mais l'endpoint exact et le format de
+  payload sont spécifiques à l'outil, vérifiez donc toujours la documentation officielle
+  actuelle.
+- Publiez les résultats indépendamment du résultat réussi/échoué — la visibilité sur les
+  échecs est le vrai point.
+- Gardez la correspondance test-automatisé-vers-ID-de-cas explicite et dans le code du
+  test lui-même, pas dans un document séparé et sujet à dérive.

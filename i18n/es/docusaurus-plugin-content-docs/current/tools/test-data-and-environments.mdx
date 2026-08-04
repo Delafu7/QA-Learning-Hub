@@ -1,0 +1,138 @@
+---
+title: Datos de prueba y entornos
+sidebar_position: 9
+description: Docker, Testcontainers, Faker, y WireMock — la capa de herramientas detrás de la estrategia de datos de prueba y entornos ya cubierta en Fundamentos de Automatización.
+---
+
+# Datos de prueba y entornos
+
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={20} />
+
+**Última revisión:** 2026-08
+
+## Qué cubre esta categoría
+
+[Estrategia de Datos de Prueba](/automation-foundations/test-data-strategy) y [Dobles de
+Prueba y Entornos](/automation-foundations/test-doubles-and-environments) cubren los
+_principios_ — datos únicos por prueba, aislamiento, cuándo usar una dependencia real vs.
+un doble. Esta página cubre las herramientas concretas que implementan esos principios:
+cómo realmente generas datos falsos realistas, levantas dependencias reales desechables, y
+simulas servicios que no controlas.
+
+## Comparación
+
+| Herramienta                         | Resuelve                                                                                            | Modelo                      |
+| ----------------------------------- | --------------------------------------------------------------------------------------------------- | --------------------------- |
+| Docker                              | Empaquetar y ejecutar cualquier dependencia como contenedor desechable                              | Gratis, código abierto      |
+| Docker Compose                      | Orquestar múltiples contenedores como un solo entorno de pruebas                                    | Gratis, incluido con Docker |
+| Testcontainers                      | Levantar programáticamente dependencias reales (BD, cola, etc.) acotadas a una ejecución de pruebas | Gratis, código abierto      |
+| Faker (y equivalentes por lenguaje) | Generar datos falsos con apariencia realista (nombres, emails, direcciones)                         | Gratis, código abierto      |
+| WireMock                            | Simular una dependencia HTTP externa que no controlas                                               | Gratis (+ nube comercial)   |
+
+## Las herramientas
+
+### Docker
+
+La herramienta fundacional debajo de la mayoría del resto de esta página — empaquetar una
+base de datos, cola, o cualquier otra dependencia como un contenedor que se puede iniciar y
+destruir bajo demanda, dando a cada ejecución de pruebas (o cada desarrollador) una copia
+idéntica y desechable de una dependencia real en vez de un entorno compartido y propenso a
+desviarse.
+
+Documentación oficial: [www.docker.com](https://www.docker.com)
+
+### Docker Compose
+
+Define un entorno multi-contenedor (una app más su base de datos, caché, y cualquier otra
+dependencia) como un solo archivo declarativo, para que se pueda iniciar un entorno de
+pruebas completo y realista con un solo comando — comúnmente usado para levantar un entorno
+local o de CI completo para testing de integración/E2E.
+
+**Cuándo NO usar esto:** para una sola dependencia necesaria solo dentro de una ejecución de
+pruebas (acotada estrechamente, no todo un entorno compartido),
+[Testcontainers](#testcontainers) da un control más granular y a nivel de código que un
+archivo Compose pensado para describir todo un entorno.
+
+Documentación oficial: [docs.docker.com/compose](https://docs.docker.com/compose/)
+
+### Testcontainers
+
+Una biblioteca (disponible para múltiples lenguajes, incluyendo una versión JS/TS usable
+junto a Playwright) que levanta dependencias reales — un Postgres real, un Redis real, una
+cola de mensajes real — como contenedores Docker desechables, acotados y controlados
+directamente desde el código de la prueba en vez de un entorno gestionado por separado.
+Este es el mecanismo concreto detrás de "usar una dependencia real de forma desechable y
+aislada" de [Dobles de Prueba y Entornos](/automation-foundations/test-doubles-and-environments).
+
+**Cuándo NO usar esto:** si un doble ligero (una simulación en memoria, un stub simple) es
+suficiente para lo que la prueba realmente necesita verificar, levantar una dependencia
+containerizada real es una sobrecarga innecesaria — ver la guía de decisión de dobles de
+prueba para cuándo una dependencia real realmente está justificada.
+
+Documentación oficial: [testcontainers.com](https://testcontainers.com)
+
+### Faker (y equivalentes específicos por lenguaje)
+
+Genera datos falsos con apariencia realista — nombres, emails, direcciones, números de
+teléfono, texto lorem-ipsum — programáticamente, para que los datos de prueba no necesiten
+ser escritos a mano campo por campo y no reutilicen accidentalmente datos personales
+reales. `@faker-js/faker` es la elección común en proyectos JS/TS; la mayoría de los otros
+lenguajes tienen un equivalente directo (existen gems/paquetes `Faker` para Python, Ruby,
+Java, y otros).
+
+**Cuándo NO usar esto:** para datos que necesitan valores específicos y significativos
+atados a lo que una prueba realmente verifica (un valor límite específico, una regla de
+negocio específica), los datos falsos generados aleatoriamente son la herramienta
+equivocada — recurre a ellos para campos de apoyo/incidentales, no el campo bajo prueba.
+
+Documentación oficial: [fakerjs.dev](https://fakerjs.dev)
+
+### WireMock
+
+Ya introducido en [Pruebas de Red, Conectividad y
+Resiliencia](/tools/network-and-resilience-testing) — como herramienta de datos de prueba y
+entornos específicamente, el papel de WireMock es proporcionar un sustituto controlable y
+sin estado para una dependencia externa real (una API de terceros, un servicio propiedad de
+otro equipo) que no controlas y no puedes apuntar fácilmente a un entorno de pruebas
+directamente.
+
+**Cuándo NO usar esto:** para una dependencia que tu propio equipo posee y puede ejecutar
+como una instancia real desechable, prefiere [Testcontainers](#testcontainers) sobre
+simularla — probar contra la cosa real captura más, según la guía sobre sobre-simulación de
+[Dobles de Prueba y Entornos](/automation-foundations/test-doubles-and-environments).
+
+Documentación oficial: [wiremock.org](https://wiremock.org)
+
+## Cómo elegir
+
+```mermaid
+flowchart TD
+    A{¿Qué tipo de dependencia<br/>necesita la prueba?} -->|Un servicio/BD que tu<br/>equipo posee| B[Testcontainers —<br/>una instancia real y desechable]
+    A -->|Un servicio de terceros/otro equipo<br/>que no controlas| C[WireMock — un sustituto<br/>controlable]
+    A -->|Solo valores de campo<br/>falsos y realistas| D[Faker]
+    A -->|Todo un entorno local/CI<br/>multi-servicio| E[Docker Compose]
+```
+
+## Errores comunes
+
+- **Escribir a mano datos falsos repetitivos** (los mismos tres emails de prueba
+  reutilizados en todas partes) en vez de generar datos únicos por prueba — ver
+  [Estrategia de Datos de Prueba](/automation-foundations/test-data-strategy) para por qué
+  esto causa contención entre pruebas bajo ejecución paralela.
+- **Simular una dependencia que tu propio equipo posee y puede ejecutar de verdad**,
+  perdiendo bugs reales de integración que solo una dependencia genuina revelaría.
+- **Usar Faker para el valor específico que una prueba realmente está verificando**,
+  produciendo una prueba que pasa por una razón aleatoriamente diferente en cada ejecución
+  en vez de afirmar algo concreto y repetible.
+
+## Puntos clave
+
+- Esta es la capa de herramientas debajo de los principios ya cubiertos en [Estrategia de
+  Datos de Prueba](/automation-foundations/test-data-strategy) y [Dobles de Prueba y
+  Entornos](/automation-foundations/test-doubles-and-environments) — lee esas primero para
+  el razonamiento.
+- Testcontainers da dependencias reales y desechables que posees; WireMock sustituye
+  dependencias que no posees; Faker genera datos de apoyo realistas.
+- Prefiere una dependencia real y desechable sobre una simulación siempre que poseas esa
+  dependencia y puedas ejecutarla de forma barata — ver el riesgo de sobre-simulación en
+  Dobles de Prueba y Entornos.

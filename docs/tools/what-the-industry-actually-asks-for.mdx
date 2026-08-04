@@ -1,0 +1,111 @@
+---
+title: What the Industry Actually Asks For
+sidebar_position: 14
+description: A cross-cutting synthesis of what shows up repeatedly in real QA job postings, mapped back to the tool categories in this track.
+---
+
+# What the Industry Actually Asks For
+
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={15} />
+
+**Last reviewed:** 2026-08
+
+## Why this page exists
+
+Every other page in this track covers one category of tool in depth. This page steps back
+and looks across categories, at the pattern that shows up repeatedly in real QA/SDET job
+postings — which combinations of skills and tools actually get asked for together, and
+which of this track's categories are near-universal expectations versus genuinely
+specialized/optional.
+
+## The near-universal baseline
+
+Across QA and SDET roles at most companies, regardless of industry, these show up
+consistently enough to treat as table stakes:
+
+- **A modern automation framework** — Playwright, Cypress, or Selenium (Playwright and
+  Cypress have substantially displaced Selenium in newer postings, though Selenium
+  experience remains widely listed given its long install base).
+- **API testing fundamentals** — understanding REST, status codes, and being able to write
+  API-level tests, not just UI ones (see the [API Testing track](/api-testing)).
+- **Git and a CI/CD platform** — version control fluency and at least conceptual
+  understanding of how tests run in a pipeline (see [CI/CD for
+  Testing](/tools/ci-cd-for-testing) and [Automation in
+  CI](/automation-foundations/automation-in-ci)).
+- **A programming language** — JavaScript/TypeScript (heavily correlated with Playwright's
+  own rise), Python, or Java are the three that appear most often, roughly in that
+  frequency order in recent postings, though this varies by region and industry.
+- **Agile/Scrum process fluency** — understanding of sprints, ceremonies, and how QA
+  integrates into an agile team (see [Collaboration & Three
+  Amigos](/qa-process/collaboration-agile-three-amigos)).
+
+## Frequently requested, but more situational
+
+These appear often enough to be worth having exposure to, but are more dependent on the
+specific company/industry than the baseline above:
+
+- **A specific test management tool** — often whichever tool the hiring company already
+  uses (Jira/Xray being extremely common given Jira's own market share), rather than a
+  universal expectation of any one product. See [Test Management, ALM &
+  Traceability](/tools/test-management-alm-traceability).
+- **Performance/load testing** — more common in postings for larger-scale or
+  infrastructure-heavy products; less universal for smaller product teams. See [Load,
+  Stress & Performance Testing](/tools/load-and-performance-testing).
+- **Accessibility testing knowledge** — increasingly common, particularly for consumer-facing
+  products, public-sector work (where legal accessibility requirements are often explicit),
+  and larger organizations with dedicated accessibility standards. See [Accessibility
+  Tooling](/tools/accessibility-tooling).
+- **Security testing basics** — more common in fintech, healthcare, and other
+  regulated/high-sensitivity industries than in general product companies. See [Security
+  Testing for QA](/tools/security-testing-for-qa).
+- **BDD/Gherkin experience** — common at organizations with an established BDD culture
+  (often visible from the job posting mentioning Cucumber/SpecFlow/Gherkin directly), rare
+  elsewhere. See [BDD and Collaboration Tooling](/tools/bdd-and-collaboration).
+- **Mobile testing (Appium or a device cloud)** — a near-requirement for companies with a
+  significant native mobile app, largely irrelevant for web-only products. See
+  [Cross-Browser and Mobile Testing](/tools/cross-browser-and-mobile).
+
+## Rarely a hard requirement, but a genuine differentiator
+
+- **Visual regression tooling experience** — rarely listed as a hard requirement, but
+  familiarity with the concept and at least one tool (even just Playwright's own
+  `toHaveScreenshot`) differentiates a candidate in interviews for product-design-sensitive
+  roles.
+- **Contract testing (Pact or similar)** — mostly relevant at organizations with genuine
+  microservice architectures and independent deploy cycles; rarely expected outside that
+  context, but a strong signal of engineering maturity when it does come up.
+- **Chaos engineering / resilience testing exposure** — still a fairly niche skill outside
+  larger infrastructure-heavy organizations, but a genuine differentiator where it applies.
+
+## How to read a job posting against this map
+
+```mermaid
+flowchart TD
+    A[Read the posting's tool list] --> B{Are the listed tools mostly<br/>from the near-universal<br/>baseline above?}
+    B -->|Yes| C[A fairly standard QA/SDET role —<br/>focus prep on framework depth<br/>and fundamentals]
+    B -->|No, heavy on one specialized<br/>category e.g. security, load,<br/>mobile| D[A role with a specific<br/>domain focus — worth<br/>researching that domain<br/>specifically before interviewing]
+    B -->|Lists many disconnected tools<br/>across categories| E[Possibly a broad/undefined role,<br/>or a posting written without<br/>much precision — ask clarifying<br/>questions about actual day-to-day work]
+```
+
+## Common mistakes
+
+- **Trying to learn every tool in this entire track before applying to jobs.** The
+  near-universal baseline matters far more than broad tool coverage — depth in Playwright
+  (or another modern framework) plus API testing plus CI/CD fundamentals covers the large
+  majority of postings.
+- **Assuming a job posting's exact tool list is a hard filter.** Many postings list a
+  company's current toolchain as a nice-to-have context, not a strict requirement — genuine
+  testing fundamentals transfer across specific tools far more than tool-specific
+  experience transfers across fundamentals.
+- **Ignoring the situational categories entirely** if targeting a specific industry (fintech,
+  healthcare, e-commerce with a native app) where one of them is actually near-universal
+  _for that industry_, even if it's optional industry-wide.
+
+## Key takeaways
+
+- A small set of skills (a modern framework, API testing, Git/CI, a programming language,
+  agile fluency) shows up close to universally — prioritize depth there first.
+- Most of the categories in this track are genuinely situational, correlated with industry
+  and company scale rather than universally expected.
+- Read a job posting's specific tool list as a signal about the role's actual focus, not as
+  a checklist to fully complete before applying.

@@ -1,0 +1,147 @@
+---
+title: Outillage d'Accessibilité
+sidebar_position: 7
+description: Le paysage plus large de l'outillage d'accessibilité au-delà de @axe-core/playwright — extensions de navigateur, Lighthouse, Pa11y, et de vrais lecteurs d'écran.
+---
+
+# Outillage d'Accessibilité
+
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={20} />
+
+**Dernière révision :** 2026-08
+
+## Ce que cette catégorie couvre
+
+[Test d'Accessibilité](/playwright/level-3-advanced/accessibility-testing) dans le
+parcours Playwright couvre `@axe-core/playwright` spécifiquement — le scan automatisé au
+sein d'une suite de tests automatisée. Cette page est plus large : le paysage complet de
+l'outillage d'accessibilité qu'un rôle QA rencontre, y compris les outils manuels de
+navigateur pour la vérification ad hoc et, de façon critique, **de vraies technologies
+d'assistance** — parce que les outils automatisés ne capturent qu'une part partielle des
+vrais problèmes d'accessibilité (couramment estimée à 30-40% des critères WCAG), et le
+reste nécessite d'utiliser réellement un lecteur d'écran.
+
+## Comparaison
+
+| Outil                                           | Type                                                             | Automatisable?                     | Meilleur ajustement                                                           |
+| ----------------------------------------------- | ---------------------------------------------------------------- | ---------------------------------- | ----------------------------------------------------------------------------- |
+| axe-core (et `@axe-core/playwright`)            | Moteur de scan automatisé basé sur des règles                    | Oui — c'est son but                | Vérifications CI automatisées, couvert dans le parcours Playwright            |
+| axe DevTools (extension navigateur)             | Scanner manuel dans le navigateur (même moteur axe-core)         | Non — usage manuel/ad hoc          | Vérifications manuelles rapides pendant le développement/test exploratoire    |
+| WAVE                                            | Scanner visuel manuel dans le navigateur                         | Non — usage manuel/ad hoc          | Superposition visuelle en un coup d'œil des problèmes sur la page             |
+| Lighthouse                                      | Automatisé, partie de Chrome DevTools/CLI                        | Oui                                | Audit plus large (performance + accessibilité + SEO), pas accessibilité seule |
+| Pa11y                                           | Scanner CLI automatisé (HTML_CodeSniffer ou axe-core en dessous) | Oui                                | Adapté au CI, scan automatisé simple orienté CLI                              |
+| Un vrai lecteur d'écran (NVDA, VoiceOver, JAWS) | Technologie d'assistance, utilisée directement                   | Non — usage manuel, par conception | La seule façon de vérifier la vraie expérience de technologie d'assistance    |
+
+## Les outils
+
+### axe-core / `@axe-core/playwright`
+
+Déjà couvert en profondeur dans [Test
+d'Accessibilité](/playwright/level-3-advanced/accessibility-testing) — le moteur de règles
+open-source derrière la plupart des autres outils automatisés de cette page, utilisable
+directement au sein d'une suite de tests Playwright pour des vérifications automatisées
+bloquantes en CI.
+
+Documentation officielle : [github.com/dequelabs/axe-core](https://github.com/dequelabs/axe-core)
+
+### axe DevTools (extension navigateur)
+
+Une extension de navigateur enveloppant le même moteur axe-core pour un usage manuel et ad
+hoc directement dans DevTools — utile pendant le test exploratoire ou le développement
+pour obtenir un retour instantané sans écrire de test, complétant (pas remplaçant) les
+vérifications CI automatisées.
+
+**Quand NE PAS utiliser ceci :** pour une vérification répétable et bloquante en CI,
+l'intégration automatisée `@axe-core/playwright` est le bon outil — l'extension navigateur
+est pour la vérification manuelle et du moment.
+
+Documentation officielle : [www.deque.com/axe/devtools](https://www.deque.com/axe/devtools/)
+
+### WAVE
+
+Une extension de navigateur qui superpose des indicateurs visuels directement sur la page
+montrant où se trouvent les problèmes (texte alternatif manquant, problèmes de contraste,
+problèmes de structure de titres) — sa présentation visuelle, en un coup d'œil, en fait un
+bon outil d'enseignement/de sensibilisation, distinct de la sortie plus structurée et basée
+sur des ID de règles d'axe.
+
+**Quand NE PAS utiliser ceci :** WAVE n'est pas conçu pour un usage automatisé/CI comme
+l'est axe-core — c'est un outil d'inspection visuelle manuelle.
+
+Documentation officielle : [wave.webaim.org](https://wave.webaim.org)
+
+### Lighthouse
+
+Intégré à Chrome DevTools (et disponible comme CLI/module Node), Lighthouse audite une
+page sur plusieurs dimensions à la fois — performance, accessibilité, SEO, bonnes
+pratiques — avec l'accessibilité comme une section d'un rapport plus large plutôt que son
+seul focus. Utile comme vérification de santé rapide et large ; moins précis qu'un
+scanner d'accessibilité dédié pour un travail d'accessibilité approfondi spécifiquement.
+
+**Quand NE PAS utiliser ceci :** pour un test automatisé axé spécifiquement sur
+l'accessibilité, un outil dédié (basé sur axe-core) donne plus de détail spécifique à
+l'accessibilité que le rapport plus large et multidimensionnel de Lighthouse.
+
+Documentation officielle : [developer.chrome.com/docs/lighthouse](https://developer.chrome.com/docs/lighthouse)
+
+### Pa11y
+
+Un scanner d'accessibilité automatisé orienté CLI (construit sur HTML_CodeSniffer ou, dans
+les versions plus récentes, axe-core), conçu dès le départ pour l'intégration CI et le
+scripting — une alternative légère quand vous voulez un scan automatisé en dehors d'un
+contexte spécifique à Playwright (par exemple, scanner directement une sortie HTML
+statique, ou un pipeline non-Playwright).
+
+**Quand NE PAS utiliser ceci :** si vous utilisez déjà Playwright pour votre suite de
+tests, `@axe-core/playwright` s'intègre plus naturellement qu'ajouter un outil CLI séparé
+pour le même moteur sous-jacent.
+
+Documentation officielle : [pa11y.org](https://pa11y.org)
+
+### De vrais lecteurs d'écran (NVDA, VoiceOver, JAWS)
+
+Pas un « outil » au sens de scan — une vraie technologie d'assistance, utilisée
+directement : NVDA (gratuit, Windows), VoiceOver (intégré à macOS/iOS, gratuit), JAWS
+(commercial, Windows). C'est la seule façon de vérifier ce que les outils automatisés ne
+peuvent structurellement pas : si l'ordre de lecture a du sens, si le texte alternatif est
+réellement utile en contexte, si un motif d'interaction est véritablement utilisable avec
+une technologie d'assistance.
+
+**Quand NE PAS utiliser ceci :** il n'y a pas de « quand ne pas » ici pour quoi que ce
+soit où l'accessibilité compte réellement pour vos utilisateurs — c'est le complément
+nécessaire de chaque outil automatisé de cette page, pas un extra optionnel.
+
+## Comment choisir
+
+```mermaid
+flowchart TD
+    A{Quel est l'objectif?} -->|Vérification CI<br/>automatisée et répétable| B{Utilisez-vous déjà<br/>Playwright?}
+    B -->|Oui| C[axe-core/playwright]
+    B -->|Non| D[Pa11y, ou Lighthouse CI<br/>pour un audit plus large]
+    A -->|Vérification manuelle rapide<br/>pendant le développement| E[Extension navigateur<br/>axe DevTools ou WAVE]
+    A -->|Vérifier la vraie expérience<br/>de technologie d'assistance| F[Un vrai lecteur d'écran —<br/>aucun substitut n'existe]
+```
+
+## Erreurs courantes
+
+- **S'arrêter entièrement à l'outillage automatisé**, en traitant un scan propre comme
+  preuve d'un produit accessible — voir le même piège couvert dans [Test
+  d'Accessibilité](/playwright/level-3-advanced/accessibility-testing).
+- **Ne jamais réellement utiliser un lecteur d'écran**, même une fois, avant de livrer une
+  fonctionnalité où l'accessibilité compte réellement. Cinq minutes de vraie navigation au
+  lecteur d'écran fait souvent surgir des problèmes qu'aucun outil automatisé ne
+  détecterait jamais.
+- **Traiter le score d'accessibilité de Lighthouse comme un audit d'accessibilité précis
+  et complet.** C'est un signal large utile, pas un substitut à un scan dédié plus
+  approfondi.
+
+## Points clés
+
+- Les scanners automatisés (axe-core et ses divers wrappers) sont un vrai plancher
+  précieux — capturant une part partielle mais réelle des problèmes, à moindre coût et de
+  façon répétable.
+- Les outils manuels de navigateur (axe DevTools, WAVE) sont pour la vérification ad hoc et
+  du moment, pas l'automatisation CI.
+- Aucun outil automatisé ne remplace réellement l'utilisation d'un vrai lecteur d'écran —
+  c'est la seule façon de vérifier l'expérience que les outils automatisés ne peuvent
+  structurellement pas évaluer.

@@ -1,0 +1,131 @@
+---
+title: Herramientas de testing de regresión visual/UI
+sidebar_position: 8
+description: Percy, Chromatic, y Applitools — plataformas dedicadas de regresión visual, comparadas contra el propio toHaveScreenshot de Playwright.
+---
+
+# Herramientas de testing de regresión visual/UI
+
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={15} />
+
+**Última revisión:** 2026-08
+
+## Qué cubre esta categoría
+
+[Testing de Regresión Visual](/playwright/level-3-advanced/visual-regression) en el track
+de Playwright cubre `toHaveScreenshot()` — la propia comparación de píxeles integrada de
+Playwright contra una referencia almacenada localmente. Esta página cubre las plataformas
+dedicadas de terceros que existen específicamente para la regresión visual a escala, y qué
+añaden sobre el enfoque integrado de Playwright.
+
+## Qué añade una plataforma dedicada sobre `toHaveScreenshot()`
+
+El testing visual integrado de Playwright almacena imágenes de referencia en tu propio
+repositorio y compara localmente o en CI — genuinamente suficiente para muchos equipos,
+especialmente los más pequeños. Una plataforma dedicada típicamente añade:
+
+- **Gestión de referencias alojada** — sin imágenes de referencia confirmadas en el repo,
+  con una interfaz web para revisar y aprobar diferencias en vez de regenerar snapshots
+  localmente.
+- **Comparación más inteligente** — algunas plataformas usan comparación
+  perceptual/basada en IA para reducir falsos positivos de cosas como ruido de
+  anti-aliasing, yendo más allá de la comparación de píxeles en bruto.
+- **Renderizado entre navegadores/entre viewports como servicio**, eliminando la
+  restricción de "debe generar referencias en el mismo entorno que el CI" cubierta en el
+  [riesgo de instantáneas entre plataformas](/playwright/level-3-advanced/visual-regression)
+  del track de Playwright.
+- **Flujos de trabajo de aprobación** — un revisor aprueba o rechaza explícitamente una
+  diferencia visual a través de una interfaz, lo que para un producto con mucho diseño
+  puede ser un mejor encaje que un proceso de solo revisión de código para "¿esto se ve
+  bien?".
+
+## Comparación
+
+| Herramienta                        | Modelo                                            | Enfoque de comparación                                              | Mejor encaje                                                                                     |
+| ---------------------------------- | ------------------------------------------------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `toHaveScreenshot()` de Playwright | Gratis, integrado                                 | Comparación de píxeles en bruto, umbral configurable                | Equipos que quieren testing visual sin servicio/costo añadido                                    |
+| Percy (BrowserStack)               | Comercial (por uso), alojado                      | Comparación perceptual, referencia alojada + interfaz de revisión   | Equipos que quieren un flujo de revisión alojado sin construir el propio                         |
+| Chromatic                          | Comercial (por uso), alojado, nativo de Storybook | Comparación perceptual, referencia alojada + interfaz de revisión   | Flujos de trabajo basados en biblioteca de componentes/Storybook específicamente                 |
+| Applitools                         | Comercial (por uso), alojado                      | Comparación "Visual AI" basada en IA, renderizado entre navegadores | Equipos que quieren la comparación más sofisticada y el renderizado entre navegadores más amplio |
+
+## Las herramientas
+
+### Percy (por BrowserStack)
+
+Una plataforma de revisión visual alojada — los snapshots se suben desde tu ejecución de
+pruebas, se comparan contra una referencia alojada, y se revisan/aprueban a través de una
+interfaz web, eliminando la necesidad de almacenar y regenerar imágenes de referencia
+localmente. Se integra con Playwright y la mayoría de los otros frameworks de pruebas.
+
+**Cuándo NO usar esto:** para un equipo pequeño o una biblioteca de componentes que no
+sufre cambios visuales frecuentes, el `toHaveScreenshot()` integrado de Playwright evita
+por completo la dependencia de servicio y costo añadidos.
+
+Documentación oficial: [www.browserstack.com/percy](https://www.browserstack.com/percy)
+
+### Chromatic (por el equipo de Storybook)
+
+Construido específicamente alrededor de Storybook — capturando y comparando
+automáticamente cada historia en una biblioteca de componentes, con el mismo flujo de
+revisión alojado que Percy. Su integración estrecha con Storybook es su principal
+diferenciador; si tu equipo ya documenta componentes en Storybook, Chromatic requiere muy
+poca configuración adicional para empezar a capturar regresiones visuales por componente.
+
+**Cuándo NO usar esto:** si tu equipo no usa Storybook, esto pierde su principal ventaja —
+una herramienta de propósito general (Percy, Applitools, o la propia de Playwright) encaja
+mejor.
+
+Documentación oficial: [www.chromatic.com](https://www.chromatic.com)
+
+### Applitools
+
+Se posiciona alrededor de "Visual AI" — un enfoque de comparación perceptual diseñado para
+reducir falsos positivos de ruido de renderizado menor de forma más agresiva que la simple
+comparación por umbral de píxeles, más una amplia grid de renderizado entre
+navegadores/entre dispositivos. Generalmente la más rica en funcionalidades (y de mayor
+sobrecarga de adopción) de las plataformas dedicadas.
+
+**Cuándo NO usar esto:** la sofisticación aquí es genuinamente valiosa a escala pero es más
+de lo que la mayoría de los equipos pequeños a medianos necesitan — valida que el umbral y
+enmascarado integrados de Playwright (ver [Testing de Regresión
+Visual](/playwright/level-3-advanced/visual-regression)) no estén ya manejando tus falsos
+positivos adecuadamente antes de adoptar esto.
+
+Documentación oficial: [applitools.com](https://applitools.com)
+
+## Cómo elegir
+
+```mermaid
+flowchart TD
+    A{¿Falsos positivos frecuentes del<br/>propio umbral/enmascarado de Playwright,<br/>o necesitas un flujo de aprobación alojado?} -->|No| B[Quédate con toHaveScreenshot —<br/>es gratis y ya funciona]
+    A -->|Sí| C{¿Biblioteca de componentes<br/>construida en Storybook?}
+    C -->|Sí| D[Chromatic]
+    C -->|No| E{¿Presupuesto para la comparación<br/>más sofisticada/renderizado<br/>entre navegadores?}
+    E -->|Sí| F[Applitools]
+    E -->|No, quieres un flujo de<br/>revisión alojado más simple| G[Percy]
+```
+
+## Errores comunes
+
+- **Adoptar una plataforma de pago antes de alcanzar un límite real de la herramienta
+  integrada.** Vuelve a leer la guía de [Testing de Regresión
+  Visual](/playwright/level-3-advanced/visual-regression) sobre enmascarado y umbrales
+  primero — muchos problemas de "falso positivo" se pueden resolver ahí sin un nuevo
+  servicio.
+- **Aplicar regresión visual (vía cualquier herramienta) a cada página "por
+  completitud"** — el mismo riesgo de costo de mantenimiento cubierto en el track de
+  Playwright aplica independientemente de qué herramienta genere la diferencia.
+- **Elegir una herramienta nativa de Storybook (Chromatic) sin realmente tener un flujo de
+  trabajo de componentes basado en Storybook** — su principal ventaja desaparece sin ese
+  contexto.
+
+## Puntos clave
+
+- El `toHaveScreenshot()` integrado de Playwright es genuinamente suficiente para muchos
+  equipos — una plataforma dedicada añade referencias alojadas, comparación más
+  inteligente, y flujos de aprobación, a un costo recurrente real.
+- El principal diferenciador de Chromatic es la integración profunda con Storybook; Percy y
+  Applitools son más de propósito general.
+- Los compromisos de mantenimiento de la regresión visual (desgaste de referencias,
+  aplicación selectiva) del track de Playwright aplican independientemente de qué
+  herramienta uses.

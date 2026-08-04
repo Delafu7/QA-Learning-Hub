@@ -1,0 +1,139 @@
+---
+title: Pruebas de carga, estrés y rendimiento
+sidebar_position: 3
+description: k6, JMeter, Gatling, y Locust — cómo elegir una herramienta de pruebas de carga, y por qué el SLO viene antes que la herramienta.
+---
+
+# Pruebas de carga, estrés y rendimiento
+
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={20} />
+
+**Última revisión:** 2026-08
+
+## Qué resuelve esta categoría
+
+Las pruebas funcionales responden "¿funciona esto correctamente para un usuario?". Las
+herramientas de carga y rendimiento responden una pregunta diferente: "¿esto sigue
+funcionando correctamente, y lo suficientemente rápido, bajo tráfico concurrente realista o
+pico?". Las **pruebas de carga** simulan el tráfico esperado para medir el rendimiento
+normal; las **pruebas de estrés** empujan más allá del tráfico esperado para encontrar el
+punto de ruptura y cómo falla el sistema (con elegancia, o catastróficamente). Ambas son
+distintas de una comprobación de tiempo de un solo usuario — los fallos interesantes
+(agotamiento del pool de conexiones, contención de bloqueos de base de datos, crecimiento
+de memoria bajo carga sostenida) solo aparecen bajo concurrencia.
+
+<Callout type="pitfall">
+  La herramienta no es la parte difícil. La parte difícil es definir un Objetivo de Nivel de
+  Servicio (SLO) — un objetivo concreto y acordado como "latencia p95 bajo 300ms con 500 usuarios
+  concurrentes" — *antes* de escribir una sola prueba de carga. Una prueba de carga sin un objetivo
+  simplemente produce un número que nadie puede juzgar como bueno o malo. Practica definir el SLO
+  primero, deliberadamente, antes de tocar la herramienta.
+</Callout>
+
+## Comparación
+
+| Herramienta | Modelo de scripting                              | Modelo                            | Mejor encaje                                                                            |
+| ----------- | ------------------------------------------------ | --------------------------------- | --------------------------------------------------------------------------------------- |
+| k6          | JavaScript                                       | Código abierto (+ nube comercial) | Scripting amigable para desarrolladores/QA, fuerte integración con CI                   |
+| JMeter      | Planes de prueba basados en GUI (XML por debajo) | Código abierto                    | Establecido desde hace tiempo, gran soporte de protocolos, flujo de trabajo GUI-primero |
+| Gatling     | DSL de Scala (o un DSL más nuevo de Java/Kotlin) | Código abierto (+ comercial)      | Escenarios de alto rendimiento, preferencia por código como plan de prueba              |
+| Locust      | Python                                           | Código abierto                    | Equipos nativos de Python, generación de carga distribuida                              |
+
+## Las herramientas
+
+### k6
+
+Las pruebas de carga se escriben como JavaScript, se ejecutan desde la línea de comandos, y
+están diseñadas desde el principio para encajar en un pipeline de CI y para exportar
+métricas en formatos que alimentan dashboards (Grafana, Datadog, etc.) — su modelo de
+scripting tiende a sentirse natural para equipos que ya escriben Playwright u otra
+automatización basada en JS.
+
+**Cuándo NO usar esto:** los protocolos más allá de HTTP/WebSocket/gRPC (algunos protocolos
+legacy o altamente especializados) tienen un soporte más estrecho que el ecosistema de
+plugins de JMeter — comprueba las necesidades de protocolo específicas contra la
+documentación actual primero.
+
+Documentación oficial: [k6.io](https://k6.io)
+
+### JMeter
+
+La herramienta de pruebas de carga de código abierto más establecida, con una GUI para
+construir planes de prueba y un enorme ecosistema de plugins que cubre protocolos mucho más
+allá de HTTP plano (JDBC, JMS, FTP, y muchos más vía plugins de la comunidad). El flujo de
+trabajo GUI-primero es accesible para principiantes pero los planes de prueba como XML son
+más difíciles de revisar en código y diferenciar de forma significativa que una alternativa
+scripted.
+
+**Cuándo NO usar esto:** si tu equipo quiere que las pruebas de carga vivan en control de
+versiones como código legible y diferenciable junto al resto de la suite de pruebas, una
+herramienta scripted (k6, Gatling, Locust) encaja mejor con ese flujo de trabajo que los
+planes de prueba basados en XML de JMeter.
+
+Documentación oficial: [jmeter.apache.org](https://jmeter.apache.org)
+
+### Gatling
+
+Las pruebas de carga se escriben en un DSL basado en Scala (también hay disponible un DSL
+más nuevo basado en Java/Kotlin), diseñado para alto rendimiento con un uso de recursos
+relativamente bajo por usuario simulado — una elección común cuando una sola máquina de
+generación de carga necesita simular números muy grandes de usuarios concurrentes de forma
+eficiente.
+
+**Cuándo NO usar esto:** si nadie en el equipo tiene familiaridad con Scala/JVM y el DSL de
+Java/Kotlin tampoco parece un buen encaje, la curva de aprendizaje puede no valer la pena
+frente a una alternativa basada en JavaScript o Python que se ajuste a las habilidades
+existentes del equipo.
+
+Documentación oficial: [gatling.io](https://gatling.io)
+
+### Locust
+
+Las pruebas de carga son Python puro — definiendo el comportamiento de usuario como
+clases/funciones de Python — y Locust distribuye la generación de carga entre múltiples
+procesos/máquinas worker de forma nativa, lo que lo hace un encaje natural para equipos que
+quieren generar carga muy alta desde una cadena de herramientas centrada en Python.
+
+**Cuándo NO usar esto:** las características de rendimiento de Python bajo concurrencia muy
+alta en una sola máquina pueden requerir más infraestructura de workers que una
+configuración equivalente de Gatling para la misma carga objetivo — vale la pena hacer
+benchmarking si el rendimiento bruto por máquina es el factor decisivo.
+
+Documentación oficial: [locust.io](https://locust.io)
+
+## Cómo elegir
+
+```mermaid
+flowchart TD
+    A[Define el SLO primero —<br/>objetivo de latencia/rendimiento<br/>en una concurrencia específica] --> B{¿Lenguaje de scripting<br/>dominante del equipo?}
+    B -->|JavaScript| C[k6]
+    B -->|Python| D[Locust]
+    B -->|Cómodo con Scala/JVM| E[Gatling]
+    B -->|Prefiere GUI, necesita amplio<br/>soporte de protocolos legacy| F[JMeter]
+```
+
+## Errores comunes
+
+- **Ejecutar una prueba de carga sin un SLO definido.** El resultado es un número sin forma
+  de juzgar aprobado o fallido — define el objetivo primero, siempre.
+- **Probar la carga solo en el camino feliz.** El tráfico real incluye reintentos,
+  peticiones malformadas, y sesiones abandonadas — una prueba de carga que solo simula el
+  flujo de usuario ideal pasa por alto cómo se comporta el sistema bajo una mezcla de
+  tráfico realista.
+- **Probar la carga contra un entorno no representativo** (un entorno de staging reducido,
+  o uno con una caché caliente que producción no tendrá) y tratar los resultados como si se
+  mantuvieran en producción.
+- **Tratar una sola ejecución de prueba de carga como definitiva.** Las características de
+  rendimiento cambian a medida que el código cambia — una prueba de carga que se ejecutó una
+  vez antes de un gran lanzamiento y nunca se repitió deja de ser útil en el momento en que
+  se lanza la siguiente funcionalidad.
+
+## Puntos clave
+
+- El SLO viene antes que la herramienta — una prueba de carga sin un objetivo concreto
+  produce un número, no una respuesta.
+- La elección de herramienta sigue en gran parte la comodidad de scripting existente de tu
+  equipo (k6/JS, Locust/Python, Gatling/Scala) o las necesidades de amplitud de protocolo
+  (JMeter).
+- Las pruebas de carga no son una actividad única previa al lanzamiento — necesitan ser
+  repetibles y volver a ejecutarse a medida que el sistema cambia.

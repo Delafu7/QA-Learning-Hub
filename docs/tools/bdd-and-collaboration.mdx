@@ -1,0 +1,118 @@
+---
+title: BDD and Collaboration Tooling
+sidebar_position: 12
+description: Cucumber, Gherkin, and Reqnroll/SpecFlow — behavior-driven development tooling, and an honest look at when it earns its overhead.
+---
+
+# BDD and Collaboration Tooling
+
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={20} />
+
+**Last reviewed:** 2026-08
+
+## What this category solves
+
+Behavior-Driven Development (BDD) tooling lets acceptance criteria be written in a
+structured, semi-natural-language format (Given/When/Then, in **Gherkin** syntax) that's
+both readable by non-engineers and directly executable as automated tests via step
+definitions. This connects directly to [Requirements & Acceptance
+Criteria](/qa-process/requirements-acceptance-criteria) and the [three amigos
+practice](/qa-process/collaboration-agile-three-amigos) — the tooling exists to make
+collaboratively-written acceptance criteria directly runnable, not to translate them a
+second time into a separate technical test.
+
+<Callout type="pitfall">
+  BDD tooling is a genuine, honest trade-off, not a strict upgrade over conventional test code. The
+  extra layer (feature files + step definitions, instead of test code directly) has a real
+  maintenance cost, and its main benefit — genuine non-engineer collaboration on the Given/When/Then
+  scenarios — only materializes if non-engineers actually read and write them. A team that adopts
+  Gherkin syntax but where only engineers ever touch the feature files has paid the overhead without
+  the benefit.
+</Callout>
+
+## Comparison
+
+| Tool                             | Language ecosystem                                                     | Model             |
+| -------------------------------- | ---------------------------------------------------------------------- | ----------------- |
+| Cucumber                         | Multi-language (JS, Java, Ruby, and others)                            | Free, open-source |
+| Reqnroll (successor to SpecFlow) | .NET                                                                   | Free, open-source |
+| `playwright-bdd`                 | JavaScript/TypeScript, integrates Gherkin with Playwright specifically | Free, open-source |
+
+## The tools
+
+### Cucumber
+
+The original and most widely known BDD framework, with implementations across many
+languages — feature files written in Gherkin (`Given`/`When`/`Then`), each line mapped to a
+step definition function that contains the actual automation code. Available for
+JavaScript/TypeScript projects (including ones using Playwright under the hood in step
+definitions) as well as Java, Ruby, and others.
+
+**When NOT to use this:** for a team where acceptance criteria are already written and
+reviewed collaboratively in plain language (see [Requirements & Acceptance
+Criteria](/qa-process/requirements-acceptance-criteria)) but nobody outside engineering
+actually reads Gherkin feature files, the extra translation layer adds cost without its
+main intended benefit.
+
+Official docs: [cucumber.io](https://cucumber.io)
+
+### Reqnroll (successor to SpecFlow)
+
+The dominant BDD framework in the .NET ecosystem — functionally similar to Cucumber
+(Gherkin feature files, step definitions), with tooling specifically integrated into the
+.NET/Visual Studio toolchain. SpecFlow was the long-standing incumbent; Reqnroll is its
+actively maintained community-driven successor following SpecFlow's commercial changes.
+
+**When NOT to use this:** outside a .NET codebase, this isn't the relevant option — use
+Cucumber or a Playwright-specific integration instead.
+
+Official docs: [reqnroll.net](https://reqnroll.net)
+
+### `playwright-bdd`
+
+A community library that lets Gherkin feature files drive Playwright tests directly,
+without needing the full separate Cucumber.js framework — generating standard Playwright
+test files from feature files under the hood, so BDD-style scenarios can still use
+Playwright's own fixtures, parallelism, and reporting directly.
+
+**When NOT to use this:** if you don't have a genuine need for Gherkin's collaborative,
+natural-language format, writing Playwright tests directly (without a BDD layer at all) is
+simpler and has one less moving part.
+
+Official docs: [github.com/vitalets/playwright-bdd](https://github.com/vitalets/playwright-bdd)
+
+## How to choose
+
+```mermaid
+flowchart TD
+    A{Do non-engineers actually<br/>read/write acceptance criteria<br/>collaboratively today?} -->|No| B[Skip BDD tooling — write<br/>automated tests directly;<br/>the main benefit won't materialize]
+    A -->|Yes| C{Already invested in<br/>the three amigos practice<br/>and want criteria to be<br/>directly executable?}
+    C -->|No, not yet| D[Build the collaborative practice<br/>first — see Three Amigos —<br/>before adding tooling]
+    C -->|Yes| E{Using Playwright<br/>as the automation layer?}
+    E -->|Yes| F[playwright-bdd, or<br/>Cucumber.js]
+    E -->|.NET codebase| G[Reqnroll]
+```
+
+## Common mistakes
+
+- **Adopting Gherkin syntax as a stylistic choice without the actual collaborative practice
+  behind it.** Given/When/Then written and maintained solely by engineers provides no
+  benefit over plain, well-named test code — it's pure overhead in that case.
+- **Writing Gherkin scenarios that describe implementation steps instead of behavior**
+  ("Given I click the login button" instead of "Given I am logged in") — this couples
+  feature files to UI implementation details the same way [testing implementation
+  details](/playwright/level-4-professional-practice/anti-patterns-catalogue) does for
+  regular test code.
+- **Treating BDD tooling as a testing framework replacement** rather than a collaboration
+  layer on top of one — the step definitions still need the same good automation practices
+  (locators, waiting, data isolation) as any other Playwright test.
+
+## Key takeaways
+
+- BDD tooling's value depends entirely on genuine non-engineer collaboration on the
+  Given/When/Then scenarios — without that, it's overhead with no offsetting benefit.
+- `playwright-bdd` and Cucumber.js are the relevant options for JS/TS + Playwright teams;
+  Reqnroll is the .NET equivalent.
+- This connects directly to the [three amigos](/qa-process/collaboration-agile-three-amigos)
+  practice — the tooling makes collaboratively-written criteria executable, it doesn't
+  create the collaboration itself.

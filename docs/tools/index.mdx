@@ -1,0 +1,107 @@
+---
+title: Tools & Technology Landscape
+description: A decision-first map of the QA tooling landscape — what each category of tool actually does, how to choose, and when not to bother.
+---
+
+# Tools & Technology Landscape
+
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={20} />
+
+**Learning objectives.** Recognize the major categories of testing tooling a QA
+professional encounters on the job, understand what problem each category actually solves
+(not just its marketing pitch), and develop a decision process for choosing a tool instead
+of defaulting to whatever a previous team happened to use.
+
+**Prerequisites.** None specific, but this track assumes you already know _what_ you're
+testing (functional, API, performance, accessibility, etc.) from earlier tracks — this
+track is about the tooling layer on top of that knowledge, not a replacement for it.
+
+## Why this track exists
+
+Every other track on this site teaches a testing discipline — how to design test cases,
+how to structure an automation suite, how to test an API. This track is different: it's a
+map of the **tools an industry QA role actually touches**, organized by the problem each
+category solves rather than by brand name. Tool names and specific products change every
+few years; the underlying category of problem (how do we manage thousands of test cases,
+how do we know a release didn't regress performance, how do we prove a scan actually ran)
+does not.
+
+This track deliberately avoids prices, license tiers, and version numbers — those change
+constantly and go stale within months of being written. Instead, each page describes the
+**pricing model** (free/open-source, freemium, seat-based commercial, usage-based) so you
+can reason about cost structure without a number that's already wrong by the time you read
+it.
+
+<Callout type="qa-insight">
+  None of this content is sponsored, and no tool listed here paid for placement. Where multiple
+  tools solve the same problem, they're presented side by side with genuine trade-offs — including
+  cases where the honest answer is "you probably don't need a dedicated tool for this yet."
+</Callout>
+
+## How this track is organized
+
+Twelve category pages, each covering a distinct problem space:
+
+1. [Test management, ALM & traceability](/tools/test-management-alm-traceability) — plus a
+   dedicated practical page on [publishing automated results to a test management
+   tool](/tools/publishing-automated-results).
+2. [Load, stress & performance testing](/tools/load-and-performance-testing)
+3. [Network, connectivity & resilience testing](/tools/network-and-resilience-testing)
+4. [Cross-browser and mobile testing](/tools/cross-browser-and-mobile)
+5. [Security testing for QA](/tools/security-testing-for-qa)
+6. [Accessibility tooling](/tools/accessibility-tooling)
+7. [Visual/UI regression testing](/tools/visual-regression-testing)
+8. [Test data and environments](/tools/test-data-and-environments)
+9. [CI/CD for testing](/tools/ci-cd-for-testing)
+10. [Reporting and observability](/tools/reporting-and-observability)
+11. [BDD and collaboration tooling](/tools/bdd-and-collaboration)
+12. [Low-code and AI-assisted testing](/tools/low-code-and-ai-assisted-testing)
+
+Plus a cross-cutting page: [What the industry actually asks
+for](/tools/what-the-industry-actually-asks-for) — a synthesis of what shows up
+repeatedly in real QA job postings, mapped back to the categories above.
+
+## How to choose a tool: a decision process
+
+Before opening a comparison table, answer these in order — most tool selection mistakes
+come from skipping straight to feature comparison without first being honest about scale
+and constraints:
+
+```mermaid
+flowchart TD
+    A[Do you have a real, current problem<br/>this category of tool solves?] -->|No| B[Don't adopt one yet —<br/>revisit when the pain is real]
+    A -->|Yes| C{Does your team's existing<br/>toolchain already solve this<br/>adequately, even if imperfectly?}
+    C -->|Yes| D[Improve the existing setup<br/>before adding a new tool]
+    C -->|No| E{Open-source/free option<br/>viable for your scale<br/>and compliance needs?}
+    E -->|Yes| F[Start there — it's reversible<br/>and has no procurement cost]
+    E -->|No| G[Evaluate commercial options<br/>against concrete requirements,<br/>not feature checklists]
+    F --> H[Re-evaluate only when<br/>you hit a genuine limit]
+    G --> H
+```
+
+**A genuine limit** looks like: hitting a real scaling ceiling, needing a compliance
+feature the free option doesn't have, or spending more engineering time working around gaps
+than a paid tool would cost. "The commercial tool has more features" is not, by itself, a
+genuine limit — most teams use a small fraction of any tool's total feature surface.
+
+## Common mistakes
+
+- **Choosing a tool because a previous employer used it**, without evaluating whether it
+  fits this team's actual scale, budget, and constraints.
+- **Adopting a category of tool before the underlying practice exists.** Buying a test
+  management tool doesn't create a test strategy (see [Test Plan &
+  Strategy](/qa-process/test-plan-strategy)); buying a load-testing tool doesn't define
+  your performance SLOs. The tool amplifies existing practice — it doesn't substitute for
+  it.
+- **Treating a comparison table as the whole decision.** A feature matrix tells you what a
+  tool _can_ do; it doesn't tell you whether your team will actually use those features, or
+  whether the tool fits how your team already works.
+
+## Key takeaways
+
+- This track maps tooling by the problem it solves, not by brand — tools change, the
+  underlying categories don't.
+- No prices or version numbers are given deliberately, since both go stale fast; pricing
+  _models_ are described instead.
+- Before comparing tools, confirm the underlying practice and a real, current need already
+  exist — a tool amplifies practice, it doesn't create it.

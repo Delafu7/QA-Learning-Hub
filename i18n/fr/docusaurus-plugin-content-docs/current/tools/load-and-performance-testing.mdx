@@ -1,0 +1,140 @@
+---
+title: Test de Charge, de Stress et de Performance
+sidebar_position: 3
+description: k6, JMeter, Gatling, et Locust — comment choisir un outil de test de charge, et pourquoi le SLO vient avant l'outil.
+---
+
+# Test de Charge, de Stress et de Performance
+
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={20} />
+
+**Dernière révision :** 2026-08
+
+## Ce que cette catégorie résout
+
+Les tests fonctionnels répondent à « est-ce que cela fonctionne correctement pour un
+utilisateur ». Les outils de charge et de performance répondent à une question
+différente : « est-ce que cela fonctionne toujours correctement, et assez vite, sous un
+trafic concurrent réaliste ou de pointe ». Le **test de charge** simule le trafic attendu
+pour mesurer la performance normale ; le **test de stress** pousse au-delà du trafic
+attendu pour trouver le point de rupture et comment le système échoue (gracieusement, ou
+catastrophiquement). Les deux sont distincts d'une simple vérification de timing
+mono-utilisateur — les échecs intéressants (épuisement du pool de connexions, contention
+de verrous de base de données, croissance mémoire sous charge soutenue) n'apparaissent que
+sous concurrence.
+
+<Callout type="pitfall">
+  L'outil n'est pas la partie difficile. La partie difficile est de définir un Objectif de Niveau de
+  Service (SLO) — une cible concrète et convenue comme « latence p95 sous 300ms à 500 utilisateurs
+  concurrents » — *avant* d'écrire un seul test de charge. Un test de charge sans cible produit
+  juste un chiffre que personne ne peut juger bon ou mauvais. Pratiquez la définition du SLO
+  d'abord, délibérément, avant de toucher l'outil.
+</Callout>
+
+## Comparaison
+
+| Outil   | Modèle de scripting                           | Modèle                           | Meilleur ajustement                                                     |
+| ------- | --------------------------------------------- | -------------------------------- | ----------------------------------------------------------------------- |
+| k6      | JavaScript                                    | Open-source (+ cloud commercial) | Scripting convivial pour développeur/QA, forte intégration CI           |
+| JMeter  | Plans de test basés sur GUI (XML en dessous)  | Open-source                      | Établi de longue date, énorme support de protocoles, workflow GUI-first |
+| Gatling | DSL Scala (ou un DSL Java/Kotlin plus récent) | Open-source (+ commercial)       | Scénarios à haut débit, préférence pour code-comme-plan-de-test         |
+| Locust  | Python                                        | Open-source                      | Équipes natives Python, génération de charge distribuée                 |
+
+## Les outils
+
+### k6
+
+Les tests de charge sont écrits en JavaScript, exécutés depuis la ligne de commande, et
+conçus dès le départ pour s'intégrer dans un pipeline CI et pour sortir des métriques dans
+des formats qui alimentent des dashboards (Grafana, Datadog, etc.) — son modèle de
+scripting a tendance à sembler naturel aux équipes écrivant déjà du Playwright ou d'autre
+automatisation basée sur JS.
+
+**Quand NE PAS utiliser ceci :** les protocoles au-delà de HTTP/WebSocket/gRPC (certains
+protocoles hérités ou hautement spécialisés) ont un support plus étroit que l'écosystème
+de plugins de JMeter — vérifiez les besoins de protocole spécifiques contre la
+documentation actuelle d'abord.
+
+Documentation officielle : [k6.io](https://k6.io)
+
+### JMeter
+
+L'outil de test de charge open-source le plus établi, avec une GUI pour construire des
+plans de test et un énorme écosystème de plugins couvrant des protocoles bien au-delà de
+HTTP simple (JDBC, JMS, FTP, et bien d'autres via des plugins communautaires). Le workflow
+GUI-first est accessible pour les nouveaux venus mais les plans de test en XML sont plus
+difficiles à revoir en code et à diffier de façon significative qu'une alternative
+scriptée.
+
+**Quand NE PAS utiliser ceci :** si votre équipe veut que les tests de charge vivent en
+contrôle de version comme du code lisible et diffable aux côtés du reste de la suite de
+tests, un outil scripté (k6, Gatling, Locust) convient mieux à ce workflow que les plans
+de test XML de JMeter.
+
+Documentation officielle : [jmeter.apache.org](https://jmeter.apache.org)
+
+### Gatling
+
+Les tests de charge sont écrits dans un DSL basé sur Scala (un DSL Java/Kotlin plus récent
+est aussi disponible), conçu pour un débit élevé avec une utilisation de ressources
+relativement faible par utilisateur simulé — un choix courant quand une seule machine de
+génération de charge doit simuler de très grands nombres d'utilisateurs concurrents
+efficacement.
+
+**Quand NE PAS utiliser ceci :** si personne dans l'équipe n'a de familiarité
+Scala/JVM et que le DSL Java/Kotlin ne semble pas non plus un bon ajustement, la courbe
+d'apprentissage peut ne pas en valoir la peine face à une alternative basée sur
+JavaScript ou Python qui correspond aux compétences existantes de l'équipe.
+
+Documentation officielle : [gatling.io](https://gatling.io)
+
+### Locust
+
+Les tests de charge sont du Python pur — définissant le comportement utilisateur comme des
+classes/fonctions Python — et Locust distribue nativement la génération de charge à
+travers plusieurs processus/machines worker, ce qui en fait un ajustement naturel pour les
+équipes voulant générer une charge très élevée depuis une chaîne d'outils centrée sur
+Python.
+
+**Quand NE PAS utiliser ceci :** les caractéristiques de performance de Python sous très
+haute concurrence sur une seule machine peuvent nécessiter plus d'infrastructure de
+workers qu'une configuration Gatling équivalente pour la même charge cible — cela vaut la
+peine de benchmarker si le débit brut par machine est le facteur décisif.
+
+Documentation officielle : [locust.io](https://locust.io)
+
+## Comment choisir
+
+```mermaid
+flowchart TD
+    A[Définissez le SLO d'abord —<br/>cible de latence/débit<br/>à une concurrence spécifique] --> B{Langage de scripting<br/>dominant de l'équipe?}
+    B -->|JavaScript| C[k6]
+    B -->|Python| D[Locust]
+    B -->|À l'aise avec Scala/JVM| E[Gatling]
+    B -->|Préfère GUI, besoin d'un large<br/>support de protocoles hérités| F[JMeter]
+```
+
+## Erreurs courantes
+
+- **Exécuter un test de charge sans SLO défini.** Le résultat est un chiffre sans moyen de
+  juger succès ou échec — définissez toujours la cible d'abord.
+- **Tester la charge uniquement sur le chemin heureux.** Le trafic réel inclut des
+  réessais, des requêtes malformées, et des sessions abandonnées — un test de charge qui
+  ne simule que le flux utilisateur idéal manque comment le système se comporte sous un
+  mélange de trafic réaliste.
+- **Tester la charge contre un environnement non représentatif** (un environnement de
+  staging réduit, ou un avec un cache chaud que la production n'aura pas) et traiter les
+  résultats comme s'ils tiendraient en production.
+- **Traiter une seule exécution de test de charge comme définitive.** Les caractéristiques
+  de performance dérivent à mesure que le code change — un test de charge qui a tourné une
+  fois avant un grand lancement et n'a jamais été répété cesse d'être utile dès que la
+  fonctionnalité suivante est livrée.
+
+## Points clés
+
+- Le SLO vient avant l'outil — un test de charge sans cible concrète produit un chiffre,
+  pas une réponse.
+- Le choix d'outil suit largement l'aisance de scripting existante de votre équipe (k6/JS,
+  Locust/Python, Gatling/Scala) ou les besoins d'étendue de protocole (JMeter).
+- Le test de charge n'est pas une activité pré-lancement ponctuelle — il doit être
+  répétable et réexécuté à mesure que le système change.

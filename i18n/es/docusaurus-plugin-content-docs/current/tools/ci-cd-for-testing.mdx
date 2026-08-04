@@ -1,0 +1,128 @@
+---
+title: CI/CD para testing
+sidebar_position: 10
+description: GitHub Actions, GitLab CI, Jenkins, y CircleCI — comparando las principales plataformas de CI específicamente para ejecutar una suite de pruebas.
+---
+
+# CI/CD para testing
+
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={20} />
+
+**Última revisión:** 2026-08
+
+## Qué cubre esta categoría
+
+[Automatización en CI](/automation-foundations/automation-in-ci) y [Ejecutar Playwright en
+CI](/playwright/level-4-professional-practice/playwright-in-ci) cubren _cómo_ ejecutar bien
+una suite de pruebas en CI — cacheo, sharding, reintentos, reportes — en gran parte
+independientemente de qué plataforma la ejecute. Esta página compara las plataformas
+principales en sí mismas, ya que la elección normalmente se hace una vez, temprano, y es
+costosa de cambiar después.
+
+## Comparación
+
+| Plataforma     | Modelo                                                         | Formato de configuración                                    | Mejor encaje                                                                                                     |
+| -------------- | -------------------------------------------------------------- | ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| GitHub Actions | Nivel gratis + basado en uso, runners alojados o auto-alojados | YAML, archivos de workflow en el repo                       | Repos ya alojados en GitHub — fricción de configuración casi cero                                                |
+| GitLab CI      | Nivel gratis + basado en uso, runners alojados o auto-alojados | YAML, un solo `.gitlab-ci.yml`                              | Repos ya alojados en GitLab, integración estrecha con la suite DevOps más amplia de GitLab                       |
+| Jenkins        | Gratis, código abierto, auto-alojado                           | `Jenkinsfile` basado en Groovy, o jobs configurados por GUI | Equipos que necesitan control total de infraestructura, o con inversión existente en Jenkins                     |
+| CircleCI       | Nivel gratis + basado en uso, alojado                          | YAML, `.circleci/config.yml`                                | Agnóstico de plataforma (funciona con GitHub, GitLab, Bitbucket), funcionalidades maduras de cacheo/orquestación |
+
+## Las herramientas
+
+### GitHub Actions
+
+Si tu código ya está alojado en GitHub, este es normalmente el camino de menor resistencia
+— los workflows son archivos YAML que viven directamente en el repo, disparados por los
+mismos eventos push/PR que la propia configuración de CI de este sitio (ver el propio
+`.github/workflows/` del repositorio) ya usa como ejemplo. Un gran marketplace de acciones
+preconstruidas cubre la mayoría de las necesidades comunes (configurar Node, cachear
+dependencias, subir artefactos) sin escribir scripting personalizado.
+
+**Cuándo NO usar esto:** si tu código no está alojado en GitHub, no hay ventaja en
+adoptarlo — elige la plataforma de CI que coincida con tu host de código real, o una opción
+agnóstica de plataforma (CircleCI) si necesitas flexibilidad entre hosts.
+
+Documentación oficial: [docs.github.com/actions](https://docs.github.com/en/actions)
+
+### GitLab CI
+
+El CI/CD integrado de GitLab, configurado vía un solo archivo `.gitlab-ci.yml`,
+estrechamente integrado con el resto de la plataforma DevOps de GitLab (seguimiento de
+incidencias, merge requests, registro de contenedores) si tu equipo ya usa GitLab para
+esas cosas. Funcionalmente comparable a GitHub Actions para el trabajo central de ejecutar
+una suite de pruebas.
+
+**Cuándo NO usar esto:** misma lógica que GitHub Actions al revés — su principal ventaja es
+la integración estrecha con un flujo de trabajo alojado en GitLab; hay poca razón para
+adoptarlo para un repo alojado en GitHub.
+
+Documentación oficial: [docs.gitlab.com/ee/ci](https://docs.gitlab.com/ee/ci/)
+
+### Jenkins
+
+Gratis, de código abierto, y auto-alojado — lo que significa que tu organización ejecuta y
+mantiene el propio servidor de CI, a cambio de control completo sobre infraestructura,
+plugins, y configuración. Precede al modelo de CI-alojado-como-servicio que siguen la
+mayoría de las otras opciones de esta página, y sigue siendo común en organizaciones más
+grandes o con más infraestructura, especialmente aquellas con inversión existente en
+Jenkins.
+
+**Cuándo NO usar esto:** para un equipo pequeño sin capacidad dedicada de
+infraestructura/DevOps, la sobrecarga operativa de ejecutar y mantener tu propio servidor
+Jenkins normalmente no vale la pena frente a una opción alojada — el CI alojado existe
+específicamente para eliminar esa carga.
+
+Documentación oficial: [www.jenkins.io](https://www.jenkins.io)
+
+### CircleCI
+
+Una plataforma de CI alojada que funciona a través de múltiples hosts de código (GitHub,
+GitLab, Bitbucket) en vez de estar atada a uno, con funcionalidades maduras de cacheo,
+orquestación, y paralelismo que históricamente estuvieron por delante de algunos
+competidores — una elección razonable cuando quieres una plataforma de CI dedicada
+independiente de tu host de código, o necesitas soportar múltiples hosts.
+
+**Cuándo NO usar esto:** si el propio CI integrado de tu host de código (GitHub Actions,
+GitLab CI) ya cubre tus necesidades, añadir una plataforma separada es superficie extra sin
+un beneficio claro.
+
+Documentación oficial: [circleci.com](https://circleci.com)
+
+## Cómo elegir
+
+```mermaid
+flowchart TD
+    A{¿Dónde está alojado tu código?} -->|GitHub| B{¿Necesitas infraestructura<br/>que no controlas y que<br/>el CI alojado no puede proveer?}
+    A -->|GitLab| C[GitLab CI — nativo,<br/>estrechamente integrado]
+    A -->|En otro lugar / múltiples hosts| D[CircleCI]
+    B -->|No| E[GitHub Actions —<br/>camino de menor resistencia]
+    B -->|Sí, necesita control total<br/>de infraestructura| F[Jenkins, auto-alojado]
+```
+
+## Errores comunes
+
+- **Elegir una plataforma de CI de forma aislada de la práctica subyacente.** La
+  plataforma ejecuta tu pipeline; la [estrategia de cacheo, sharding, y
+  reintentos](/playwright/level-4-professional-practice/playwright-in-ci) importa mucho
+  más para la velocidad y fiabilidad real de la suite que qué plataforma elegiste.
+- **Auto-alojar Jenkins sin la capacidad operativa de mantenerlo**, terminando con un
+  servidor de CI inestable y mal mantenido que socava la confianza en todo el pipeline —
+  ver [Ignorar fallos](/reference/anti-patterns-catalogue) para lo que pasa cuando la señal
+  del CI deja de ser confiable.
+- **Cambiar de plataforma de CI sin una razón concreta.** El costo de migración (reescribir
+  cada configuración de pipeline) es real; "la otra plataforma tiene una interfaz más
+  bonita" rara vez lo justifica una vez que una plataforma ya está funcionando.
+
+## Puntos clave
+
+- Para la mayoría de los equipos, la elección de plataforma de CI se sigue directamente de
+  dónde ya está alojado el código (GitHub → GitHub Actions, GitLab → GitLab CI) — luchar
+  contra ese valor por defecto necesita una razón concreta.
+- Jenkins intercambia la conveniencia alojada por control total de infraestructura — vale
+  la pena principalmente para equipos con inversión existente o requisitos de
+  infraestructura específicos.
+- La plataforma es en gran parte un contenedor para las prácticas cubiertas en
+  [Automatización en CI](/automation-foundations/automation-in-ci) y [Ejecutar Playwright
+  en CI](/playwright/level-4-professional-practice/playwright-in-ci) — esas prácticas
+  importan más que la plataforma en sí.

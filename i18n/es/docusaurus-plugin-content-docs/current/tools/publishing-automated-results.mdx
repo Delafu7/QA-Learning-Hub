@@ -1,0 +1,118 @@
+---
+title: 'Publicar resultados automatizados en una herramienta de gestión de pruebas'
+sidebar_position: 2
+description: La mecánica práctica de enviar resultados de pruebas de CI a una herramienta de gestión de pruebas vía API — un complemento a la página de categoría de gestión de pruebas.
+---
+
+# Publicar resultados automatizados en una herramienta de gestión de pruebas
+
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={20} />
+
+**Última revisión:** 2026-08
+
+## Por qué importa en el trabajo real de QA
+
+Una [herramienta de gestión de pruebas](/tools/test-management-alm-traceability) es más
+valiosa cuando refleja la realidad automáticamente — la entrada manual de resultados es
+lenta, fácil de olvidar, y rápidamente se desincroniza de lo que el CI realmente ejecutó.
+Casi cada herramienta de gestión de pruebas convencional expone una API REST
+específicamente para esto: resultados de pruebas automatizadas, subidos desde el CI,
+adjuntados a una ejecución de pruebas, enlazados de vuelta a los casos de prueba
+específicos que cubren.
+
+## La forma general de la integración
+
+Independientemente de a qué herramienta estés publicando, la mecánica es consistente:
+
+1. **Salida estructurada del ejecutor de pruebas** — la mayoría de los frameworks
+   (Playwright incluido) pueden emitir resultados como JUnit XML o un formato estructurado
+   similar, no solo salida de consola legible por humanos.
+2. **Un mapeo entre pruebas automatizadas e IDs de casos de prueba manuales** — la
+   herramienta necesita saber que `checkout.spec.ts > applies a valid discount code`
+   corresponde al caso de prueba `C1234` en su propio sistema. Este mapeo normalmente se
+   mantiene mediante una convención de nomenclatura, una etiqueta, o un ID incrustado en el
+   título de la prueba.
+3. **Una llamada a la API (o herramienta CLI) que sube los resultados** — creando una nueva
+   ejecución de pruebas (o actualizando una existente) y marcando cada caso mapeado como
+   aprobado/fallido, normalmente como un paso en el pipeline de CI después de que las
+   pruebas terminan.
+
+```mermaid
+flowchart LR
+    A[Ejecución de pruebas de Playwright] --> B[Archivo de resultados JUnit/JSON]
+    B --> C[Herramienta CLI o llamada API<br/>en CI, después de la ejecución]
+    C --> D[Herramienta de gestión de pruebas:<br/>ejecución nueva/actualizada,<br/>cada caso marcado aprobado/fallido]
+```
+
+## Un ejemplo resuelto: salida JUnit a una API REST genérica
+
+```ts
+// playwright.config.ts
+export default defineConfig({
+  reporter: [['junit', { outputFile: 'results/junit.xml' }], ['list']],
+});
+```
+
+```yaml
+# .github/workflows/ci.yml (relevant step only)
+- name: Run tests
+  run: npx playwright test
+  continue-on-error: true # publish results even if some tests failed
+
+- name: Publish results to test management tool
+  run: |
+    curl -X POST "https://your-instance.example.com/api/v2/runs/import" \
+      -H "Authorization: Bearer ${{ secrets.TEST_MGMT_API_TOKEN }}" \
+      -H "Content-Type: application/xml" \
+      --data-binary @results/junit.xml
+```
+
+El endpoint exacto, el esquema de autenticación, y el formato de payload difieren por
+herramienta (algunas quieren JUnit XML directamente, algunas quieren un payload JSON que
+construyes al parsear primero el archivo JUnit, algunas proporcionan un CLI oficial que
+envuelve la llamada a la API) — siempre sigue la documentación actual de la API de esa
+herramienta específica en vez de asumir que esta forma genérica coincide exactamente.
+
+## Mapear pruebas automatizadas a IDs de casos de prueba
+
+La convención más común es incrustar el ID del caso de la herramienta de gestión de pruebas
+directamente en el título de la prueba de Playwright, y luego hacer que el paso de
+publicación lo extraiga:
+
+```ts
+test('C1234: applies a valid discount code at checkout', async ({ page }) => {
+  // ...
+});
+```
+
+Las integraciones oficiales de algunas herramientas soportan esto de fábrica; otras
+requieren un pequeño script para parsear títulos y construir el mapeo antes de llamar a la
+API. De cualquier forma, el mapeo necesita ser **explícito y visible en el código de la
+prueba** — un mapeo implícito mantenido solo en la memoria de alguien o en una hoja de
+cálculo separada se rompe la primera vez que se renombra una prueba.
+
+## Errores comunes
+
+- **Publicar solo en caso de éxito, saltándose silenciosamente las ejecuciones
+  fallidas.** El punto entero es la visibilidad de lo que realmente pasó — un paso de
+  publicación que solo se ejecuta en builds verdes oculta exactamente la información (los
+  fallos) que más importa. Usa `continue-on-error` o equivalente para que el paso de
+  publicación se ejecute independientemente del resultado de la prueba.
+- **Codificar tokens de API en el archivo del pipeline en vez de usar secretos de CI.** Los
+  tokens de API de gestión de pruebas son credenciales — trátalos con el mismo cuidado que
+  cualquier otro secreto (ver [Automatización en CI](/automation-foundations/automation-in-ci)).
+- **Dejar que la convención de mapeo de IDs se desvíe** (algunas pruebas etiquetadas, otras
+  no, formatos de ID inconsistentes) hasta que la integración silenciosamente deje de cubrir
+  grandes partes de la suite. Trata un mapeo faltante como algo que hay que notar y
+  corregir, no como una brecha rutinaria.
+
+## Puntos clave
+
+- La forma de la integración es consistente entre herramientas: salida estructurada →
+  mapeo de ID → una llamada API/CLI en CI — pero el endpoint exacto y el formato de
+  payload es específico de cada herramienta, así que siempre comprueba la documentación
+  oficial actual.
+- Publica resultados independientemente del resultado de aprobado/fallido — la visibilidad
+  de los fallos es el punto real.
+- Mantén el mapeo de prueba automatizada a ID de caso explícito y en el propio código de la
+  prueba, no en un documento separado y propenso a desviarse.

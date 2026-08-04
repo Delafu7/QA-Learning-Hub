@@ -1,0 +1,122 @@
+---
+title: Lo que la industria realmente pide
+sidebar_position: 14
+description: Una síntesis transversal de lo que aparece repetidamente en ofertas de trabajo reales de QA, mapeado de vuelta a las categorías de herramientas de este track.
+---
+
+# Lo que la industria realmente pide
+
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={15} />
+
+**Última revisión:** 2026-08
+
+## Por qué existe esta página
+
+Cada otra página de este track cubre una categoría de herramienta en profundidad. Esta
+página da un paso atrás y mira a través de las categorías, al patrón que aparece
+repetidamente en ofertas de trabajo reales de QA/SDET — qué combinaciones de habilidades y
+herramientas realmente se piden juntas, y cuáles de las categorías de este track son
+expectativas casi universales frente a genuinamente especializadas/opcionales.
+
+## La línea de base casi universal
+
+A través de roles de QA y SDET en la mayoría de las empresas, independientemente de la
+industria, estas aparecen de forma lo suficientemente consistente como para tratarlas como
+requisitos básicos:
+
+- **Un framework de automatización moderno** — Playwright, Cypress, o Selenium (Playwright
+  y Cypress han desplazado sustancialmente a Selenium en ofertas más nuevas, aunque la
+  experiencia con Selenium sigue apareciendo ampliamente dada su larga base instalada).
+- **Fundamentos de testing de API** — entender REST, códigos de estado, y ser capaz de
+  escribir pruebas a nivel de API, no solo de UI (ver el [track de Testing de
+  API](/api-testing)).
+- **Git y una plataforma de CI/CD** — fluidez en control de versiones y al menos
+  comprensión conceptual de cómo se ejecutan las pruebas en un pipeline (ver [CI/CD para
+  testing](/tools/ci-cd-for-testing) y [Automatización en
+  CI](/automation-foundations/automation-in-ci)).
+- **Un lenguaje de programación** — JavaScript/TypeScript (fuertemente correlacionado con
+  el propio auge de Playwright), Python, o Java son los tres que aparecen más a menudo,
+  aproximadamente en ese orden de frecuencia en ofertas recientes, aunque esto varía por
+  región e industria.
+- **Fluidez en proceso Agile/Scrum** — comprensión de sprints, ceremonias, y cómo QA se
+  integra en un equipo ágil (ver [Colaboración y Tres
+  Amigos](/qa-process/collaboration-agile-three-amigos)).
+
+## Frecuentemente solicitado, pero más situacional
+
+Estos aparecen lo suficientemente a menudo como para valer la pena tener exposición a
+ellos, pero dependen más de la empresa/industria específica que la línea de base de arriba:
+
+- **Una herramienta de gestión de pruebas específica** — a menudo la que la empresa
+  contratante ya usa (Jira/Xray siendo extremadamente común dada la propia cuota de
+  mercado de Jira), en vez de una expectativa universal de un producto particular. Ver
+  [Gestión de Pruebas, ALM y Trazabilidad](/tools/test-management-alm-traceability).
+- **Testing de rendimiento/carga** — más común en ofertas para productos a mayor escala o
+  con más infraestructura; menos universal para equipos de producto más pequeños. Ver
+  [Pruebas de Carga, Estrés y Rendimiento](/tools/load-and-performance-testing).
+- **Conocimiento de testing de accesibilidad** — cada vez más común, particularmente para
+  productos orientados al consumidor, trabajo del sector público (donde los requisitos
+  legales de accesibilidad son a menudo explícitos), y organizaciones más grandes con
+  estándares de accesibilidad dedicados. Ver [Herramientas de
+  Accesibilidad](/tools/accessibility-tooling).
+- **Fundamentos de testing de seguridad** — más común en fintech, salud, y otras
+  industrias reguladas/de alta sensibilidad que en empresas de producto generales. Ver
+  [Testing de Seguridad para QA](/tools/security-testing-for-qa).
+- **Experiencia con BDD/Gherkin** — común en organizaciones con una cultura BDD
+  establecida (a menudo visible en que la oferta de trabajo mencione directamente
+  Cucumber/SpecFlow/Gherkin), rara en otros lugares. Ver [Herramientas de BDD y
+  Colaboración](/tools/bdd-and-collaboration).
+- **Testing móvil (Appium o una nube de dispositivos)** — casi un requisito para empresas
+  con una app móvil nativa significativa, en gran parte irrelevante para productos solo
+  web. Ver [Testing Entre Navegadores y Móvil](/tools/cross-browser-and-mobile).
+
+## Rara vez un requisito estricto, pero un diferenciador genuino
+
+- **Experiencia con herramientas de regresión visual** — rara vez listada como requisito
+  estricto, pero la familiaridad con el concepto y al menos una herramienta (incluso solo
+  el propio `toHaveScreenshot` de Playwright) diferencia a un candidato en entrevistas para
+  roles sensibles al diseño de producto.
+- **Testing de contrato (Pact o similar)** — mayormente relevante en organizaciones con
+  arquitecturas de microservicios genuinas y ciclos de despliegue independientes; rara vez
+  esperado fuera de ese contexto, pero una señal fuerte de madurez de ingeniería cuando
+  aparece.
+- **Exposición a chaos engineering / testing de resiliencia** — todavía una habilidad
+  bastante nicho fuera de organizaciones más grandes con mucha infraestructura, pero un
+  diferenciador genuino donde aplica.
+
+## Cómo leer una oferta de trabajo contra este mapa
+
+```mermaid
+flowchart TD
+    A[Lee la lista de herramientas de la oferta] --> B{¿Las herramientas listadas son<br/>mayormente de la línea base<br/>casi universal de arriba?}
+    B -->|Sí| C[Un rol de QA/SDET bastante estándar —<br/>enfoca la preparación en profundidad<br/>de framework y fundamentos]
+    B -->|No, cargado hacia una categoría<br/>especializada, ej. seguridad, carga,<br/>móvil| D[Un rol con un enfoque de dominio<br/>específico — vale la pena investigar<br/>ese dominio específicamente<br/>antes de entrevistar]
+    B -->|Lista muchas herramientas desconectadas<br/>entre categorías| E[Posiblemente un rol amplio/indefinido,<br/>o una oferta escrita sin<br/>mucha precisión — haz preguntas<br/>aclaratorias sobre el trabajo diario real]
+```
+
+## Errores comunes
+
+- **Intentar aprender cada herramienta de todo este track antes de aplicar a
+  trabajos.** La línea base casi universal importa mucho más que la cobertura amplia de
+  herramientas — profundidad en Playwright (u otro framework moderno) más testing de API
+  más fundamentos de CI/CD cubre la gran mayoría de las ofertas.
+- **Asumir que la lista exacta de herramientas de una oferta de trabajo es un filtro
+  estricto.** Muchas ofertas listan la cadena de herramientas actual de una empresa como
+  contexto agradable de tener, no un requisito estricto — los fundamentos genuinos de
+  testing se transfieren entre herramientas específicas mucho más de lo que la experiencia
+  específica de una herramienta se transfiere entre fundamentos.
+- **Ignorar completamente las categorías situacionales** si te diriges a una industria
+  específica (fintech, salud, e-commerce con una app nativa) donde una de ellas es en
+  realidad casi universal _para esa industria_, aunque sea opcional a nivel de industria
+  general.
+
+## Puntos clave
+
+- Un pequeño conjunto de habilidades (un framework moderno, testing de API, Git/CI, un
+  lenguaje de programación, fluidez ágil) aparece de forma casi universal — prioriza la
+  profundidad ahí primero.
+- La mayoría de las categorías de este track son genuinamente situacionales, correlacionadas
+  con la industria y escala de la empresa en vez de esperadas universalmente.
+- Lee la lista de herramientas específica de una oferta de trabajo como una señal sobre el
+  enfoque real del rol, no como una lista de verificación para completar por completo antes
+  de aplicar.

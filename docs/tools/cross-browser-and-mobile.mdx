@@ -1,0 +1,129 @@
+---
+title: Cross-Browser and Mobile Testing
+sidebar_position: 5
+description: Real-device and cloud-grid options for cross-browser and mobile coverage — BrowserStack, Sauce Labs, LambdaTest, and Appium.
+---
+
+# Cross-Browser and Mobile Testing
+
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={20} />
+
+**Last reviewed:** 2026-08
+
+## What this category solves
+
+Playwright's own [mobile emulation](/playwright/level-3-advanced/component-mobile-multi-context)
+runs Chromium/WebKit with a mobile viewport and touch events — a strong proxy for
+responsive-layout bugs, but not the real mobile Safari/Chrome app on real hardware, and not
+a real Internet Explorer/legacy-browser engine at all. This category covers tools that
+provide **real browser engines and real (or realistic virtual) devices**, either as a cloud
+grid you connect to remotely, or as physical/emulated device farms — for the cases where an
+emulated proxy genuinely isn't good enough.
+
+## Comparison
+
+| Tool             | Model                                        | Real devices?                                          | Best fit                                                       |
+| ---------------- | -------------------------------------------- | ------------------------------------------------------ | -------------------------------------------------------------- |
+| BrowserStack     | Cloud grid, commercial (usage/seat-based)    | Yes — real device cloud                                | Broadest device/browser matrix, mature integrations            |
+| Sauce Labs       | Cloud grid, commercial (usage/seat-based)    | Yes — real device cloud                                | Similar breadth, strong CI/analytics integrations              |
+| LambdaTest       | Cloud grid, commercial (usage/seat-based)    | Mix of real and virtual                                | Often a lower-cost entry point into cloud grids                |
+| Appium           | Open-source automation framework, not a grid | N/A — connects to whatever device/emulator you provide | Native/hybrid mobile app automation, not just mobile web       |
+| Local device lab | Physical devices you own                     | Yes                                                    | Small, fixed device matrix; zero recurring cost after purchase |
+
+## The tools
+
+### BrowserStack
+
+A cloud grid providing access to real browsers on real operating systems and real physical
+mobile devices, reachable remotely from your test suite (including Playwright, Selenium,
+and Appium-based suites) without maintaining any device or VM infrastructure yourself.
+
+**When NOT to use this:** for a small team whose actual user base is concentrated on a
+narrow set of modern browsers, the cost of a broad device-cloud subscription may not be
+justified — [Playwright's own multi-browser
+projects](/playwright/level-2-structuring-a-suite/playwright-config) already cover
+Chromium/Firefox/WebKit on desktop for free.
+
+Official docs: [www.browserstack.com](https://www.browserstack.com)
+
+### Sauce Labs
+
+Functionally similar to BrowserStack — a real-device and real-browser cloud grid — with its
+own strengths in analytics/reporting and CI integrations; the choice between the two often
+comes down to specific integration needs, pricing structure, or existing organizational
+relationships rather than a clear technical winner.
+
+**When NOT to use this:** same caveat as BrowserStack — confirm the actual need for
+real-device breadth before committing to a recurring cloud-grid cost.
+
+Official docs: [saucelabs.com](https://saucelabs.com)
+
+### LambdaTest
+
+Another cloud grid offering a mix of real and virtual devices/browsers, generally
+positioned as a lower-cost entry point relative to the two more established players above —
+worth evaluating if budget is the primary constraint and the specific device matrix you
+need is covered.
+
+**When NOT to use this:** if a specific device or browser version your users need isn't in
+the current matrix, verify coverage directly against current documentation before
+committing — device/browser matrices vary and change over time across all these providers.
+
+Official docs: [www.lambdatest.com](https://www.lambdatest.com)
+
+### Appium
+
+An open-source automation framework (not a device cloud) for driving native and hybrid
+mobile applications — not mobile web pages in a browser, but actual installed apps — using
+a WebDriver-based protocol. Commonly paired with a device cloud (BrowserStack, Sauce Labs)
+or a local emulator/simulator for the actual device access.
+
+**When NOT to use this:** for testing a mobile _website_ (not a native app), Playwright's
+own mobile emulation or a cloud grid's mobile browser access is a better fit — Appium's
+value is specifically native/hybrid app automation.
+
+Official docs: [appium.io](https://appium.io)
+
+### A local device lab
+
+For a small, fixed set of devices that matter most to your actual users, owning a handful
+of physical phones/tablets and testing directly on them has no recurring cost and no
+network-dependency concerns — genuinely reasonable for a small team with a well-known,
+narrow device matrix.
+
+**When NOT to use this:** this doesn't scale past a handful of devices — maintaining,
+charging, and OS-updating a large physical device matrix becomes its own ongoing
+operational burden that a cloud grid exists specifically to avoid.
+
+## How to choose
+
+```mermaid
+flowchart TD
+    A{Testing a native/hybrid<br/>mobile app, or a website?} -->|Native/hybrid app| B[Appium, paired with<br/>a device cloud or emulator]
+    A -->|Website| C{Does Playwright's built-in<br/>mobile emulation +<br/>Chromium/Firefox/WebKit<br/>cover your real user base?}
+    C -->|Yes| D[Stick with Playwright's<br/>built-in projects — no<br/>extra tool needed]
+    C -->|No — need real Safari/iOS,<br/>legacy browsers, or specific<br/>real devices| E{Budget for a<br/>commercial cloud grid?}
+    E -->|Yes| F[BrowserStack, Sauce Labs,<br/>or LambdaTest]
+    E -->|No, narrow fixed device set| G[Local device lab]
+```
+
+## Common mistakes
+
+- **Paying for a broad device cloud without first checking whether Playwright's built-in
+  multi-browser/mobile-emulation coverage is already sufficient.** It often is, especially
+  early on.
+- **Testing on every device in a cloud grid's matrix "because it's available."** Prioritize
+  by actual user analytics (which browsers/devices your real users use) rather than
+  exhaustively covering every option a tool happens to offer.
+- **Confusing mobile web testing with native app testing** and reaching for Appium when the
+  actual target is a responsive website, or vice versa.
+
+## Key takeaways
+
+- Playwright's own emulation is a strong first line of defense and often sufficient — cloud
+  device grids exist for the cases where real hardware/real browser engines genuinely
+  matter.
+- Appium is specifically for native/hybrid mobile apps, not mobile websites — don't reach
+  for it by default.
+- Scope real-device coverage to your actual user base's analytics, not to a grid's full
+  catalogue.

@@ -1,0 +1,121 @@
+---
+title: Rapports et Observabilité
+sidebar_position: 11
+description: Allure Report, ReportPortal, et alimenter les résultats de test vers des plateformes d'observabilité plus larges comme Datadog et Grafana.
+---
+
+# Rapports et Observabilité
+
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={20} />
+
+**Dernière révision :** 2026-08
+
+## Ce que cette catégorie couvre
+
+[Rapporteurs Personnalisés, Traces, et Vidéo](/playwright/level-3-advanced/reporters-tracing-video)
+couvre les propres rapporteurs intégrés de Playwright (`list`, `html`, `json`, `junit`) et
+quand en construire un personnalisé. Cette page couvre les plateformes dédiées de
+rapports/analytics qui se situent au-dessus des résultats de test bruts — transformant la
+sortie d'une exécution individuelle en tendances dans le temps, suivi des tests
+instables, et dashboards que d'autres parties prenantes (pas juste les ingénieurs lisant
+un log CI) peuvent réellement utiliser.
+
+## Comparaison
+
+| Outil                                                     | Modèle                                                            | Ce que ça ajoute                                                                                                                                  |
+| --------------------------------------------------------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Allure Report                                             | Gratuit, open-source                                              | Rapports HTML riches et structurés avec historique/tendances entre exécutions                                                                     |
+| ReportPortal                                              | Gratuit, open-source (+ cloud commercial/support)                 | Regroupement de défaillances assisté par IA, dashboards d'équipe, rapports en temps réel pendant une exécution                                    |
+| Datadog / Grafana (plateformes d'observabilité générales) | Commercial (Datadog) / open-source gratuit + commercial (Grafana) | Résultats de test comme un signal parmi d'autres aux côtés des métriques/logs/traces applicatifs, pour les équipes utilisant déjà ces plateformes |
+
+## Les outils
+
+### Allure Report
+
+Génère des rapports HTML riches et structurés depuis la sortie de la plupart des
+frameworks de test majeurs (Playwright inclus), avec des fonctionnalités intégrées que le
+propre rapporteur `html` de Playwright n'a pas par défaut — graphiques de tendance
+historique à travers plusieurs exécutions, regroupement catégorisé des défaillances, et
+support de pièces jointes (captures, logs) organisées par test. Un chemin de mise à niveau
+courant une fois qu'une équipe dépasse la vue mono-exécution du rapporteur HTML par
+défaut.
+
+**Quand NE PAS utiliser ceci :** si le rapporteur HTML intégré de Playwright répond déjà
+à vos besoins (les résultats d'une seule exécution, navigables localement ou dans les
+artefacts CI), ajouter Allure est un outillage supplémentaire pour une capacité
+(tendances historiques) dont vous n'avez peut-être pas encore besoin.
+
+Documentation officielle : [allurereport.org](https://allurereport.org)
+
+### ReportPortal
+
+Un service dédié de rapports de test (auto-hébergé ou cloud commercial) avec des rapports
+en temps réel pendant l'exécution des tests (pas juste après leur achèvement), un
+regroupement assisté par IA des défaillances similaires (utile pour repérer un problème
+systémique affectant de nombreux tests à la fois), et des dashboards orientés équipe.
+Plus d'infrastructure à exécuter/maintenir que le modèle de génération de rapports
+d'Allure.
+
+**Quand NE PAS utiliser ceci :** les fonctionnalités de temps réel pendant l'exécution et
+de regroupement de défaillances sont véritablement précieuses à l'échelle d'une grande
+suite fréquemment exécutée avec de nombreux contributeurs — pour une suite plus petite,
+c'est probablement plus de surcharge opérationnelle que le besoin de rapports ne
+justifie.
+
+Documentation officielle : [reportportal.io](https://reportportal.io)
+
+### Plateformes d'observabilité générales (Datadog, Grafana, et similaires)
+
+Pour les organisations utilisant déjà une plateforme d'observabilité applicative
+(métriques, logs, traces) pour la surveillance de production, alimenter les résultats de
+test comme une source de données supplémentaire permet aux tendances de test de vivre aux
+côtés des données de santé applicative dans les mêmes dashboards — utile pour corréler,
+disons, un pic de défaillances de tests instables avec un changement d'infrastructure, ou
+suivre les tendances de durée de suite de la même façon que vous suivriez la latence d'une
+API.
+
+**Quand NE PAS utiliser ceci :** si votre organisation n'utilise pas déjà une de ces
+plateformes pour d'autres besoins, en adopter une uniquement pour les rapports de test est
+une surcharge significative — un outil spécifique aux tests (Allure, ReportPortal) est un
+ajustement mieux cadré.
+
+Documentation officielle : [docs.datadoghq.com](https://docs.datadoghq.com) /
+[grafana.com/docs](https://grafana.com/docs/)
+
+## Comment choisir
+
+```mermaid
+flowchart TD
+    A{Le rapporteur HTML intégré<br/>de Playwright suffit-il<br/>pour vos besoins actuels?} -->|Oui| B[Restez avec le rapporteur<br/>intégré — aucun outil<br/>supplémentaire nécessaire]
+    A -->|Non, besoin d'historique/tendances| C{L'équipe utilise-t-elle déjà<br/>une plateforme d'observabilité<br/>générale?}
+    C -->|Oui| D[Alimentez les résultats vers cette<br/>plateforme — Datadog/Grafana]
+    C -->|Non| E{Besoin de rapports en temps réel<br/>pendant l'exécution et de regroupement<br/>de défaillances à l'échelle?}
+    E -->|Oui| F[ReportPortal]
+    E -->|Non, veut juste des rapports<br/>HTML historiques plus riches| G[Allure Report]
+```
+
+## Erreurs courantes
+
+- **Adopter une plateforme de rapports dédiée avant de réellement sentir les limites du
+  rapporteur intégré.** Un rapport HTML mono-exécution suffit véritablement pour de
+  nombreuses équipes, particulièrement les plus petites ou les suites en phase précoce.
+- **Générer des rapports riches que personne ne regarde réellement.** La valeur d'un
+  dashboard réside dans le fait d'être vérifié régulièrement — voir [Métriques Qui Aident
+  et Métriques Qui Trompent](/qa-process/metrics) pour le même principe appliqué à tout
+  effort de rapports.
+- **Exécuter une plateforme auto-hébergée (ReportPortal, Grafana) sans la capacité
+  opérationnelle de la maintenir**, se retrouvant avec des dashboards obsolètes ou peu
+  fiables qui érodent la confiance plutôt que de la construire.
+
+## Points clés
+
+- Les rapporteurs intégrés de Playwright suffisent véritablement pour beaucoup de cas
+  d'usage — recourez à une plateforme dédiée quand vous avez spécifiquement besoin de
+  tendances historiques, de dashboards d'équipe, ou d'intégration avec une observabilité
+  plus large.
+- Allure ajoute des rapports historiques plus riches avec une surcharge opérationnelle
+  modeste ; ReportPortal ajoute des fonctionnalités temps réel/regroupement à un coût
+  opérationnel plus élevé.
+- Si votre organisation exécute déjà une plateforme d'observabilité générale, y alimenter
+  les résultats de test peut être plus efficace que d'adopter un outil séparé spécifique
+  aux tests.

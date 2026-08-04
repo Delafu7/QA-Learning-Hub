@@ -1,0 +1,126 @@
+---
+title: Low-Code and AI-Assisted Testing
+sidebar_position: 13
+description: Katalon, mabl, and Testim/Tricentis Testim — an honest look at low-code and AI-assisted automation tools, and where they fit next to Playwright.
+---
+
+# Low-Code and AI-Assisted Testing
+
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={20} />
+
+**Last reviewed:** 2026-08
+
+## What this category is, honestly
+
+Low-code/AI-assisted tools let tests be authored primarily by recording interactions
+and/or describing behavior in natural language, rather than writing code directly, often
+with "self-healing" locators that use AI/heuristics to adapt automatically when the UI
+changes slightly. This is a genuinely useful category for specific situations — and also
+one of the most heavily marketed, hype-prone corners of the testing tool landscape. This
+page tries to separate the real capability from the pitch.
+
+<Callout type="qa-insight">
+  "Self-healing" locators reduce a real, specific maintenance cost (a test breaking because a CSS
+  class or DOM structure changed with no actual behavior change) but they don't eliminate the need
+  for good test design — a badly-scoped test with a vague goal is just as bad whether it's recorded
+  or hand-coded. And a tool "healing" a locator silently can also mask a real regression by adapting
+  to a UI change that *should* have failed the test. Treat auto-healing as a productivity aid to
+  review, not a substitute for understanding what a test actually checks.
+</Callout>
+
+## Comparison
+
+| Tool                             | Model                       | Authoring style                                               | Underlying engine                                   |
+| -------------------------------- | --------------------------- | ------------------------------------------------------------- | --------------------------------------------------- |
+| Katalon                          | Freemium, commercial tiers  | Recorder + low-code + full scripting (Groovy) option          | Own engine, built on Selenium/Appium under the hood |
+| mabl                             | Commercial, usage-based     | Recorder + natural-language-assisted, cloud-run               | Own managed cloud execution engine                  |
+| Testim (Tricentis)               | Commercial, usage-based     | Recorder + AI-assisted locator healing                        | Own engine                                          |
+| Playwright Codegen (for context) | Free, built into Playwright | Recorder that generates real Playwright code you own and edit | Playwright itself — no separate engine              |
+
+## The tools
+
+### Katalon
+
+A low-code platform with a spectrum of authoring options from pure recording to full
+scripting (Groovy-based), aimed at teams wanting to start with minimal coding and grow into
+more code-level control as needed, without switching tools. Built on Selenium/Appium
+underneath rather than a from-scratch engine.
+
+**When NOT to use this:** for a team with strong engineering skills already comfortable
+writing Playwright/code-based tests directly, the low-code layer adds abstraction without
+clear benefit — code-based tests are generally more precise, more reviewable, and more
+version-control-friendly.
+
+Official docs: [katalon.com](https://katalon.com)
+
+### mabl
+
+A cloud-based, low-code platform emphasizing ease of authoring (recording plus
+natural-language-assisted editing) and managed execution (you don't run/maintain your own
+test infrastructure) — positioned toward teams, including non-engineering QA staff, who
+want to author and run tests without managing code or infrastructure directly.
+
+**When NOT to use this:** teams that want tests to live as reviewable code in the same
+repository and PR workflow as the application itself will find a recorded/cloud-authored
+test harder to code-review meaningfully than a Playwright test file.
+
+Official docs: [www.mabl.com](https://www.mabl.com)
+
+### Testim (Tricentis)
+
+Emphasizes AI-assisted "self-healing" locators specifically — when the DOM changes in a
+way that would normally break a recorded selector, Testim attempts to automatically
+identify the intended element and adjust, aiming to reduce the maintenance burden covered
+in [Anti-Patterns Catalogue: XPath soup and brittle
+locators](/playwright/level-4-professional-practice/anti-patterns-catalogue).
+
+**When NOT to use this:** Playwright's own [locator
+strategy](/playwright/level-1-core-mechanics/locators) (role/label/text-based, prioritized
+over brittle CSS/XPath) already avoids much of the fragility self-healing exists to patch
+over — a team already following good locator practice gets diminishing returns from
+auto-healing.
+
+Official docs: [www.tricentis.com/products/automate-continuous-testing-testim](https://www.tricentis.com/products/automate-continuous-testing-testim)
+
+### Playwright Codegen, for comparison
+
+Not a low-code platform — it's a free recorder built into Playwright itself (covered in
+[Codegen, UI Mode, and Trace Viewer](/playwright/level-0-orientation/codegen-ui-mode-trace-viewer))
+that generates real, ordinary Playwright code you then own, edit, and refactor like any
+other test code. It sits at the opposite end of the spectrum from the platforms above:
+recording as a starting point for real code, not as the permanent authoring model.
+
+## How to choose
+
+```mermaid
+flowchart TD
+    A{Does the team have (or want<br/>to build) real coding capability<br/>for test automation?} -->|Yes| B[Playwright directly —<br/>use Codegen as a starting-point<br/>tool, not the permanent workflow]
+    A -->|No, and unlikely to build it soon| C{Need managed cloud execution<br/>and non-engineer authorship<br/>specifically?}
+    C -->|Yes| D[mabl or mabl-like<br/>managed low-code platform]
+    C -->|No, want to grow into<br/>code over time| E[Katalon's low-code-to-code<br/>spectrum]
+```
+
+## Common mistakes
+
+- **Adopting a low-code tool as a way to avoid building automation skill on the team**,
+  rather than as a genuine fit for the team's situation — this tends to create a ceiling on
+  what the suite can ever verify, since complex scenarios eventually need real code either
+  way.
+- **Trusting "self-healing" without ever reviewing what actually changed.** A healed
+  locator that silently adapted to an unintended UI regression is a false negative — the
+  test should have failed and didn't.
+- **Assuming a recorded test is equivalent in quality to a hand-written one.** A recording
+  captures literal clicks, not intent — it inherits all the same anti-patterns (brittle
+  waits, non-atomic scope, unclear naming) a rushed hand-written test would, unless
+  deliberately cleaned up afterward.
+
+## Key takeaways
+
+- This category trades authoring speed and lower coding-skill requirements for less
+  precision, less code-reviewability, and (for cloud platforms) vendor lock-in — a real,
+  situational trade-off, not a strict downgrade or upgrade from code-based automation.
+- "Self-healing" locators reduce a real maintenance cost but can also mask real
+  regressions if trusted uncritically — review what actually changed, don't just trust the
+  green checkmark.
+- Playwright's own Codegen occupies a different niche entirely: a free starting point for
+  real code, not a permanent low-code authoring model.

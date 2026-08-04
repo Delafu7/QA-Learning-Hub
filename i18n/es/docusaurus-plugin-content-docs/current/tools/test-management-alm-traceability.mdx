@@ -1,0 +1,161 @@
+---
+title: Gestión de pruebas, ALM y trazabilidad
+sidebar_position: 1
+description: Herramientas para organizar casos de prueba, rastrear la ejecución, y trazar la cobertura de vuelta a los requisitos — TestRail, Xray, Zephyr, qTest, y enfoques con Jira plano.
+---
+
+# Gestión de pruebas, ALM y trazabilidad
+
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={20} />
+
+**Última revisión:** 2026-08
+
+## Qué resuelve esta categoría
+
+Una vez que un equipo tiene más que un puñado de casos de prueba, aparecen tres problemas a
+la vez: dónde viven los casos de prueba en una forma que otras personas puedan leer y
+reutilizar, cómo registras cuáles se ejecutaron (y pasaron/fallaron) para un lanzamiento
+dado, y cómo demuestras que un requisito o criterio de aceptación dado realmente tiene
+cobertura. Una **herramienta de gestión de pruebas** (a veces llamada parte de una suite de
+Gestión del Ciclo de Vida de Aplicaciones, o ALM) existe para resolver esos tres problemas
+juntos, en vez de dispersar los casos de prueba entre hojas de cálculo, páginas wiki, y
+conocimiento tribal. Ver [Escribir Buenos Casos de Prueba](/qa-process/writing-good-test-cases)
+y [Plan y Estrategia de Pruebas](/qa-process/test-plan-strategy) para la práctica
+subyacente que esta herramienta soporta — una herramienta no crea una estrategia de
+pruebas, organiza una que ya existe.
+
+La **trazabilidad** específicamente significa la capacidad de responder "qué pruebas cubren
+este requisito" y "qué requisitos cubre esta prueba" — un enlace de dos vías, no solo una
+lista. Esto importa más en contextos regulados o sensibles a auditorías (ver [Requisitos y
+Criterios de Aceptación](/qa-process/requirements-acceptance-criteria)), e importa menos
+para un equipo pequeño que lanza rápido donde la sobrecarga de mantener enlaces de
+trazabilidad formales puede superar el beneficio.
+
+## Comparación
+
+| Herramienta                   | Modelo                                         | Mejor encaje                                                                                | Integración nativa con Jira      |
+| ----------------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------- | -------------------------------- |
+| TestRail                      | Independiente, comercial, por asiento          | Equipos que quieren una herramienta dedicada independiente de su rastreador de incidencias  | Vía add-on/integración           |
+| Xray                          | App de Jira, comercial                         | Equipos que ya viven en Jira y quieren pruebas como incidencias de Jira de primera clase    | Nativa (es una app de Jira)      |
+| Zephyr (Scale/Squad)          | App de Jira, comercial                         | Similar a Xray — gestión de pruebas nativa de Jira, modelo de datos diferente               | Nativa (es una app de Jira)      |
+| qTest                         | Independiente, comercial, orientado a empresas | Organizaciones más grandes que quieren una suite ALM dedicada con integraciones más amplias | Vía integración                  |
+| Azure Test Plans              | Parte de Azure DevOps, comercial               | Equipos ya en Azure DevOps para seguimiento de trabajo y CI/CD                              | N/A — es parte de la misma suite |
+| Jira plano + etiquetas/épicas | Gratis (usa Jira existente), manual            | Equipos pequeños que aún no están listos para pagar por una herramienta dedicada            | Es Jira _mismo_                  |
+
+## Las herramientas
+
+### TestRail
+
+Una herramienta de gestión de pruebas dedicada e independiente — casos de prueba,
+ejecuciones de prueba, y reportes, con integraciones en la mayoría de los rastreadores de
+incidencias y sistemas de CI principales en vez de estar construida dentro de uno. Su
+principal fortaleza es estar construida específicamente para la gestión de pruebas, con un
+modelo de datos (suites, casos, ejecuciones, hitos) que se alinea claramente con cómo la
+mayoría de los equipos ya piensan sobre el testing.
+
+**Cuándo NO usar esto:** si tu equipo ya vive completamente dentro de Jira y no quiere
+cambiar de contexto a una segunda herramienta para la autoría y ejecución de casos de
+prueba, una opción nativa de Jira (Xray, Zephyr) elimina esa fricción.
+
+Documentación oficial: [testrail.com](https://www.testrail.com)
+
+### Xray (para Jira)
+
+Una app de Jira que convierte casos de prueba, ejecuciones de prueba, y planes de prueba en
+tipos de incidencia nativos de Jira — lo que significa que la trazabilidad a requisitos
+(también incidencias de Jira) es en gran parte automática, ya que todo vive en el mismo
+grafo de incidencias enlazadas que Jira ya proporciona.
+
+**Cuándo NO usar esto:** si tu equipo no usa Jira en absoluto para requisitos/seguimiento
+de trabajo, pierdes la principal ventaja y estás mejor servido por una herramienta
+independiente.
+
+Documentación oficial: [www.getxray.app](https://www.getxray.app)
+
+### Zephyr (Scale / Squad)
+
+Otra app de gestión de pruebas nativa de Jira, funcionalmente superpuesta con Xray pero con
+una interfaz y modelo de datos diferentes — la elección entre las dos a menudo se reduce a
+la preferencia del equipo y necesidades de reportes específicas en vez de que una sea
+objetivamente superior.
+
+**Cuándo NO usar esto:** ejecutar una comparación directa entre Xray y Zephyr Scale sobre
+el flujo de trabajo real de un proyecto real (no solo una lista de funcionalidades) vale la
+pena el tiempo antes de comprometerse, ya que cambiar después significa migrar cada caso de
+prueba.
+
+Documentación oficial: [smartbear.com/test-management/zephyr](https://smartbear.com/test-management/zephyr)
+
+### qTest (Tricentis)
+
+Una suite ALM/gestión de pruebas independiente orientada a empresas con opciones de
+integración más amplias (múltiples rastreadores de incidencias, múltiples frameworks de
+automatización) que la mayoría de los competidores — generalmente dirigida a
+organizaciones más grandes con cadenas de herramientas más complejas que una sola instancia
+de Jira.
+
+**Cuándo NO usar esto:** la amplitud de integración empresarial es excesiva para un equipo
+pequeño con un flujo de trabajo simple de una sola herramienta — la sobrecarga de
+configuración y administración no vale la pena por debajo de cierto tamaño de equipo.
+
+Documentación oficial: [www.tricentis.com/products/test-management-qtest](https://www.tricentis.com/products/test-management-qtest)
+
+### Azure Test Plans
+
+Gestión de pruebas integrada en Azure DevOps, junto con seguimiento de elementos de
+trabajo, repositorios, y pipelines — la misma ventaja de "nativo de la suite" que Xray
+tiene para Jira, pero para equipos en el ecosistema de Microsoft/Azure DevOps en su lugar.
+
+**Cuándo NO usar esto:** si tu organización no usa Azure DevOps para nada más, adoptarlo
+solo para gestión de pruebas no tiene sentido — estarías mejor servido con una herramienta
+independiente que no asuma un ecosistema específico.
+
+Documentación oficial: [learn.microsoft.com/azure/devops/test](https://learn.microsoft.com/en-us/azure/devops/test/)
+
+### Jira plano (etiquetas, épicas, y una hoja de cálculo)
+
+No es un producto dedicado — usar incidencias de Jira (o incluso una hoja de cálculo) con
+etiquetas, una épica por área de funcionalidad, y enlaces manuales para trazabilidad.
+Genuinamente razonable para un equipo pequeño al principio, ya que tiene cero costo
+adicional y ninguna herramienta nueva que aprender.
+
+**Cuándo NO usar esto:** una vez que el volumen de casos de prueba o la necesidad de un
+historial de ejecución estructurado (tendencias de aprobados/fallidos entre lanzamientos,
+reportes de trazabilidad formales) crece más allá de lo que una hoja de cálculo o esquema
+de etiquetas puede representar claramente, la sobrecarga manual de mantenerlo consistente
+empieza a costar más de lo que costaría una herramienta dedicada.
+
+## Cómo elegir
+
+```mermaid
+flowchart TD
+    A[¿Necesitas trazabilidad<br/>formal y auditable?] -->|No, informal está bien| B[Jira plano/etiquetas o una<br/>herramienta independiente ligera]
+    A -->|Sí| C{¿Ya estandarizado<br/>en Jira o Azure DevOps<br/>para seguimiento de trabajo?}
+    C -->|Jira| D[Xray o Zephyr]
+    C -->|Azure DevOps| E[Azure Test Plans]
+    C -->|Ninguno / agnóstico de herramienta| F[Herramienta independiente:<br/>TestRail o qTest]
+```
+
+## Errores comunes
+
+- **Comprar una herramienta de gestión de pruebas para arreglar un problema de proceso.**
+  Si los casos de prueba son inconsistentes o nadie los mantiene, una herramienta nueva
+  hereda la misma inconsistencia — ver [Escribir Buenos Casos de
+  Prueba](/qa-process/writing-good-test-cases) para la solución real.
+- **Construir enlaces de trazabilidad profundos que nadie consulta jamás.** La trazabilidad
+  formal tiene un costo real de mantenimiento; invierte en ella solo si algo (una auditoría,
+  un requisito de cumplimiento, una necesidad genuina de coordinación entre equipos)
+  realmente consume esos enlaces.
+- **Elegir la herramienta que tu última empresa usaba por costumbre**, sin comprobar que
+  encaja con el rastreador de incidencias, presupuesto, y escala de este equipo.
+
+## Puntos clave
+
+- Las herramientas nativas de Jira (Xray, Zephyr) minimizan el cambio de contexto para
+  equipos que ya viven en Jira; las herramientas independientes (TestRail, qTest)
+  intercambian esa conveniencia por independencia de cualquier rastreador de incidencias.
+- La trazabilidad es una capacidad real y valiosa en contextos regulados o sensibles a
+  auditorías, y una sobrecarga genuina en cualquier otro lugar — acota su uso a donde
+  realmente se consume.
+- Una hoja de cálculo o etiquetas planas de Jira son un punto de partida legítimo para un
+  equipo pequeño, no un compromiso del que avergonzarse.

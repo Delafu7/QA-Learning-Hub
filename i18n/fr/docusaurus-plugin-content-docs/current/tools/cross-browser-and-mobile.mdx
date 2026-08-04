@@ -1,0 +1,140 @@
+---
+title: Test Multi-Navigateurs et Mobile
+sidebar_position: 5
+description: Options d'appareils réels et de grilles cloud pour la couverture multi-navigateurs et mobile — BrowserStack, Sauce Labs, LambdaTest, et Appium.
+---
+
+# Test Multi-Navigateurs et Mobile
+
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={20} />
+
+**Dernière révision :** 2026-08
+
+## Ce que cette catégorie résout
+
+La propre [émulation mobile](/playwright/level-3-advanced/component-mobile-multi-context)
+de Playwright exécute Chromium/WebKit avec un viewport mobile et des événements tactiles —
+un bon proxy pour les bugs de layout responsive, mais pas la vraie application mobile
+Safari/Chrome sur du vrai matériel, et pas du tout un vrai moteur Internet
+Explorer/navigateur hérité. Cette catégorie couvre les outils qui fournissent de **vrais
+moteurs de navigateur et de vrais appareils (ou virtuels réalistes)**, soit comme une
+grille cloud à laquelle vous vous connectez à distance, soit comme des fermes d'appareils
+physiques/émulés — pour les cas où un proxy émulé n'est vraiment pas suffisant.
+
+## Comparaison
+
+| Outil                         | Modèle                                                 | Vrais appareils?                                   | Meilleur ajustement                                                             |
+| ----------------------------- | ------------------------------------------------------ | -------------------------------------------------- | ------------------------------------------------------------------------------- |
+| BrowserStack                  | Grille cloud, commercial (usage/siège)                 | Oui — cloud d'appareils réels                      | Matrice appareil/navigateur la plus large, intégrations matures                 |
+| Sauce Labs                    | Grille cloud, commercial (usage/siège)                 | Oui — cloud d'appareils réels                      | Étendue similaire, fortes intégrations CI/analytics                             |
+| LambdaTest                    | Grille cloud, commercial (usage/siège)                 | Mélange de réels et virtuels                       | Souvent un point d'entrée moins coûteux vers les grilles cloud                  |
+| Appium                        | Framework d'automatisation open-source, pas une grille | N/A — se connecte à tout appareil/émulateur fourni | Automatisation d'applications mobiles natives/hybrides, pas juste le web mobile |
+| Laboratoire d'appareils local | Appareils physiques que vous possédez                  | Oui                                                | Matrice d'appareils petite et fixe ; coût récurrent nul après achat             |
+
+## Les outils
+
+### BrowserStack
+
+Une grille cloud fournissant l'accès à de vrais navigateurs sur de vrais systèmes
+d'exploitation et de vrais appareils mobiles physiques, accessible à distance depuis votre
+suite de tests (y compris les suites basées sur Playwright, Selenium, et Appium) sans
+maintenir aucune infrastructure d'appareil ou de VM vous-même.
+
+**Quand NE PAS utiliser ceci :** pour une petite équipe dont la base d'utilisateurs réelle
+est concentrée sur un ensemble étroit de navigateurs modernes, le coût d'un abonnement
+large à un cloud d'appareils peut ne pas être justifié — les [propres projets
+multi-navigateurs de Playwright](/playwright/level-2-structuring-a-suite/playwright-config)
+couvrent déjà Chromium/Firefox/WebKit sur desktop gratuitement.
+
+Documentation officielle : [www.browserstack.com](https://www.browserstack.com)
+
+### Sauce Labs
+
+Fonctionnellement similaire à BrowserStack — une grille cloud d'appareils et navigateurs
+réels — avec ses propres forces en analytics/rapports et intégrations CI ; le choix entre
+les deux se résume souvent à des besoins d'intégration spécifiques, une structure de
+tarification, ou des relations organisationnelles existantes plutôt qu'un vainqueur
+technique clair.
+
+**Quand NE PAS utiliser ceci :** même mise en garde que BrowserStack — confirmez le vrai
+besoin d'étendue d'appareils réels avant de vous engager dans un coût récurrent de grille
+cloud.
+
+Documentation officielle : [saucelabs.com](https://saucelabs.com)
+
+### LambdaTest
+
+Une autre grille cloud offrant un mélange d'appareils/navigateurs réels et virtuels,
+généralement positionnée comme un point d'entrée moins coûteux par rapport aux deux
+acteurs plus établis ci-dessus — vaut la peine d'évaluer si le budget est la contrainte
+principale et que la matrice d'appareils spécifique dont vous avez besoin est couverte.
+
+**Quand NE PAS utiliser ceci :** si un appareil ou une version de navigateur spécifique
+dont vos utilisateurs ont besoin n'est pas dans la matrice actuelle, vérifiez la
+couverture directement contre la documentation actuelle avant de vous engager — les
+matrices d'appareils/navigateurs varient et changent avec le temps chez tous ces
+fournisseurs.
+
+Documentation officielle : [www.lambdatest.com](https://www.lambdatest.com)
+
+### Appium
+
+Un framework d'automatisation open-source (pas un cloud d'appareils) pour piloter des
+applications mobiles natives et hybrides — pas des pages web mobiles dans un navigateur,
+mais de vraies applications installées — utilisant un protocole basé sur WebDriver.
+Couramment associé à un cloud d'appareils (BrowserStack, Sauce Labs) ou un
+émulateur/simulateur local pour l'accès réel à l'appareil.
+
+**Quand NE PAS utiliser ceci :** pour tester un _site web_ mobile (pas une app native),
+la propre émulation mobile de Playwright ou l'accès navigateur mobile d'une grille cloud
+convient mieux — la valeur d'Appium est spécifiquement l'automatisation d'apps
+natives/hybrides.
+
+Documentation officielle : [appium.io](https://appium.io)
+
+### Un laboratoire d'appareils local
+
+Pour un ensemble petit et fixe d'appareils qui comptent le plus pour vos vrais
+utilisateurs, posséder une poignée de téléphones/tablettes physiques et tester directement
+dessus n'a aucun coût récurrent et aucune préoccupation de dépendance réseau —
+véritablement raisonnable pour une petite équipe avec une matrice d'appareils étroite et
+bien connue.
+
+**Quand NE PAS utiliser ceci :** cela ne passe pas à l'échelle au-delà d'une poignée
+d'appareils — maintenir, charger, et mettre à jour l'OS d'une grande matrice physique
+d'appareils devient sa propre charge opérationnelle continue qu'une grille cloud existe
+spécifiquement pour éviter.
+
+## Comment choisir
+
+```mermaid
+flowchart TD
+    A{Testez-vous une app mobile<br/>native/hybride, ou un site web?} -->|App native/hybride| B[Appium, associé à<br/>un cloud d'appareils ou émulateur]
+    A -->|Site web| C{L'émulation mobile intégrée<br/>de Playwright +<br/>Chromium/Firefox/WebKit<br/>couvre-t-elle votre vraie base d'utilisateurs?}
+    C -->|Oui| D[Restez avec les projets<br/>intégrés de Playwright — aucun<br/>outil supplémentaire nécessaire]
+    C -->|Non — besoin de vrai Safari/iOS,<br/>navigateurs hérités, ou appareils<br/>réels spécifiques| E{Budget pour une<br/>grille cloud commerciale?}
+    E -->|Oui| F[BrowserStack, Sauce Labs,<br/>ou LambdaTest]
+    E -->|Non, ensemble d'appareils<br/>fixe et étroit| G[Laboratoire d'appareils local]
+```
+
+## Erreurs courantes
+
+- **Payer pour un cloud d'appareils large sans d'abord vérifier si la couverture intégrée
+  multi-navigateurs/émulation mobile de Playwright est déjà suffisante.** C'est souvent le
+  cas, particulièrement au début.
+- **Tester sur chaque appareil de la matrice d'une grille cloud « parce que c'est
+  disponible ».** Priorisez selon les vraies analytics utilisateurs (quels
+  navigateurs/appareils vos vrais utilisateurs utilisent) plutôt que de couvrir
+  exhaustivement chaque option qu'un outil propose.
+- **Confondre le test web mobile avec le test d'app native** et recourir à Appium quand la
+  vraie cible est un site web responsive, ou vice versa.
+
+## Points clés
+
+- La propre émulation de Playwright est une bonne première ligne de défense et souvent
+  suffisante — les grilles cloud d'appareils existent pour les cas où le vrai matériel/les
+  vrais moteurs de navigateur comptent vraiment.
+- Appium est spécifiquement pour les apps mobiles natives/hybrides, pas les sites web
+  mobiles — n'y recourez pas par défaut.
+- Cadrez la couverture d'appareils réels sur les analytics de votre vraie base
+  d'utilisateurs, pas sur le catalogue complet d'une grille.

@@ -1,0 +1,141 @@
+---
+title: Données de Test et Environnements
+sidebar_position: 9
+description: Docker, Testcontainers, Faker, et WireMock — la couche d'outillage derrière la stratégie de données de test et environnements déjà couverte dans Fondamentaux d'Automatisation.
+---
+
+# Données de Test et Environnements
+
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={20} />
+
+**Dernière révision :** 2026-08
+
+## Ce que cette catégorie couvre
+
+[Stratégie de Données de Test](/automation-foundations/test-data-strategy) et [Doublures
+de Test et Environnements](/automation-foundations/test-doubles-and-environments)
+couvrent les _principes_ — données uniques par test, isolation, quand utiliser une vraie
+dépendance vs. une doublure. Cette page couvre l'outillage concret qui implémente ces
+principes : comment vous générez réellement des données fausses réalistes, démarrez de
+vraies dépendances jetables, et simulez des services que vous ne contrôlez pas.
+
+## Comparaison
+
+| Outil                              | Résout                                                                                              | Modèle                       |
+| ---------------------------------- | --------------------------------------------------------------------------------------------------- | ---------------------------- |
+| Docker                             | Empaqueter et exécuter n'importe quelle dépendance comme conteneur jetable                          | Gratuit, open-source         |
+| Docker Compose                     | Orchestrer plusieurs conteneurs comme un seul environnement de test                                 | Gratuit, fourni avec Docker  |
+| Testcontainers                     | Démarrer programmatiquement de vraies dépendances (BD, queue, etc.) cadrées à une exécution de test | Gratuit, open-source         |
+| Faker (et équivalents par langage) | Générer des données fausses à l'apparence réaliste (noms, emails, adresses)                         | Gratuit, open-source         |
+| WireMock                           | Simuler une dépendance HTTP externe que vous ne contrôlez pas                                       | Gratuit (+ cloud commercial) |
+
+## Les outils
+
+### Docker
+
+L'outil fondateur en dessous de la plupart du reste de cette page — empaqueter une base de
+données, une queue, ou toute autre dépendance comme un conteneur qui peut être démarré et
+détruit à la demande, donnant à chaque exécution de test (ou chaque développeur) une copie
+identique et jetable d'une vraie dépendance au lieu d'un environnement partagé et sujet à
+la dérive.
+
+Documentation officielle : [www.docker.com](https://www.docker.com)
+
+### Docker Compose
+
+Définit un environnement multi-conteneurs (une app plus sa base de données, son cache, et
+toute autre dépendance) comme un seul fichier déclaratif, pour qu'un environnement de test
+complet et réaliste puisse être démarré avec une seule commande — couramment utilisé pour
+démarrer un environnement local ou CI complet pour le test d'intégration/E2E.
+
+**Quand NE PAS utiliser ceci :** pour une seule dépendance nécessaire seulement au sein
+d'une exécution de test (cadrée étroitement, pas tout un environnement partagé),
+[Testcontainers](#testcontainers) donne un contrôle plus fin et au niveau code qu'un
+fichier Compose destiné à décrire tout un environnement.
+
+Documentation officielle : [docs.docker.com/compose](https://docs.docker.com/compose/)
+
+### Testcontainers
+
+Une bibliothèque (disponible pour plusieurs langages, y compris une version JS/TS
+utilisable aux côtés de Playwright) qui démarre de vraies dépendances — un vrai Postgres,
+un vrai Redis, une vraie queue de messages — comme conteneurs Docker jetables, cadrés et
+contrôlés directement depuis le code de test plutôt qu'un environnement géré séparément.
+C'est le mécanisme concret derrière « utiliser une vraie dépendance de façon jetable et
+isolée » de [Doublures de Test et
+Environnements](/automation-foundations/test-doubles-and-environments).
+
+**Quand NE PAS utiliser ceci :** si une doublure légère (une fausse en mémoire, un simple
+stub) suffit pour ce que le test doit réellement vérifier, démarrer une vraie dépendance
+conteneurisée est une surcharge inutile — voir la guidance de décision sur les doublures
+de test pour quand une vraie dépendance est réellement justifiée.
+
+Documentation officielle : [testcontainers.com](https://testcontainers.com)
+
+### Faker (et équivalents spécifiques par langage)
+
+Génère des données fausses à l'apparence réaliste — noms, emails, adresses, numéros de
+téléphone, texte lorem-ipsum — programmatiquement, pour que les données de test n'aient
+pas besoin d'être rédigées à la main champ par champ et ne réutilisent pas accidentellement
+de vraies données personnelles. `@faker-js/faker` est le choix courant dans les projets
+JS/TS ; la plupart des autres langages ont un équivalent direct (des gems/paquets `Faker`
+existent pour Python, Ruby, Java, et d'autres).
+
+**Quand NE PAS utiliser ceci :** pour des données ayant besoin de valeurs spécifiques et
+significatives liées à ce qu'un test vérifie réellement (une valeur limite spécifique, une
+règle métier spécifique), les données fausses générées aléatoirement sont le mauvais
+outil — recourez-y pour les champs de support/accessoires, pas le champ testé.
+
+Documentation officielle : [fakerjs.dev](https://fakerjs.dev)
+
+### WireMock
+
+Déjà introduit dans [Test de Réseau, Connectivité et
+Résilience](/tools/network-and-resilience-testing) — comme outil de données de test et
+d'environnements spécifiquement, le rôle de WireMock est de fournir un substitut
+contrôlable et sans état pour une vraie dépendance externe (une API tierce, un service
+appartenant à une autre équipe) que vous ne contrôlez pas et ne pouvez pas facilement
+pointer vers un environnement de test directement.
+
+**Quand NE PAS utiliser ceci :** pour une dépendance que votre propre équipe possède et
+peut exécuter comme une vraie instance jetable, préférez [Testcontainers](#testcontainers)
+plutôt que de la simuler — tester contre la vraie chose capture plus, selon la guidance de
+[Doublures de Test et Environnements](/automation-foundations/test-doubles-and-environments)
+sur la sur-simulation.
+
+Documentation officielle : [wiremock.org](https://wiremock.org)
+
+## Comment choisir
+
+```mermaid
+flowchart TD
+    A{De quel type de dépendance<br/>le test a-t-il besoin?} -->|Un service/BD que votre<br/>équipe possède| B[Testcontainers —<br/>une vraie instance jetable]
+    A -->|Un service tiers/d'une autre équipe<br/>que vous ne contrôlez pas| C[WireMock — un substitut<br/>contrôlable]
+    A -->|Juste des valeurs de champ<br/>fausses et réalistes| D[Faker]
+    A -->|Tout un environnement local/CI<br/>multi-services| E[Docker Compose]
+```
+
+## Erreurs courantes
+
+- **Rédiger à la main des données fausses répétitives** (les mêmes trois emails de test
+  réutilisés partout) au lieu de générer des données uniques par test — voir [Stratégie de
+  Données de Test](/automation-foundations/test-data-strategy) pour pourquoi cela cause de
+  la contention entre tests sous exécution parallèle.
+- **Simuler une dépendance que votre propre équipe possède et peut exécuter réellement**,
+  manquant de vrais bugs d'intégration qu'une vraie dépendance seule révélerait.
+- **Utiliser Faker pour la valeur spécifique qu'un test vérifie réellement**, produisant
+  un test qui passe pour une raison aléatoirement différente à chaque exécution au lieu
+  d'asserter quelque chose de concret et répétable.
+
+## Points clés
+
+- C'est la couche d'outillage sous les principes déjà couverts dans [Stratégie de Données
+  de Test](/automation-foundations/test-data-strategy) et [Doublures de Test et
+  Environnements](/automation-foundations/test-doubles-and-environments) — lisez-les
+  d'abord pour le raisonnement.
+- Testcontainers donne de vraies dépendances jetables que vous possédez ; WireMock
+  substitue des dépendances que vous ne possédez pas ; Faker génère des données de support
+  réalistes.
+- Préférez une vraie dépendance jetable à une simulation chaque fois que vous possédez
+  cette dépendance et pouvez l'exécuter à moindre coût — voir le risque de sur-simulation
+  dans Doublures de Test et Environnements.

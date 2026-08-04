@@ -1,0 +1,114 @@
+---
+title: Herramientas y panorama tecnológico
+description: Un mapa orientado a la decisión del panorama de herramientas de QA — qué hace realmente cada categoría de herramienta, cómo elegir, y cuándo no molestarse.
+---
+
+# Herramientas y panorama tecnológico
+
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={20} />
+
+**Objetivos de aprendizaje.** Reconocer las principales categorías de herramientas de
+testing que un profesional de QA encuentra en el trabajo, entender qué problema resuelve
+realmente cada categoría (no solo su discurso de marketing), y desarrollar un proceso de
+decisión para elegir una herramienta en vez de recurrir por defecto a lo que un equipo
+anterior resultó usar.
+
+**Prerrequisitos.** Ninguno específico, pero este track asume que ya sabes _qué_ estás
+probando (funcional, API, rendimiento, accesibilidad, etc.) por los tracks anteriores —
+este track trata sobre la capa de herramientas encima de ese conocimiento, no un reemplazo
+de él.
+
+## Por qué existe este track
+
+Cada otro track de este sitio enseña una disciplina de testing — cómo diseñar casos de
+prueba, cómo estructurar una suite de automatización, cómo probar una API. Este track es
+diferente: es un mapa de las **herramientas que un rol de QA de la industria realmente
+toca**, organizado por el problema que cada categoría resuelve en vez de por nombre de
+marca. Los nombres de herramientas y productos específicos cambian cada pocos años; la
+categoría subyacente del problema (cómo gestionamos miles de casos de prueba, cómo sabemos
+que un lanzamiento no causó una regresión de rendimiento, cómo demostramos que un escaneo
+realmente se ejecutó) no cambia.
+
+Este track evita deliberadamente precios, niveles de licencia, y números de versión — esos
+cambian constantemente y quedan obsoletos en meses desde que se escriben. En su lugar,
+cada página describe el **modelo de precios** (gratis/código abierto, freemium, comercial
+por asiento, basado en uso) para que puedas razonar sobre la estructura de costos sin un
+número que ya esté equivocado para cuando lo leas.
+
+<Callout type="qa-insight">
+  Nada de este contenido está patrocinado, y ninguna herramienta listada aquí pagó por su
+  colocación. Donde varias herramientas resuelven el mismo problema, se presentan una junto a otra
+  con compromisos genuinos — incluyendo casos donde la respuesta honesta es "probablemente todavía
+  no necesites una herramienta dedicada para esto".
+</Callout>
+
+## Cómo está organizado este track
+
+Doce páginas de categoría, cada una cubriendo un espacio de problema distinto:
+
+1. [Gestión de pruebas, ALM y trazabilidad](/tools/test-management-alm-traceability) — más
+   una página práctica dedicada sobre [publicar resultados automatizados en una herramienta
+   de gestión de pruebas](/tools/publishing-automated-results).
+2. [Pruebas de carga, estrés y rendimiento](/tools/load-and-performance-testing)
+3. [Pruebas de red, conectividad y resiliencia](/tools/network-and-resilience-testing)
+4. [Testing entre navegadores y móvil](/tools/cross-browser-and-mobile)
+5. [Testing de seguridad para QA](/tools/security-testing-for-qa)
+6. [Herramientas de accesibilidad](/tools/accessibility-tooling)
+7. [Testing de regresión visual/UI](/tools/visual-regression-testing)
+8. [Datos de prueba y entornos](/tools/test-data-and-environments)
+9. [CI/CD para testing](/tools/ci-cd-for-testing)
+10. [Reportes y observabilidad](/tools/reporting-and-observability)
+11. [Herramientas de BDD y colaboración](/tools/bdd-and-collaboration)
+12. [Testing low-code y asistido por IA](/tools/low-code-and-ai-assisted-testing)
+
+Más una página transversal: [Lo que la industria realmente
+pide](/tools/what-the-industry-actually-asks-for) — una síntesis de lo que aparece
+repetidamente en ofertas de trabajo reales de QA, mapeado de vuelta a las categorías de
+arriba.
+
+## Cómo elegir una herramienta: un proceso de decisión
+
+Antes de abrir una tabla comparativa, responde esto en orden — la mayoría de los errores de
+selección de herramientas vienen de saltar directamente a la comparación de funcionalidades
+sin antes ser honesto sobre la escala y las restricciones:
+
+```mermaid
+flowchart TD
+    A[¿Tienes un problema real y actual<br/>que esta categoría de herramienta resuelve?] -->|No| B[No adoptes una todavía —<br/>reconsidera cuando el dolor sea real]
+    A -->|Sí| C{¿La cadena de herramientas existente<br/>de tu equipo ya resuelve esto<br/>adecuadamente, aunque de forma imperfecta?}
+    C -->|Sí| D[Mejora la configuración existente<br/>antes de añadir una herramienta nueva]
+    C -->|No| E{¿Es viable una opción de código<br/>abierto/gratuita para tu escala<br/>y necesidades de cumplimiento?}
+    E -->|Sí| F[Empieza ahí — es reversible<br/>y no tiene costo de adquisición]
+    E -->|No| G[Evalúa opciones comerciales<br/>contra requisitos concretos,<br/>no listas de funcionalidades]
+    F --> H[Reevalúa solo cuando<br/>alcances un límite genuino]
+    G --> H
+```
+
+**Un límite genuino** se ve así: alcanzar un techo real de escalado, necesitar una
+funcionalidad de cumplimiento que la opción gratuita no tiene, o gastar más tiempo de
+ingeniería solucionando brechas del que costaría una herramienta de pago. "La herramienta
+comercial tiene más funcionalidades" no es, por sí mismo, un límite genuino — la mayoría de
+los equipos usan una pequeña fracción de la superficie total de funcionalidades de
+cualquier herramienta.
+
+## Errores comunes
+
+- **Elegir una herramienta porque un empleador anterior la usaba**, sin evaluar si encaja
+  con la escala, presupuesto, y restricciones reales de este equipo.
+- **Adoptar una categoría de herramienta antes de que exista la práctica subyacente.**
+  Comprar una herramienta de gestión de pruebas no crea una estrategia de pruebas (ver [Plan
+  y Estrategia de Pruebas](/qa-process/test-plan-strategy)); comprar una herramienta de
+  pruebas de carga no define tus SLOs de rendimiento. La herramienta amplifica la práctica
+  existente — no la sustituye.
+- **Tratar una tabla comparativa como toda la decisión.** Una matriz de funcionalidades te
+  dice qué _puede_ hacer una herramienta; no te dice si tu equipo realmente usará esas
+  funcionalidades, o si la herramienta encaja con cómo tu equipo ya trabaja.
+
+## Puntos clave
+
+- Este track mapea las herramientas por el problema que resuelven, no por marca — las
+  herramientas cambian, las categorías subyacentes no.
+- No se dan precios ni números de versión deliberadamente, ya que ambos quedan obsoletos
+  rápido; en su lugar se describen los _modelos_ de precios.
+- Antes de comparar herramientas, confirma que ya existen la práctica subyacente y una
+  necesidad real y actual — una herramienta amplifica la práctica, no la crea.

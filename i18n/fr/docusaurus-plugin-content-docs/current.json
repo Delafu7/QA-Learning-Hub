@@ -58,5 +58,9 @@
   "sidebar.learningSidebar.category.Reference": {
     "message": "Référence",
     "description": "The label for category 'Reference' in sidebar 'learningSidebar'"
+  },
+  "sidebar.learningSidebar.category.Tools & Technology Landscape": {
+    "message": "Outils et paysage technologique",
+    "description": "The label for category 'Tools & Technology Landscape' in sidebar 'learningSidebar'"
   }
 }

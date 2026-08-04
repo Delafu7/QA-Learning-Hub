@@ -1,0 +1,133 @@
+---
+title: Testing low-code y asistido por IA
+sidebar_position: 13
+description: Katalon, mabl, y Testim/Tricentis Testim — una mirada honesta a las herramientas de automatización low-code y asistidas por IA, y dónde encajan junto a Playwright.
+---
+
+# Testing low-code y asistido por IA
+
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={20} />
+
+**Última revisión:** 2026-08
+
+## Qué es esta categoría, honestamente
+
+Las herramientas low-code/asistidas por IA permiten que las pruebas se creen
+principalmente grabando interacciones y/o describiendo comportamiento en lenguaje natural,
+en vez de escribir código directamente, a menudo con locators "auto-reparables" que usan
+IA/heurísticas para adaptarse automáticamente cuando la UI cambia ligeramente. Esta es una
+categoría genuinamente útil para situaciones específicas — y también una de las esquinas
+más fuertemente promocionadas y propensas al hype del panorama de herramientas de testing.
+Esta página intenta separar la capacidad real del discurso de venta.
+
+<Callout type="qa-insight">
+  Los locators "auto-reparables" reducen un costo real y específico de mantenimiento (una prueba que
+  se rompe porque una clase CSS o estructura DOM cambió sin ningún cambio real de comportamiento)
+  pero no eliminan la necesidad de un buen diseño de pruebas — una prueba mal acotada con un
+  objetivo vago es igual de mala ya sea grabada o codificada a mano. Y una herramienta que "repara"
+  un locator silenciosamente también puede enmascarar una regresión real al adaptarse a un cambio de
+  UI que *debería* haber fallado la prueba. Trata la auto-reparación como una ayuda de productividad
+  a revisar, no un sustituto de entender qué comprueba realmente una prueba.
+</Callout>
+
+## Comparación
+
+| Herramienta                        | Modelo                          | Estilo de autoría                                                 | Motor subyacente                                          |
+| ---------------------------------- | ------------------------------- | ----------------------------------------------------------------- | --------------------------------------------------------- |
+| Katalon                            | Freemium, niveles comerciales   | Grabador + low-code + opción de scripting completo (Groovy)       | Motor propio, construido sobre Selenium/Appium por debajo |
+| mabl                               | Comercial, basado en uso        | Grabador + asistido por lenguaje natural, ejecutado en la nube    | Motor de ejecución en la nube gestionado propio           |
+| Testim (Tricentis)                 | Comercial, basado en uso        | Grabador + reparación de locators asistida por IA                 | Motor propio                                              |
+| Playwright Codegen (para contexto) | Gratis, integrado en Playwright | Grabador que genera código real de Playwright que posees y editas | El propio Playwright — sin motor separado                 |
+
+## Las herramientas
+
+### Katalon
+
+Una plataforma low-code con un espectro de opciones de autoría desde grabación pura hasta
+scripting completo (basado en Groovy), dirigida a equipos que quieren empezar con
+codificación mínima y crecer hacia más control a nivel de código según sea necesario, sin
+cambiar de herramienta. Construido sobre Selenium/Appium por debajo en vez de un motor
+desde cero.
+
+**Cuándo NO usar esto:** para un equipo con fuertes habilidades de ingeniería ya cómodo
+escribiendo pruebas basadas en Playwright/código directamente, la capa low-code añade
+abstracción sin beneficio claro — las pruebas basadas en código generalmente son más
+precisas, más revisables, y más amigables con el control de versiones.
+
+Documentación oficial: [katalon.com](https://katalon.com)
+
+### mabl
+
+Una plataforma low-code basada en la nube que enfatiza la facilidad de autoría (grabación
+más edición asistida por lenguaje natural) y ejecución gestionada (no ejecutas/mantienes tu
+propia infraestructura de pruebas) — posicionada hacia equipos, incluyendo personal de QA
+sin perfil de ingeniería, que quieren crear y ejecutar pruebas sin gestionar código o
+infraestructura directamente.
+
+**Cuándo NO usar esto:** los equipos que quieren que las pruebas vivan como código
+revisable en el mismo repositorio y flujo de trabajo de PR que la propia aplicación
+encontrarán una prueba grabada/creada en la nube más difícil de revisar de forma
+significativa que un archivo de prueba de Playwright.
+
+Documentación oficial: [www.mabl.com](https://www.mabl.com)
+
+### Testim (Tricentis)
+
+Enfatiza específicamente los locators "auto-reparables" asistidos por IA — cuando el DOM
+cambia de una forma que normalmente rompería un selector grabado, Testim intenta
+identificar automáticamente el elemento previsto y ajustar, con el objetivo de reducir la
+carga de mantenimiento cubierta en [Catálogo de Anti-patrones: sopa de XPath y locators
+frágiles](/playwright/level-4-professional-practice/anti-patterns-catalogue).
+
+**Cuándo NO usar esto:** la propia [estrategia de
+locators](/playwright/level-1-core-mechanics/locators) de Playwright (basada en
+rol/etiqueta/texto, priorizada sobre CSS/XPath frágiles) ya evita gran parte de la
+fragilidad que la auto-reparación existe para parchear — un equipo que ya sigue buenas
+prácticas de locators obtiene rendimientos decrecientes de la auto-reparación.
+
+Documentación oficial: [www.tricentis.com/products/automate-continuous-testing-testim](https://www.tricentis.com/products/automate-continuous-testing-testim)
+
+### Playwright Codegen, para comparación
+
+No es una plataforma low-code — es un grabador gratuito integrado en el propio Playwright
+(cubierto en [Codegen, Modo UI, y Trace Viewer](/playwright/level-0-orientation/codegen-ui-mode-trace-viewer))
+que genera código de Playwright real y ordinario que luego posees, editas, y refactorizas
+como cualquier otro código de prueba. Se sitúa en el extremo opuesto del espectro de las
+plataformas de arriba: la grabación como punto de partida para código real, no como el
+modelo de autoría permanente.
+
+## Cómo elegir
+
+```mermaid
+flowchart TD
+    A{¿El equipo tiene (o quiere<br/>construir) capacidad real de codificación<br/>para automatización de pruebas?} -->|Sí| B[Playwright directamente —<br/>usa Codegen como herramienta<br/>de punto de partida, no el flujo permanente]
+    A -->|No, y poco probable que la<br/>construya pronto| C{¿Necesitas ejecución<br/>gestionada en la nube y autoría<br/>por no ingenieros específicamente?}
+    C -->|Sí| D[mabl o una plataforma<br/>low-code gestionada similar]
+    C -->|No, quieres crecer hacia<br/>código con el tiempo| E[El espectro low-code-a-código<br/>de Katalon]
+```
+
+## Errores comunes
+
+- **Adoptar una herramienta low-code como forma de evitar construir habilidad de
+  automatización en el equipo**, en vez de como un encaje genuino para la situación del
+  equipo — esto tiende a crear un techo sobre lo que la suite puede llegar a verificar, ya
+  que los escenarios complejos eventualmente necesitan código real de una forma u otra.
+- **Confiar en la "auto-reparación" sin nunca revisar qué cambió realmente.** Un locator
+  reparado que se adaptó silenciosamente a una regresión de UI no intencionada es un falso
+  negativo — la prueba debería haber fallado y no lo hizo.
+- **Asumir que una prueba grabada es equivalente en calidad a una escrita a mano.** Una
+  grabación captura clics literales, no intención — hereda los mismos anti-patrones
+  (esperas frágiles, alcance no atómico, nomenclatura poco clara) que tendría una prueba
+  escrita a mano apresuradamente, a menos que se limpie deliberadamente después.
+
+## Puntos clave
+
+- Esta categoría intercambia velocidad de autoría y menores requisitos de habilidad de
+  codificación por menos precisión, menos revisabilidad de código, y (para plataformas en
+  la nube) dependencia del proveedor — un compromiso real y situacional, no una
+  degradación o mejora estricta respecto a la automatización basada en código.
+- Los locators "auto-reparables" reducen un costo real de mantenimiento pero también pueden
+  enmascarar regresiones reales si se confía en ellos acríticamente — revisa qué cambió
+  realmente, no solo confíes en la marca verde.
+- El propio Codegen de Playwright ocupa un nicho completamente diferente: un punto de
+  partida gratuito para código real, no un modelo de autoría low-code permanente.

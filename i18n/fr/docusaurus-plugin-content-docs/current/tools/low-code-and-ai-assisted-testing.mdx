@@ -1,0 +1,136 @@
+---
+title: Test Low-Code et Assisté par IA
+sidebar_position: 13
+description: Katalon, mabl, et Testim/Tricentis Testim — un regard honnête sur les outils de test low-code et assistés par IA, et où ils se situent aux côtés de Playwright.
+---
+
+# Test Low-Code et Assisté par IA
+
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={20} />
+
+**Dernière révision :** 2026-08
+
+## Ce qu'est cette catégorie, honnêtement
+
+Les outils low-code/assistés par IA permettent aux tests d'être rédigés principalement en
+enregistrant des interactions et/ou en décrivant un comportement en langage naturel,
+plutôt qu'en écrivant du code directement, souvent avec des locators « auto-réparants »
+qui utilisent l'IA/des heuristiques pour s'adapter automatiquement quand l'UI change
+légèrement. C'est une catégorie véritablement utile pour des situations spécifiques — et
+aussi l'un des coins les plus fortement marketés et propices au hype du paysage des outils
+de test. Cette page essaie de séparer la vraie capacité du discours commercial.
+
+<Callout type="qa-insight">
+  Les locators « auto-réparants » réduisent un vrai coût de maintenance spécifique (un test qui
+  casse parce qu'une classe CSS ou une structure DOM a changé sans aucun changement de comportement
+  réel) mais ils n'éliminent pas le besoin d'une bonne conception de test — un test mal cadré avec
+  un objectif vague est tout aussi mauvais qu'il soit enregistré ou codé à la main. Et un outil qui
+  « répare » un locator silencieusement peut aussi masquer une vraie régression en s'adaptant à un
+  changement d'UI qui *aurait dû* faire échouer le test. Traitez l'auto-réparation comme une aide à
+  la productivité à revoir, pas un substitut à la compréhension de ce qu'un test vérifie réellement.
+</Callout>
+
+## Comparaison
+
+| Outil                              | Modèle                        | Style de rédaction                                                          | Moteur sous-jacent                                      |
+| ---------------------------------- | ----------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------- |
+| Katalon                            | Freemium, niveaux commerciaux | Enregistreur + low-code + option de scripting complet (Groovy)              | Moteur propre, construit sur Selenium/Appium en dessous |
+| mabl                               | Commercial, basé sur usage    | Enregistreur + assisté par langage naturel, exécuté dans le cloud           | Moteur d'exécution cloud géré propre                    |
+| Testim (Tricentis)                 | Commercial, basé sur usage    | Enregistreur + réparation de locators assistée par IA                       | Moteur propre                                           |
+| Playwright Codegen (pour contexte) | Gratuit, intégré à Playwright | Enregistreur qui génère du vrai code Playwright que vous possédez et éditez | Playwright lui-même — aucun moteur séparé               |
+
+## Les outils
+
+### Katalon
+
+Une plateforme low-code avec un spectre d'options de rédaction allant de l'enregistrement
+pur au scripting complet (basé sur Groovy), visant les équipes voulant démarrer avec un
+codage minimal et évoluer vers plus de contrôle au niveau code selon les besoins, sans
+changer d'outil. Construit sur Selenium/Appium en dessous plutôt qu'un moteur créé de
+zéro.
+
+**Quand NE PAS utiliser ceci :** pour une équipe avec de fortes compétences en ingénierie
+déjà à l'aise pour écrire des tests basés sur Playwright/code directement, la couche
+low-code ajoute de l'abstraction sans bénéfice clair — les tests basés sur le code sont
+généralement plus précis, plus revuables, et plus favorables au contrôle de version.
+
+Documentation officielle : [katalon.com](https://katalon.com)
+
+### mabl
+
+Une plateforme low-code basée sur le cloud mettant l'accent sur la facilité de rédaction
+(enregistrement plus édition assistée par langage naturel) et l'exécution gérée (vous
+n'exécutez/maintenez pas votre propre infrastructure de test) — positionnée vers les
+équipes, y compris le personnel QA non-ingénieur, qui veulent rédiger et exécuter des
+tests sans gérer directement le code ou l'infrastructure.
+
+**Quand NE PAS utiliser ceci :** les équipes qui veulent que les tests vivent comme du
+code revuable dans le même dépôt et workflow de PR que l'application elle-même trouveront
+un test enregistré/rédigé dans le cloud plus difficile à revoir de façon significative
+qu'un fichier de test Playwright.
+
+Documentation officielle : [www.mabl.com](https://www.mabl.com)
+
+### Testim (Tricentis)
+
+Met l'accent spécifiquement sur les locators « auto-réparants » assistés par IA — quand
+le DOM change d'une façon qui casserait normalement un sélecteur enregistré, Testim
+essaie d'identifier automatiquement l'élément visé et de s'ajuster, visant à réduire la
+charge de maintenance couverte dans [Catalogue d'Anti-Patterns : soupe de XPath et
+locators fragiles](/playwright/level-4-professional-practice/anti-patterns-catalogue).
+
+**Quand NE PAS utiliser ceci :** la propre [stratégie de
+locators](/playwright/level-1-core-mechanics/locators) de Playwright (basée sur le
+rôle/étiquette/texte, priorisée sur le CSS/XPath fragile) évite déjà une grande partie de
+la fragilité que l'auto-réparation existe pour corriger — une équipe suivant déjà de bonnes
+pratiques de locators obtient des rendements décroissants de l'auto-réparation.
+
+Documentation officielle : [www.tricentis.com/products/automate-continuous-testing-testim](https://www.tricentis.com/products/automate-continuous-testing-testim)
+
+### Playwright Codegen, pour comparaison
+
+Pas une plateforme low-code — c'est un enregistreur gratuit intégré à Playwright lui-même
+(couvert dans [Codegen, Mode UI, et Trace
+Viewer](/playwright/level-0-orientation/codegen-ui-mode-trace-viewer)) qui génère du vrai
+code Playwright ordinaire que vous possédez, éditez, et refactorisez ensuite comme tout
+autre code de test. Il se situe à l'extrémité opposée du spectre des plateformes
+ci-dessus : l'enregistrement comme point de départ pour du vrai code, pas comme modèle de
+rédaction permanent.
+
+## Comment choisir
+
+```mermaid
+flowchart TD
+    A{L'équipe a-t-elle (ou veut-elle construire)<br/>une vraie capacité de codage<br/>pour l'automatisation de test?} -->|Oui| B[Playwright directement —<br/>utilisez Codegen comme outil<br/>de point de départ, pas le workflow permanent]
+    A -->|Non, et peu susceptible<br/>de la construire bientôt| C{Besoin d'exécution cloud<br/>gérée et de rédaction non-ingénieur<br/>spécifiquement?}
+    C -->|Oui| D[mabl ou une plateforme<br/>low-code gérée similaire]
+    C -->|Non, veut évoluer vers<br/>le code avec le temps| E[Le spectre low-code-vers-code<br/>de Katalon]
+```
+
+## Erreurs courantes
+
+- **Adopter un outil low-code comme moyen d'éviter de construire une compétence
+  d'automatisation dans l'équipe**, plutôt que comme un vrai ajustement à la situation de
+  l'équipe — cela tend à créer un plafond sur ce que la suite peut jamais vérifier,
+  puisque les scénarios complexes finissent par nécessiter du vrai code de toute façon.
+- **Faire confiance à l'« auto-réparation » sans jamais revoir ce qui a réellement
+  changé.** Un locator réparé qui s'est adapté silencieusement à une régression d'UI non
+  intentionnelle est un faux négatif — le test aurait dû échouer et ne l'a pas fait.
+- **Supposer qu'un test enregistré est équivalent en qualité à un test écrit à la
+  main.** Un enregistrement capture des clics littéraux, pas une intention — il hérite de
+  tous les mêmes anti-patterns (attentes fragiles, portée non atomique, nommage flou)
+  qu'aurait un test écrit à la main précipitamment, sauf s'il est délibérément nettoyé
+  après coup.
+
+## Points clés
+
+- Cette catégorie échange la vitesse de rédaction et des exigences de compétence en
+  codage plus faibles contre moins de précision, moins de revuabilité de code, et (pour
+  les plateformes cloud) un verrouillage fournisseur — un vrai compromis situationnel, pas
+  une dégradation ou amélioration stricte par rapport à l'automatisation basée sur le
+  code.
+- Les locators « auto-réparants » réduisent un vrai coût de maintenance mais peuvent
+  aussi masquer de vraies régressions si on leur fait confiance sans esprit critique —
+  revoyez ce qui a réellement changé, ne faites pas juste confiance à la coche verte.
+- Le propre Codegen de Playwright occupe une niche entièrement différente : un point de
+  départ gratuit pour du vrai code, pas un modèle de rédaction low-code permanent.

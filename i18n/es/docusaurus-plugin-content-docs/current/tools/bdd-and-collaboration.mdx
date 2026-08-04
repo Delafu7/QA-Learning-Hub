@@ -1,0 +1,126 @@
+---
+title: Herramientas de BDD y colaboración
+sidebar_position: 12
+description: Cucumber, Gherkin, y Reqnroll/SpecFlow — herramientas de desarrollo dirigido por comportamiento, y una mirada honesta a cuándo se justifica su sobrecarga.
+---
+
+# Herramientas de BDD y colaboración
+
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={20} />
+
+**Última revisión:** 2026-08
+
+## Qué resuelve esta categoría
+
+Las herramientas de Desarrollo Dirigido por Comportamiento (BDD) permiten que los criterios
+de aceptación se escriban en un formato estructurado y semi-lenguaje-natural
+(Given/When/Then, en sintaxis **Gherkin**) que es tanto legible por no ingenieros como
+directamente ejecutable como pruebas automatizadas vía definiciones de pasos. Esto se
+conecta directamente con [Requisitos y Criterios de
+Aceptación](/qa-process/requirements-acceptance-criteria) y la [práctica de tres
+amigos](/qa-process/collaboration-agile-three-amigos) — la herramienta existe para hacer
+que los criterios de aceptación escritos colaborativamente sean directamente ejecutables,
+no para traducirlos una segunda vez en una prueba técnica separada.
+
+<Callout type="pitfall">
+  Las herramientas de BDD son un compromiso genuino y honesto, no una mejora estricta sobre el
+  código de pruebas convencional. La capa extra (archivos de funcionalidad + definiciones de pasos,
+  en vez de código de prueba directamente) tiene un costo real de mantenimiento, y su principal
+  beneficio — colaboración genuina de no ingenieros en los escenarios Given/When/Then — solo se
+  materializa si los no ingenieros realmente los leen y escriben. Un equipo que adopta la sintaxis
+  Gherkin pero donde solo los ingenieros tocan los archivos de funcionalidad ha pagado la sobrecarga
+  sin el beneficio.
+</Callout>
+
+## Comparación
+
+| Herramienta                    | Ecosistema de lenguaje                                                | Modelo                 |
+| ------------------------------ | --------------------------------------------------------------------- | ---------------------- |
+| Cucumber                       | Multi-lenguaje (JS, Java, Ruby, y otros)                              | Gratis, código abierto |
+| Reqnroll (sucesor de SpecFlow) | .NET                                                                  | Gratis, código abierto |
+| `playwright-bdd`               | JavaScript/TypeScript, integra Gherkin con Playwright específicamente | Gratis, código abierto |
+
+## Las herramientas
+
+### Cucumber
+
+El framework BDD original y más ampliamente conocido, con implementaciones a través de
+muchos lenguajes — archivos de funcionalidad escritos en Gherkin (`Given`/`When`/`Then`),
+cada línea mapeada a una función de definición de paso que contiene el código de
+automatización real. Disponible para proyectos JavaScript/TypeScript (incluyendo unos que
+usan Playwright por debajo en las definiciones de pasos) así como Java, Ruby, y otros.
+
+**Cuándo NO usar esto:** para un equipo donde los criterios de aceptación ya se escriben y
+revisan colaborativamente en lenguaje plano (ver [Requisitos y Criterios de
+Aceptación](/qa-process/requirements-acceptance-criteria)) pero nadie fuera de ingeniería
+realmente lee los archivos de funcionalidad Gherkin, la capa extra de traducción añade
+costo sin su principal beneficio previsto.
+
+Documentación oficial: [cucumber.io](https://cucumber.io)
+
+### Reqnroll (sucesor de SpecFlow)
+
+El framework BDD dominante en el ecosistema .NET — funcionalmente similar a Cucumber
+(archivos de funcionalidad Gherkin, definiciones de pasos), con herramientas integradas
+específicamente en la cadena de herramientas .NET/Visual Studio. SpecFlow fue el titular de
+larga data; Reqnroll es su sucesor activamente mantenido e impulsado por la comunidad tras
+los cambios comerciales de SpecFlow.
+
+**Cuándo NO usar esto:** fuera de una base de código .NET, esta no es la opción relevante —
+usa Cucumber o una integración específica de Playwright en su lugar.
+
+Documentación oficial: [reqnroll.net](https://reqnroll.net)
+
+### `playwright-bdd`
+
+Una biblioteca de la comunidad que permite que los archivos de funcionalidad Gherkin
+dirijan pruebas de Playwright directamente, sin necesitar el framework Cucumber.js
+separado completo — generando archivos de prueba de Playwright estándar a partir de
+archivos de funcionalidad por debajo, para que los escenarios estilo BDD aún puedan usar
+las propias fixtures, paralelismo, y reportes de Playwright directamente.
+
+**Cuándo NO usar esto:** si no tienes una necesidad genuina del formato colaborativo de
+lenguaje natural de Gherkin, escribir pruebas de Playwright directamente (sin ninguna capa
+BDD) es más simple y tiene una pieza móvil menos.
+
+Documentación oficial: [github.com/vitalets/playwright-bdd](https://github.com/vitalets/playwright-bdd)
+
+## Cómo elegir
+
+```mermaid
+flowchart TD
+    A{¿Los no ingenieros realmente<br/>leen/escriben criterios de aceptación<br/>colaborativamente hoy?} -->|No| B[Omite las herramientas de BDD — escribe<br/>pruebas automatizadas directamente;<br/>el principal beneficio no se materializará]
+    A -->|Sí| C{¿Ya invertido en<br/>la práctica de tres amigos<br/>y quieres que los criterios sean<br/>directamente ejecutables?}
+    C -->|No, todavía no| D[Construye primero la práctica<br/>colaborativa — ver Tres Amigos —<br/>antes de añadir herramientas]
+    C -->|Sí| E{¿Usando Playwright<br/>como capa de automatización?}
+    E -->|Sí| F[playwright-bdd, o<br/>Cucumber.js]
+    E -->|Base de código .NET| G[Reqnroll]
+```
+
+## Errores comunes
+
+- **Adoptar la sintaxis Gherkin como una elección estilística sin la práctica colaborativa
+  real detrás.** Given/When/Then escrito y mantenido solo por ingenieros no proporciona
+  ningún beneficio sobre código de prueba plano y bien nombrado — es sobrecarga pura en ese
+  caso.
+- **Escribir escenarios Gherkin que describen pasos de implementación en vez de
+  comportamiento** ("Given hago clic en el botón de login" en vez de "Given tengo sesión
+  iniciada") — esto acopla los archivos de funcionalidad a detalles de implementación de UI
+  de la misma forma que [probar detalles de
+  implementación](/playwright/level-4-professional-practice/anti-patterns-catalogue) lo
+  hace para el código de prueba regular.
+- **Tratar las herramientas de BDD como un reemplazo del framework de testing** en vez de
+  una capa de colaboración encima de uno — las definiciones de pasos todavía necesitan las
+  mismas buenas prácticas de automatización (locators, espera, aislamiento de datos) que
+  cualquier otra prueba de Playwright.
+
+## Puntos clave
+
+- El valor de las herramientas de BDD depende completamente de la colaboración genuina de
+  no ingenieros en los escenarios Given/When/Then — sin eso, es sobrecarga sin beneficio
+  compensatorio.
+- `playwright-bdd` y Cucumber.js son las opciones relevantes para equipos JS/TS +
+  Playwright; Reqnroll es el equivalente .NET.
+- Esto se conecta directamente con la práctica de [tres
+  amigos](/qa-process/collaboration-agile-three-amigos) — la herramienta hace ejecutables
+  los criterios escritos colaborativamente, no crea la colaboración en sí misma.

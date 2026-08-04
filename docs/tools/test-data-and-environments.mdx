@@ -1,0 +1,135 @@
+---
+title: Test Data and Environments
+sidebar_position: 9
+description: Docker, Testcontainers, Faker, and WireMock — the tooling layer behind the test data and environment strategy already covered in Automation Foundations.
+---
+
+# Test Data and Environments
+
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={20} />
+
+**Last reviewed:** 2026-08
+
+## What this category covers
+
+[Test Data Strategy](/automation-foundations/test-data-strategy) and [Test Doubles and
+Environments](/automation-foundations/test-doubles-and-environments) cover the
+_principles_ — unique data per test, isolation, when to use a real dependency vs. a
+double. This page covers the concrete tooling that implements those principles: how you
+actually generate realistic fake data, spin up disposable real dependencies, and mock
+services you don't control.
+
+## Comparison
+
+| Tool                             | Solves                                                                                | Model                     |
+| -------------------------------- | ------------------------------------------------------------------------------------- | ------------------------- |
+| Docker                           | Packaging and running any dependency as a disposable container                        | Free, open-source         |
+| Docker Compose                   | Orchestrating multiple containers as one test environment                             | Free, bundled with Docker |
+| Testcontainers                   | Programmatically spinning up real dependencies (DB, queue, etc.) scoped to a test run | Free, open-source         |
+| Faker (and language equivalents) | Generating realistic-looking fake data (names, emails, addresses)                     | Free, open-source         |
+| WireMock                         | Mocking an external HTTP dependency you don't control                                 | Free (+ commercial cloud) |
+
+## The tools
+
+### Docker
+
+The foundational tool underneath most of the rest of this page — packaging a database,
+queue, or any other dependency as a container that can be started and destroyed on demand,
+giving every test run (or every developer) an identical, disposable copy of a real
+dependency instead of a shared, drift-prone environment.
+
+Official docs: [www.docker.com](https://www.docker.com)
+
+### Docker Compose
+
+Defines a multi-container environment (an app plus its database, cache, and any other
+dependencies) as a single declarative file, so a full realistic test environment can be
+started with one command — commonly used to spin up a complete local or CI environment for
+integration/E2E testing.
+
+**When NOT to use this:** for a single dependency needed only within one test run
+(scoped tightly, not a whole shared environment), [Testcontainers](#testcontainers) gives
+finer-grained, code-level control than a Compose file meant to describe a whole
+environment.
+
+Official docs: [docs.docker.com/compose](https://docs.docker.com/compose/)
+
+### Testcontainers
+
+A library (available for multiple languages, including a JS/TS version usable alongside
+Playwright) that spins up real dependencies — a real Postgres, a real Redis, a real
+message queue — as throwaway Docker containers, scoped and controlled directly from test
+code rather than a separately-managed environment. This is the concrete mechanism behind
+"use a real dependency in a disposable, isolated way" from [Test Doubles and
+Environments](/automation-foundations/test-doubles-and-environments).
+
+**When NOT to use this:** if a lightweight double (an in-memory fake, a simple stub) is
+sufficient for what the test actually needs to verify, spinning up a real containerized
+dependency is unnecessary overhead — see the test-doubles decision guidance for when a real
+dependency is actually warranted.
+
+Official docs: [testcontainers.com](https://testcontainers.com)
+
+### Faker (and language-specific equivalents)
+
+Generates realistic-looking fake data — names, emails, addresses, phone numbers, lorem-ipsum
+text — programmatically, so test data doesn't need to be hand-authored one field at a time
+and doesn't accidentally reuse real personal data. `@faker-js/faker` is the common choice in
+JS/TS projects; most other languages have a direct equivalent (`Faker` gems/packages exist
+for Python, Ruby, Java, and others).
+
+**When NOT to use this:** for data that needs specific, meaningful values tied to what a
+test is actually verifying (a specific boundary value, a specific business rule), randomly
+generated fake data is the wrong tool — reach for it for supporting/incidental fields, not
+the field under test.
+
+Official docs: [fakerjs.dev](https://fakerjs.dev)
+
+### WireMock
+
+Already introduced in [Network, Connectivity & Resilience
+Testing](/tools/network-and-resilience-testing) — as a test-data-and-environments tool
+specifically, WireMock's role is providing a controllable, stateless stand-in for a real
+external dependency (a third-party API, a service owned by another team) that you don't
+control and can't easily point a test environment at directly.
+
+**When NOT to use this:** for a dependency your own team owns and can run as a real
+disposable instance, prefer [Testcontainers](#testcontainers) over mocking it — testing
+against the real thing catches more, per [Test Doubles and
+Environments](/automation-foundations/test-doubles-and-environments)'s guidance on
+over-mocking.
+
+Official docs: [wiremock.org](https://wiremock.org)
+
+## How to choose
+
+```mermaid
+flowchart TD
+    A{What kind of dependency<br/>does the test need?} -->|A service/DB your<br/>team owns| B[Testcontainers —<br/>a real, disposable instance]
+    A -->|A third-party/other-team<br/>service you don't control| C[WireMock — a controllable<br/>stand-in]
+    A -->|Just realistic-looking<br/>fake field values| D[Faker]
+    A -->|A whole multi-service<br/>local/CI environment| E[Docker Compose]
+```
+
+## Common mistakes
+
+- **Hand-writing repetitive fake data** (the same three test emails reused everywhere)
+  instead of generating unique data per test — see [Test Data
+  Strategy](/automation-foundations/test-data-strategy) for why this causes cross-test
+  contention under parallel execution.
+- **Mocking a dependency your own team owns and can run for real**, missing real
+  integration bugs that only a genuine dependency would surface.
+- **Using Faker for the specific value a test is actually verifying**, producing a test
+  that passes for a randomly different reason each run instead of asserting something
+  concrete and repeatable.
+
+## Key takeaways
+
+- This is the tooling layer under principles already covered in [Test Data
+  Strategy](/automation-foundations/test-data-strategy) and [Test Doubles and
+  Environments](/automation-foundations/test-doubles-and-environments) — read those first
+  for the reasoning.
+- Testcontainers gives real, disposable dependencies you own; WireMock stands in for
+  dependencies you don't; Faker generates realistic supporting data.
+- Prefer a real, disposable dependency over a mock whenever you own that dependency and can
+  run it cheaply — see the over-mocking risk in Test Doubles and Environments.

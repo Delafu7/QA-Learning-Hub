@@ -1,0 +1,142 @@
+---
+title: Pruebas de red, conectividad y resiliencia
+sidebar_position: 4
+description: Simular redes degradadas, latencia, y fallos de dependencias — las propias APIs de red de Playwright, Toxiproxy, WireMock, y herramientas de chaos engineering.
+---
+
+# Pruebas de red, conectividad y resiliencia
+
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={20} />
+
+**Última revisión:** 2026-08
+
+## Qué resuelve esta categoría
+
+La mayoría del testing funcional ocurre en una conexión rápida y estable a un backend
+saludable — lo que significa que sistemáticamente pasa por alto toda una clase de bug del
+mundo real: qué pasa en una conexión móvil lenta, cuando una dependencia agota el tiempo de
+espera, o cuando un servicio downstream devuelve un error en vez de la respuesta esperada.
+Las **pruebas de red y resiliencia** introducen deliberadamente estas condiciones
+degradadas en vez de esperar encontrarlas por casualidad. Ver también [Interceptación y
+Simulación de Red](/playwright/level-3-advanced/network-interception) para la mecánica
+específica de Playwright sobre la que se construye esta categoría.
+
+## Comparación
+
+| Herramienta                                                | Qué simula                                                                                           | Alcance                                                                          |
+| ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| APIs de red de Playwright                                  | Interceptación de rutas, throttling, modo sin conexión                                               | Dentro de una sola prueba/contexto de navegador de Playwright                    |
+| Throttling de Chrome DevTools Protocol                     | Presets de condiciones de red (3G lento, sin conexión, etc.)                                         | A nivel de navegador, usable también fuera de Playwright                         |
+| Toxiproxy                                                  | Latencia, límites de ancho de banda, reinicios de conexión a nivel de proxy TCP                      | Cualquier servicio hablando a través del proxy, no solo pruebas de navegador     |
+| WireMock                                                   | Servidor HTTP mock completo — respuestas configurables, retrasos, fallos                             | A nivel de API, funciona para cualquier cliente HTTP, no específico de navegador |
+| Herramientas de chaos engineering (Chaos Toolkit, Gremlin) | Inyección de fallos más amplia a nivel de sistema (matar un servicio, saturar CPU, partición de red) | Nivel de infraestructura/sistema, más allá de una sola prueba                    |
+
+## Las herramientas
+
+### Las propias APIs de red de Playwright
+
+Cubierto en profundidad en [Interceptación y Simulación de
+Red](/playwright/level-3-advanced/network-interception) — `page.route()` para interceptar
+y modificar/abortar peticiones, más `context.setOffline(true)` y throttling basado en CDP
+para simular conectividad lenta o ausente, todo desde dentro de una prueba normal de
+Playwright sin herramientas adicionales.
+
+**Cuándo NO usar esto:** para probar la resiliencia de un servicio backend en sí (no a
+través de un navegador), o para inyectar fallos de red a nivel de infraestructura en vez de
+dentro de un solo contexto de navegador, una herramienta de nivel más bajo (Toxiproxy,
+WireMock) encaja mejor.
+
+Documentación oficial: [playwright.dev](https://playwright.dev)
+
+### Throttling de red de Chrome DevTools Protocol
+
+Chrome (y navegadores basados en Chromium) exponen presets de condiciones de red — "3G
+lento", "3G rápido", sin conexión — usables directamente en DevTools para testing manual, y
+programáticamente vía CDP para pruebas automatizadas, incluyendo fuera de los propios
+wrappers de conveniencia de Playwright.
+
+**Cuándo NO usar esto:** si `context.setOffline()`/throttling basado en rutas integrado de
+Playwright ya cubre lo que necesitas, recurrir directamente al acceso CDP en bruto añade
+complejidad sin beneficio.
+
+Documentación oficial: [developer.chrome.com/docs/devtools](https://developer.chrome.com/docs/devtools)
+
+### Toxiproxy
+
+Un proxy TCP, originalmente construido en Shopify, que se sitúa entre un cliente y un
+servicio real y te permite inyectar latencia, límites de ancho de banda, y reinicios/tiempos
+de espera de conexión a nivel de red — usable para cualquier protocolo sobre TCP, no solo
+HTTP, y sin estar atado a un navegador en absoluto.
+
+**Cuándo NO usar esto:** para simulación de red específica de navegador dentro de una sola
+prueba, esto es más infraestructura de la necesaria — las propias APIs de Playwright son
+más simples para ese caso específico.
+
+Documentación oficial: [github.com/Shopify/toxiproxy](https://github.com/Shopify/toxiproxy)
+
+### WireMock
+
+Un servidor HTTP mock que se puede configurar para devolver respuestas específicas,
+inyectar retrasos, o simular fallos (reinicio de conexión, respuesta malformada) —
+comúnmente usado para testing de resiliencia a nivel de API y para [dobles de prueba en
+general](/automation-foundations/test-doubles-and-environments), independientemente de
+cualquier navegador.
+
+**Cuándo NO usar esto:** WireMock simula las respuestas de un servicio; no simula
+condiciones a nivel de red (pérdida de paquetes, límites de ancho de banda) entre un
+cliente real y un servidor real de la forma en que lo hace Toxiproxy — elige según si el
+problema es "la respuesta es incorrecta/lenta" o "la red en sí está degradada".
+
+Documentación oficial: [wiremock.org](https://wiremock.org)
+
+### Herramientas de chaos engineering (Chaos Toolkit, Gremlin)
+
+Inyección de fallos más amplia a nivel de sistema — matar una instancia de servicio,
+saturar CPU, particionar segmentos de red — dirigida a verificar la resiliencia de todo un
+sistema bajo fallos de infraestructura reales, no solo las condiciones de red de una sola
+prueba. Esta es una disciplina distinta y más avanzada (chaos engineering) en la que un rol
+de QA puede colaborar en vez de poseerla completamente.
+
+**Cuándo NO usar esto:** para probar cómo maneja la UI de una sola funcionalidad una
+respuesta de API lenta, esto es una sobrecarga significativa de infraestructura para un
+problema que las otras herramientas de esta página resuelven de forma más directa.
+
+Documentación oficial: [chaostoolkit.org](https://chaostoolkit.org)
+
+## Cómo elegir
+
+```mermaid
+flowchart TD
+    A{¿Qué estás probando?} -->|El comportamiento de una UI bajo<br/>llamadas de red lentas/fallidas| B[APIs de red de Playwright]
+    A -->|La resiliencia de un servicio backend<br/>a una dependencia lenta/fallida| C{¿Necesitas condiciones reales<br/>a nivel de red, o solo<br/>respuestas simuladas?}
+    C -->|Nivel de red| D[Toxiproxy]
+    C -->|Respuestas simuladas| E[WireMock]
+    A -->|Resiliencia de todo el sistema<br/>a fallos de infraestructura| F[Herramientas de chaos engineering]
+```
+
+## Errores comunes
+
+- **Probar solo el caso de "la red falla por completo".** La degradación parcial (latencia
+  alta, una respuesta lenta pero eventualmente exitosa, pérdida de paquetes intermitente) es
+  más común en la realidad que una interrupción total y limpia, y a menudo expone bugs
+  diferentes (un estado de carga faltante, una condición de carrera, un timeout configurado
+  de forma demasiado agresiva).
+- **Nunca probar condiciones degradadas en absoluto** porque "es difícil de configurar". Las
+  APIs integradas de sin-conexión/throttling de Playwright eliminan la mayor parte de ese
+  costo de configuración para el caso a nivel de navegador — rara vez hay una buena excusa
+  para omitirlo por completo.
+- **Confundir simular una respuesta mala con simular una red mala.** Que WireMock devuelva
+  un 500 prueba tu UI de manejo de errores; no te dice nada sobre el comportamiento bajo
+  latencia real o pérdida de paquetes — elige la herramienta que coincida con lo que
+  realmente intentas aprender.
+
+## Puntos clave
+
+- Las pruebas de red/resiliencia existen porque la mayoría del testing funcional se ejecuta
+  en conexiones rápidas y estables y sistemáticamente pasa por alto los bugs de condición
+  degradada.
+- Las propias APIs de Playwright cubren la mayoría de las necesidades a nivel de navegador;
+  Toxiproxy y WireMock operan a nivel de red/servicio para escenarios no relacionados con
+  navegador o de infraestructura amplia.
+- La degradación parcial (latencia, fallo intermitente) suele ser más realista y reveladora
+  que la interrupción total — no pruebes solo el caso extremo.

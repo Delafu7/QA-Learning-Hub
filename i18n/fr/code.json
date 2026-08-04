@@ -54,7 +54,7 @@
     "message": "Fondamentaux HTTP, validation de contrats et de schémas, et test d'API avec Playwright."
   },
   "homepage.track.milestones.number": {
-    "message": "07"
+    "message": "08"
   },
   "homepage.track.milestones.title": {
     "message": "Jalons et défis"
@@ -63,7 +63,7 @@
     "message": "Quatorze défis pratiques qui transforment ce que vous lisez en ce que vous savez faire."
   },
   "homepage.track.reference.number": {
-    "message": "08"
+    "message": "09"
   },
   "homepage.track.reference.title": {
     "message": "Référence"
@@ -498,5 +498,14 @@
   "theme.tags.tagsPageTitle": {
     "message": "Tags",
     "description": "The title of the tag list page"
+  },
+  "homepage.track.tools.number": {
+    "message": "07"
+  },
+  "homepage.track.tools.title": {
+    "message": "Outils et paysage technologique"
+  },
+  "homepage.track.tools.description": {
+    "message": "Une carte orientée décision du paysage des outils QA — quoi utiliser, et quand ne pas le faire."
   }
 }

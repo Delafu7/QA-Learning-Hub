@@ -1,0 +1,109 @@
+---
+title: 'Publishing Automated Results to a Test Management Tool'
+sidebar_position: 2
+description: The practical mechanics of pushing CI test results into a test management tool via API — a companion to the test management category page.
+---
+
+# Publishing Automated Results to a Test Management Tool
+
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={20} />
+
+**Last reviewed:** 2026-08
+
+## Why this matters in real QA work
+
+A [test management tool](/tools/test-management-alm-traceability) is most valuable when
+it reflects reality automatically — manual results entry is slow, easy to forget, and
+quickly falls out of sync with what CI actually ran. Nearly every mainstream test
+management tool exposes a REST API specifically for this: automated test results, uploaded
+from CI, attached to a test run, linked back to the specific test cases they cover.
+
+## The general shape of the integration
+
+Regardless of which tool you're publishing to, the mechanics are consistent:
+
+1. **Structured output from the test runner** — most frameworks (Playwright included) can
+   emit results as JUnit XML or a similar structured format, not just human-readable
+   console output.
+2. **A mapping between automated tests and manual test case IDs** — the tool needs to know
+   that `checkout.spec.ts > applies a valid discount code` corresponds to test case
+   `C1234` in its own system. This mapping is usually maintained via a naming convention,
+   a tag, or an ID embedded in the test title.
+3. **An API call (or CLI tool) that uploads the results** — creating a new test run (or
+   updating an existing one) and marking each mapped case pass/fail, usually as a step in
+   the CI pipeline after tests finish.
+
+```mermaid
+flowchart LR
+    A[Playwright test run] --> B[JUnit/JSON results file]
+    B --> C[CLI tool or API call<br/>in CI, post-test-run]
+    C --> D[Test management tool:<br/>new/updated test run,<br/>each case marked pass/fail]
+```
+
+## A worked example: JUnit output to a generic REST API
+
+```ts
+// playwright.config.ts
+export default defineConfig({
+  reporter: [['junit', { outputFile: 'results/junit.xml' }], ['list']],
+});
+```
+
+```yaml
+# .github/workflows/ci.yml (relevant step only)
+- name: Run tests
+  run: npx playwright test
+  continue-on-error: true # publish results even if some tests failed
+
+- name: Publish results to test management tool
+  run: |
+    curl -X POST "https://your-instance.example.com/api/v2/runs/import" \
+      -H "Authorization: Bearer ${{ secrets.TEST_MGMT_API_TOKEN }}" \
+      -H "Content-Type: application/xml" \
+      --data-binary @results/junit.xml
+```
+
+The exact endpoint, auth scheme, and payload format differ per tool (some want JUnit XML
+directly, some want a JSON payload you build from parsing the JUnit file first, some
+provide an official CLI that wraps the API call) — always follow that specific tool's
+current API documentation rather than assuming this generic shape matches exactly.
+
+## Mapping automated tests to test case IDs
+
+The most common convention is embedding the test management tool's case ID directly in the
+Playwright test title, then having the publishing step parse it out:
+
+```ts
+test('C1234: applies a valid discount code at checkout', async ({ page }) => {
+  // ...
+});
+```
+
+Some tools' official integrations support this out of the box; others require a small
+script to parse titles and build the mapping before calling the API. Either way, the
+mapping needs to be **explicit and visible in the test code** — an implicit mapping
+maintained only in someone's memory or a separate spreadsheet breaks the first time a test
+is renamed.
+
+## Common mistakes
+
+- **Publishing only on success, silently skipping failed runs.** The entire point is
+  visibility into what actually happened — a publishing step that only runs on green
+  builds hides exactly the information (failures) that matters most. Use `continue-on-error`
+  or equivalent so the publish step runs regardless of test outcome.
+- **Hardcoding API tokens in the pipeline file instead of using CI secrets.** Test
+  management API tokens are credentials — treat them with the same care as any other
+  secret (see [Automation in CI](/automation-foundations/automation-in-ci)).
+- **Letting the ID-mapping convention drift** (some tests tagged, some not, inconsistent ID
+  formats) until the integration silently stops covering large parts of the suite. Treat a
+  missing mapping as something to notice and fix, not a routine gap.
+
+## Key takeaways
+
+- The integration shape is consistent across tools: structured output → ID mapping → an
+  API/CLI call in CI — but the exact endpoint and payload format is tool-specific, so
+  always check current official docs.
+- Publish results regardless of pass/fail outcome — visibility into failures is the actual
+  point.
+- Keep the automated-test-to-case-ID mapping explicit and in the test code itself, not in
+  a separate, driftable document.

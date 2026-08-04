@@ -1,0 +1,127 @@
+---
+title: Load, Stress & Performance Testing
+sidebar_position: 3
+description: k6, JMeter, Gatling, and Locust — how to choose a load-testing tool, and why the SLO comes before the tool.
+---
+
+# Load, Stress & Performance Testing
+
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={20} />
+
+**Last reviewed:** 2026-08
+
+## What this category solves
+
+Functional tests answer "does this work correctly for one user." Load and performance
+tools answer a different question: "does this still work correctly, and fast enough, under
+realistic or peak concurrent traffic." **Load testing** simulates expected traffic to
+measure normal performance; **stress testing** pushes past expected traffic to find the
+breaking point and how the system fails (gracefully, or catastrophically). Both are
+distinct from a single-user timing check — the interesting failures (connection pool
+exhaustion, database lock contention, memory growth under sustained load) only appear
+under concurrency.
+
+<Callout type="pitfall">
+  The tool is not the hard part. The hard part is defining a Service Level Objective (SLO) — a
+  concrete, agreed target like "p95 latency under 300ms at 500 concurrent users" — *before* writing
+  a single load test. A load test without a target just produces a number nobody can judge as good
+  or bad. Practice defining the SLO first, deliberately, before touching the tool.
+</Callout>
+
+## Comparison
+
+| Tool    | Scripting model                           | Model                            | Best fit                                                    |
+| ------- | ----------------------------------------- | -------------------------------- | ----------------------------------------------------------- |
+| k6      | JavaScript                                | Open-source (+ commercial cloud) | Developer/QA-friendly scripting, strong CI integration      |
+| JMeter  | GUI-based test plans (XML under the hood) | Open-source                      | Long-established, huge protocol support, GUI-first workflow |
+| Gatling | Scala DSL (or a newer Java/Kotlin DSL)    | Open-source (+ commercial)       | High-throughput scenarios, code-as-test-plan preference     |
+| Locust  | Python                                    | Open-source                      | Python-native teams, distributed load generation            |
+
+## The tools
+
+### k6
+
+Load tests are written as JavaScript, run from the command line, and designed from the
+start to fit into a CI pipeline and to output metrics in formats that feed dashboards
+(Grafana, Datadog, etc.) — its scripting model tends to feel natural to teams already
+writing Playwright or other JS-based automation.
+
+**When NOT to use this:** protocols beyond HTTP/WebSocket/gRPC (some legacy or highly
+specialized protocols) have narrower support than JMeter's plugin ecosystem — check
+specific protocol needs against current documentation first.
+
+Official docs: [k6.io](https://k6.io)
+
+### JMeter
+
+The longest-established open-source load testing tool, with a GUI for building test plans
+and an enormous plugin ecosystem covering protocols well beyond plain HTTP (JDBC, JMS,
+FTP, and many more via community plugins). The GUI-first workflow is approachable for
+newcomers but test plans as XML are harder to code-review and diff meaningfully than a
+scripted alternative.
+
+**When NOT to use this:** if your team wants load tests to live in version control as
+readable, diffable code alongside the rest of the test suite, a scripted tool (k6, Gatling,
+Locust) fits that workflow better than JMeter's XML-based test plans.
+
+Official docs: [jmeter.apache.org](https://jmeter.apache.org)
+
+### Gatling
+
+Load tests are written in a Scala-based DSL (a newer Java/Kotlin-based DSL is also
+available), designed for high throughput with relatively low resource usage per simulated
+user — a common choice when a single load-generation machine needs to simulate very large
+numbers of concurrent users efficiently.
+
+**When NOT to use this:** if nobody on the team has Scala/JVM familiarity and the Java/Kotlin
+DSL doesn't feel like a good fit either, the learning curve may not be worth it versus a
+JavaScript- or Python-based alternative that matches the team's existing skills.
+
+Official docs: [gatling.io](https://gatling.io)
+
+### Locust
+
+Load tests are plain Python — defining user behavior as Python classes/functions — and
+Locust distributes load generation across multiple worker processes/machines natively,
+which makes it a natural fit for teams that want to generate very high load from a
+Python-centric toolchain.
+
+**When NOT to use this:** Python's performance characteristics under very high single-machine
+concurrency can require more worker infrastructure than an equivalent Gatling setup for the
+same target load — worth benchmarking if raw throughput per machine is the deciding factor.
+
+Official docs: [locust.io](https://locust.io)
+
+## How to choose
+
+```mermaid
+flowchart TD
+    A[Define the SLO first —<br/>target latency/throughput<br/>at a specific concurrency] --> B{Team's dominant<br/>scripting language?}
+    B -->|JavaScript| C[k6]
+    B -->|Python| D[Locust]
+    B -->|Scala/JVM comfortable| E[Gatling]
+    B -->|Prefer GUI, need broad<br/>legacy protocol support| F[JMeter]
+```
+
+## Common mistakes
+
+- **Running a load test without a defined SLO.** The result is a number with no way to
+  judge pass or fail — define the target first, always.
+- **Load testing only the happy path.** Real traffic includes retries, malformed requests,
+  and abandoned sessions — a load test that only simulates the ideal user flow misses how
+  the system behaves under a realistic traffic mix.
+- **Load testing against a non-representative environment** (a scaled-down staging
+  environment, or one with a warm cache that production won't have) and treating the
+  results as if they'd hold in production.
+- **Treating a single load test run as final.** Performance characteristics drift as code
+  changes — a load test that ran once before a big launch and was never repeated stops
+  being useful the moment the next feature ships.
+
+## Key takeaways
+
+- The SLO comes before the tool — a load test without a concrete target produces a number,
+  not an answer.
+- Tool choice largely follows your team's existing scripting language comfort (k6/JS,
+  Locust/Python, Gatling/Scala) or protocol breadth needs (JMeter).
+- Load testing is not a one-time pre-launch activity — it needs to be repeatable and
+  re-run as the system changes.

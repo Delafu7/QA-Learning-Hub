@@ -1,0 +1,122 @@
+---
+title: Visual/UI Regression Testing Tools
+sidebar_position: 8
+description: Percy, Chromatic, and Applitools — dedicated visual regression platforms, compared against Playwright's own toHaveScreenshot.
+---
+
+# Visual/UI Regression Testing Tools
+
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={15} />
+
+**Last reviewed:** 2026-08
+
+## What this category covers
+
+[Visual Regression Testing](/playwright/level-3-advanced/visual-regression) in the
+Playwright track covers `toHaveScreenshot()` — Playwright's own built-in pixel-diffing
+against a locally stored baseline. This page covers the dedicated third-party platforms
+that exist specifically for visual regression at scale, and what they add over
+Playwright's built-in approach.
+
+## What a dedicated platform adds over `toHaveScreenshot()`
+
+Playwright's built-in visual testing stores baseline images in your own repository and
+diffs locally or in CI — genuinely sufficient for many teams, especially smaller ones. A
+dedicated platform typically adds:
+
+- **Hosted baseline management** — no baseline images committed to the repo, with a web UI
+  for reviewing and approving diffs instead of regenerating snapshots locally.
+- **Smarter diffing** — some platforms use perceptual/AI-based diffing to reduce false
+  positives from things like anti-aliasing noise, going beyond raw pixel comparison.
+- **Cross-browser/cross-viewport rendering as a service**, removing the "must generate
+  baselines in the same environment as CI" constraint covered in the Playwright track's
+  [cross-platform snapshot pitfall](/playwright/level-3-advanced/visual-regression).
+- **Approval workflows** — a reviewer explicitly approves or rejects a visual diff through
+  a UI, which for a design-heavy product can be a better fit than a code-review-only
+  process for "does this look right."
+
+## Comparison
+
+| Tool                              | Model                                              | Diffing approach                                      | Best fit                                                                          |
+| --------------------------------- | -------------------------------------------------- | ----------------------------------------------------- | --------------------------------------------------------------------------------- |
+| Playwright's `toHaveScreenshot()` | Free, built-in                                     | Raw pixel diff, configurable threshold                | Teams wanting visual testing with no added service/cost                           |
+| Percy (BrowserStack)              | Commercial (usage-based), hosted                   | Perceptual diffing, hosted baseline + review UI       | Teams wanting a hosted review workflow without building their own                 |
+| Chromatic                         | Commercial (usage-based), hosted, Storybook-native | Perceptual diffing, hosted baseline + review UI       | Component-library/Storybook-based workflows specifically                          |
+| Applitools                        | Commercial (usage-based), hosted                   | AI-based "Visual AI" diffing, cross-browser rendering | Teams wanting the most sophisticated diffing and broadest cross-browser rendering |
+
+## The tools
+
+### Percy (by BrowserStack)
+
+A hosted visual review platform — snapshots are uploaded from your test run, diffed against
+a hosted baseline, and reviewed/approved through a web UI, removing the need to store and
+regenerate baseline images locally. Integrates with Playwright and most other test
+frameworks.
+
+**When NOT to use this:** for a small team or a component library not undergoing frequent
+visual change, Playwright's built-in `toHaveScreenshot()` avoids the added service
+dependency and cost entirely.
+
+Official docs: [www.browserstack.com/percy](https://www.browserstack.com/percy)
+
+### Chromatic (by the Storybook team)
+
+Built specifically around Storybook — automatically capturing and diffing every story in a
+component library, with the same hosted review workflow as Percy. Its tight Storybook
+integration is its main differentiator; if your team already documents components in
+Storybook, Chromatic requires very little additional setup to start catching visual
+regressions per component.
+
+**When NOT to use this:** if your team doesn't use Storybook, this loses its main
+advantage — a general-purpose tool (Percy, Applitools, or Playwright's own) fits better.
+
+Official docs: [www.chromatic.com](https://www.chromatic.com)
+
+### Applitools
+
+Positions itself around "Visual AI" — a perceptual diffing approach designed to reduce
+false positives from minor rendering noise more aggressively than simple pixel-threshold
+diffing, plus a broad cross-browser/cross-device rendering grid. Generally the most
+feature-rich (and highest-overhead-to-adopt) of the dedicated platforms.
+
+**When NOT to use this:** the sophistication here is genuinely valuable at scale but is
+more than most small-to-mid-size teams need — validate that Playwright's built-in
+thresholding and masking (see [Visual Regression
+Testing](/playwright/level-3-advanced/visual-regression)) isn't already handling your false
+positives adequately before adopting this.
+
+Official docs: [applitools.com](https://applitools.com)
+
+## How to choose
+
+```mermaid
+flowchart TD
+    A{Frequent false positives from<br/>Playwright's own threshold/masking,<br/>or need a hosted approval workflow?} -->|No| B[Stick with toHaveScreenshot —<br/>it's free and already working]
+    A -->|Yes| C{Component library<br/>built in Storybook?}
+    C -->|Yes| D[Chromatic]
+    C -->|No| E{Budget for the most<br/>sophisticated diffing/<br/>cross-browser rendering?}
+    E -->|Yes| F[Applitools]
+    E -->|No, want a simpler<br/>hosted review workflow| G[Percy]
+```
+
+## Common mistakes
+
+- **Adopting a paid platform before hitting a real limit of the built-in tool.** Re-read
+  [Visual Regression Testing](/playwright/level-3-advanced/visual-regression)'s guidance on
+  masking and thresholds first — many "false positive" problems are solvable there without
+  a new service.
+- **Applying visual regression (via any tool) to every page "for completeness"** — the same
+  maintenance-cost pitfall covered in the Playwright track applies regardless of which tool
+  generates the diff.
+- **Choosing a Storybook-native tool (Chromatic) without actually having a Storybook-based
+  component workflow** — its main advantage disappears without that context.
+
+## Key takeaways
+
+- Playwright's built-in `toHaveScreenshot()` is genuinely sufficient for many teams — a
+  dedicated platform adds hosted baselines, smarter diffing, and approval workflows, at a
+  real recurring cost.
+- Chromatic's main differentiator is deep Storybook integration; Percy and Applitools are
+  more general-purpose.
+- The visual-regression maintenance trade-offs (baseline churn, selective application) from
+  the Playwright track apply regardless of which tool you use.

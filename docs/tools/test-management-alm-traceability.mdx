@@ -1,0 +1,149 @@
+---
+title: Test Management, ALM & Traceability
+sidebar_position: 1
+description: Tools for organizing test cases, tracking execution, and tracing coverage back to requirements — TestRail, Xray, Zephyr, qTest, and plain-Jira approaches.
+---
+
+# Test Management, ALM & Traceability
+
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={20} />
+
+**Last reviewed:** 2026-08
+
+## What this category solves
+
+Once a team has more than a handful of test cases, three problems appear at once: where do
+test cases live in a form other people can read and reuse, how do you record which ones
+ran (and passed/failed) for a given release, and how do you show that a given requirement
+or acceptance criterion actually has coverage. A **test management tool** (sometimes called
+part of an Application Lifecycle Management, or ALM, suite) exists to solve those three
+problems together, rather than scattering test cases across spreadsheets, wiki pages, and
+tribal knowledge. See [Writing Good Test Cases](/qa-process/writing-good-test-cases) and
+[Test Plan & Strategy](/qa-process/test-plan-strategy) for the underlying practice this
+tooling supports — a tool doesn't create a test strategy, it organizes one that already
+exists.
+
+**Traceability** specifically means the ability to answer "which tests cover this
+requirement" and "which requirements does this test cover" — a two-way link, not just a
+list. This matters most in regulated or audit-sensitive contexts (see [Requirements &
+Acceptance Criteria](/qa-process/requirements-acceptance-criteria)), and matters less for a
+small team shipping fast where the overhead of maintaining formal traceability links can
+outweigh the benefit.
+
+## Comparison
+
+| Tool                      | Model                                       | Best fit                                                               | Native Jira integration           |
+| ------------------------- | ------------------------------------------- | ---------------------------------------------------------------------- | --------------------------------- |
+| TestRail                  | Standalone, commercial, seat-based          | Teams wanting a dedicated tool independent of their issue tracker      | Via add-on/integration            |
+| Xray                      | Jira app, commercial                        | Teams already living in Jira who want tests as first-class Jira issues | Native (it's a Jira app)          |
+| Zephyr (Scale/Squad)      | Jira app, commercial                        | Similar to Xray — Jira-native test management, different data model    | Native (it's a Jira app)          |
+| qTest                     | Standalone, commercial, enterprise-oriented | Larger orgs wanting a dedicated ALM suite with broader integrations    | Via integration                   |
+| Azure Test Plans          | Part of Azure DevOps, commercial            | Teams already on Azure DevOps for work tracking and CI/CD              | N/A — it's part of the same suite |
+| Plain Jira + labels/epics | Free (uses existing Jira), manual           | Small teams not ready to pay for a dedicated tool                      | It _is_ Jira                      |
+
+## The tools
+
+### TestRail
+
+A dedicated, standalone test management tool — test cases, test runs, and reporting, with
+integrations into most major issue trackers and CI systems rather than being built into
+one. Its main strength is being purpose-built for test management specifically, with a
+data model (suites, cases, runs, milestones) that maps cleanly onto how most teams already
+think about testing.
+
+**When NOT to use this:** if your team already lives entirely inside Jira and doesn't want
+to context-switch to a second tool for test case authorship and execution, a Jira-native
+option (Xray, Zephyr) removes that friction.
+
+Official docs: [testrail.com](https://www.testrail.com)
+
+### Xray (for Jira)
+
+A Jira app that turns test cases, test executions, and test plans into native Jira issue
+types — meaning traceability to requirements (also Jira issues) is largely automatic, since
+everything lives in the same linked-issue graph Jira already provides.
+
+**When NOT to use this:** if your team doesn't use Jira for requirements/work tracking at
+all, you lose the main advantage and are better served by a standalone tool.
+
+Official docs: [www.getxray.app](https://www.getxray.app)
+
+### Zephyr (Scale / Squad)
+
+Another Jira-native test management app, functionally overlapping with Xray but with a
+different UI and data model — the choice between the two often comes down to team
+preference and specific reporting needs rather than one being objectively superior.
+
+**When NOT to use this:** running a bake-off between Xray and Zephyr Scale on a real
+project's actual workflow (not just a feature list) is worth the time before committing,
+since switching later means migrating every test case.
+
+Official docs: [smartbear.com/test-management/zephyr](https://smartbear.com/test-management/zephyr)
+
+### qTest (Tricentis)
+
+An enterprise-oriented standalone ALM/test management suite with broader integration
+options (multiple issue trackers, multiple automation frameworks) than most competitors —
+generally aimed at larger organizations with more complex toolchains than a single Jira
+instance.
+
+**When NOT to use this:** the enterprise integration breadth is overkill for a small team
+with a simple, single-tool workflow — the setup and administrative overhead isn't worth it
+below a certain team size.
+
+Official docs: [www.tricentis.com/products/test-management-qtest](https://www.tricentis.com/products/test-management-qtest)
+
+### Azure Test Plans
+
+Test management built into Azure DevOps, alongside work item tracking, repos, and
+pipelines — the same "native to the suite" advantage Xray has for Jira, but for teams on
+the Microsoft/Azure DevOps ecosystem instead.
+
+**When NOT to use this:** if your organization isn't using Azure DevOps for anything else,
+adopting it solely for test management doesn't make sense — you'd be better off with a
+standalone tool that doesn't assume a specific ecosystem.
+
+Official docs: [learn.microsoft.com/azure/devops/test](https://learn.microsoft.com/en-us/azure/devops/test/)
+
+### Plain Jira (labels, epics, and a spreadsheet)
+
+Not a dedicated product — using Jira issues (or even a spreadsheet) with labels, an epic
+per feature area, and manual links for traceability. Genuinely reasonable for a small team
+early on, since it has zero additional cost and no new tool to learn.
+
+**When NOT to use this:** once test case volume or the need for structured execution
+history (pass/fail trends across releases, formal traceability reports) grows past what a
+spreadsheet or label scheme can represent clearly, the manual overhead of keeping it
+consistent starts costing more than a dedicated tool would.
+
+## How to choose
+
+```mermaid
+flowchart TD
+    A[Do you need formal,<br/>auditable traceability?] -->|No, informal is fine| B[Plain Jira/labels or a<br/>lightweight standalone tool]
+    A -->|Yes| C{Already standardized<br/>on Jira or Azure DevOps<br/>for work tracking?}
+    C -->|Jira| D[Xray or Zephyr]
+    C -->|Azure DevOps| E[Azure Test Plans]
+    C -->|Neither / tool-agnostic| F[Standalone tool:<br/>TestRail or qTest]
+```
+
+## Common mistakes
+
+- **Buying a test management tool to fix a process problem.** If test cases are
+  inconsistent or nobody maintains them, a new tool inherits the same inconsistency — see
+  [Writing Good Test Cases](/qa-process/writing-good-test-cases) for the actual fix.
+- **Building deep traceability links nobody ever queries.** Formal traceability has a real
+  maintenance cost; only invest in it if something (an audit, a compliance requirement, a
+  genuine cross-team coordination need) actually consumes those links.
+- **Picking the tool your last company used out of habit**, without checking it fits this
+  team's issue tracker, budget, and scale.
+
+## Key takeaways
+
+- Jira-native tools (Xray, Zephyr) minimize context-switching for teams already living in
+  Jira; standalone tools (TestRail, qTest) trade that convenience for independence from any
+  one issue tracker.
+- Traceability is a real, valuable capability in regulated or audit-sensitive contexts, and
+  genuine overhead everywhere else — scope its use to where it's actually consumed.
+- A spreadsheet or plain Jira labels are a legitimate starting point for a small team, not
+  a compromise to be embarrassed about.

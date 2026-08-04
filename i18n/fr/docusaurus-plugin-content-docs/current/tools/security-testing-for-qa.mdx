@@ -1,0 +1,134 @@
+---
+title: Test de Sécurité pour QA
+sidebar_position: 6
+description: Ce qu'un rôle QA peut réalistement posséder en test de sécurité — OWASP ZAP, Burp Suite, et le scan de dépendances — par rapport à ce qui appartient à une équipe de sécurité dédiée.
+---
+
+# Test de Sécurité pour QA
+
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={20} />
+
+**Dernière révision :** 2026-08
+
+## Ce que cette catégorie résout, et ce qu'elle ne résout pas
+
+Les tests de pénétration complets, la modélisation des menaces, et la recherche de
+sécurité approfondie sont une discipline spécialisée — cette page ne vise pas à
+transformer un ingénieur QA en chercheur en sécurité. Ce qui relève véritablement de la
+portée d'un rôle QA est le **scan de sécurité automatisé de référence** : exécuter un outil
+qui vérifie les classes de vulnérabilités bien connues et courantes (injection SQL, XSS,
+en-têtes non sécurisés, dépendances obsolètes avec des CVE connus) comme partie routinière
+et répétable du pipeline — l'équivalent sécurité d'un test smoke, pas un audit complet.
+
+<Callout type="qa-insight">
+  Un scan automatisé de référence est un plancher, pas un plafond — directement analogue à la façon
+  dont les scans d'accessibilité automatisés (voir [Test
+  d'Accessibilité](/playwright/level-3-advanced/accessibility-testing)) capturent une part réelle
+  mais partielle des problèmes. Cela ne remplace pas un vrai test de pénétration ni la revue experte
+  d'une équipe de sécurité pour quoi que ce soit de véritablement sensible.
+</Callout>
+
+## Comparaison
+
+| Outil                  | Type                                                | Modèle                                       | Adéquation avec le rôle QA                                                                                 |
+| ---------------------- | --------------------------------------------------- | -------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| OWASP ZAP              | Scanner d'app web automatisé (DAST)                 | Gratuit, open-source                         | Fort — conçu pour être automatisable et adapté au CI                                                       |
+| Burp Suite             | Proxy de test d'app web manuel + automatisé         | Gratuit (Community) / commercial (Pro)       | L'édition Community est axée manuel ; Pro ajoute l'automatisation mais vise plus les spécialistes sécurité |
+| Snyk                   | Scan de vulnérabilités dépendances/conteneurs       | Freemium, niveaux commerciaux                | Fort — vérifie les CVE connus dans les dépendances, facile à ajouter au CI                                 |
+| npm audit / équivalent | Vérification de vulnérabilités dépendances intégrée | Gratuit (intégré au gestionnaire de paquets) | Minimum de référence — déjà disponible sans configuration                                                  |
+
+## Les outils
+
+### OWASP ZAP (Zed Attack Proxy)
+
+Un outil de test de sécurité applicatif dynamique (DAST) gratuit et open-source de la
+fondation OWASP, conçu pour scanner une application web en cours d'exécution à la
+recherche de classes de vulnérabilités courantes. Il a à la fois une GUI pour
+l'exploration manuelle guidée et un mode entièrement scriptable/CLI construit
+spécifiquement pour l'automatisation CI — un mode « baseline scan » existe spécifiquement
+pour exactement le cas d'usage routinier et automatisé dont parle cette page.
+
+**Quand NE PAS utiliser ceci :** pour une évaluation de sécurité profonde et adversariale
+d'un système à haute valeur/haut risque, ceci est une vérification automatisée de niveau
+plancher, pas un substitut à un vrai test de pénétration mené par des spécialistes en
+sécurité.
+
+Documentation officielle : [www.zaproxy.org](https://www.zaproxy.org)
+
+### Burp Suite
+
+L'outil dominant parmi les testeurs de sécurité dédiés, fonctionnant comme un proxy
+intercepteur pour explorer et manipuler manuellement les requêtes, avec une édition
+Community gratuite (manuel uniquement) et une édition Professional commerciale (ajoute le
+scan automatisé et un outillage plus avancé). Son plafond de compétence et son public
+principal sont les spécialistes en sécurité plutôt que les ingénieurs QA exécutant une
+vérification automatisée routinière.
+
+**Quand NE PAS utiliser ceci :** pour un scan de référence automatisé et routinier en CI
+(le cas d'usage principal pertinent pour QA dans cette catégorie), la conception
+automatisation-first de ZAP convient mieux — la force de Burp est l'exploration manuelle
+et experte.
+
+Documentation officielle : [portswigger.net/burp](https://portswigger.net/burp)
+
+### Snyk
+
+Scanne les dépendances du projet (et images de conteneurs) contre des bases de données de
+vulnérabilités connues, signalant les paquets obsolètes avec des CVE connus — un problème
+différent et complémentaire de l'approche « scanner l'application en cours d'exécution »
+de ZAP/Burp, puisqu'une application parfaitement codée peut quand même livrer une
+dépendance tierce vulnérable.
+
+**Quand NE PAS utiliser ceci :** Snyk ne scanne pas le code/la logique de votre propre
+application à la recherche de vulnérabilités comme le fait un outil DAST — les deux sont
+complémentaires, pas des substituts l'un de l'autre.
+
+Documentation officielle : [snyk.io](https://snyk.io)
+
+### Audit de dépendances intégré (`npm audit` et équivalents)
+
+Chaque gestionnaire de paquets courant (npm, pip, etc.) a une commande intégrée qui
+vérifie les dépendances installées contre une base de données de vulnérabilités,
+gratuitement, sans configuration — le plancher véritable de la vérification de sécurité
+des dépendances, qui vaut la peine d'être exécuté en CI même avant de considérer un outil
+dédié comme Snyk.
+
+**Quand NE PAS utiliser ceci :** c'est une référence raisonnable mais généralement avec
+moins de profondeur (guidance de remédiation, scan de conteneurs, surveillance continue)
+qu'un outil dédié — traitez-le comme le minimum, pas le plafond.
+
+## Comment choisir
+
+```mermaid
+flowchart TD
+    A{Que scannez-vous?} -->|Dépendances pour des CVE connus| B[npm audit/équivalent comme<br/>référence; Snyk pour plus de profondeur]
+    A -->|Une application en cours d'exécution<br/>pour des classes de vuln courantes| C{Vérification CI routinière<br/>et automatisée, ou évaluation<br/>manuelle approfondie?}
+    C -->|Vérification automatisée routinière| D[Scan de référence OWASP ZAP]
+    C -->|Évaluation manuelle approfondie| E[Faites appel à un spécialiste sécurité —<br/>Burp Suite, ou un vrai pentest]
+```
+
+## Erreurs courantes
+
+- **Traiter un scan automatisé réussi comme « l'application est sécurisée ».** Même
+  échec de raisonnement que traiter zéro violation d'accessibilité comme « entièrement
+  accessible » — un scan automatisé capture une part connue et mécanique des problèmes,
+  pas tout.
+- **Supposer que la sécurité est entièrement le travail de quelqu'un d'autre.** Un scan
+  automatisé de référence en CI est véritablement à la portée d'un rôle QA et capture des
+  problèmes réels et courants à moindre coût — ne posséder aucun test de sécurité du tout
+  laisse une vérification facile et peu coûteuse non faite.
+- **Exécuter un scanner de sécurité contre un environnement de production sans
+  autorisation.** Même un scan « de référence » envoie de vraies requêtes conçues pour
+  sonder des vulnérabilités — confirmez toujours que vous avez une autorisation explicite
+  et que vous ciblez un environnement de test/staging, pas la production, sauf
+  autorisation spécifique contraire.
+
+## Points clés
+
+- La portée réaliste d'un rôle QA en sécurité est le scan automatisé de référence (OWASP
+  ZAP, scan de dépendances) — pas le test de pénétration complet, qui est une discipline
+  spécialisée distincte.
+- Le scan de dépendances (Snyk, `npm audit`) et le scan d'application (ZAP) vérifient des
+  choses différentes et sont complémentaires, pas des substituts.
+- Un scan de référence est un plancher, pas une preuve de sécurité — traitez les
+  résultats comme un point de départ pour le triage, pas un certificat de sécurité.

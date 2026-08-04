@@ -1,0 +1,130 @@
+---
+title: CI/CD pour le Test
+sidebar_position: 10
+description: GitHub Actions, GitLab CI, Jenkins, et CircleCI — comparaison des principales plateformes CI spécifiquement pour exécuter une suite de tests.
+---
+
+# CI/CD pour le Test
+
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={20} />
+
+**Dernière révision :** 2026-08
+
+## Ce que cette catégorie couvre
+
+[Automatisation en CI](/automation-foundations/automation-in-ci) et [Exécuter Playwright
+en CI](/playwright/level-4-professional-practice/playwright-in-ci) couvrent _comment_
+exécuter une suite de tests correctement en CI — mise en cache, sharding, réessais,
+rapports — largement indépendamment de quelle plateforme l'exécute. Cette page compare
+les plateformes elles-mêmes, puisque le choix est généralement fait une fois, tôt, et est
+coûteux à changer plus tard.
+
+## Comparaison
+
+| Plateforme     | Modèle                                                             | Format de config                                          | Meilleur ajustement                                                                                                          |
+| -------------- | ------------------------------------------------------------------ | --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| GitHub Actions | Niveau gratuit + basé sur usage, runners hébergés ou auto-hébergés | YAML, fichiers de workflow dans le dépôt                  | Dépôts déjà hébergés sur GitHub — friction de configuration quasi nulle                                                      |
+| GitLab CI      | Niveau gratuit + basé sur usage, runners hébergés ou auto-hébergés | YAML, un seul `.gitlab-ci.yml`                            | Dépôts déjà hébergés sur GitLab, intégration étroite avec la suite DevOps plus large de GitLab                               |
+| Jenkins        | Gratuit, open-source, auto-hébergé                                 | `Jenkinsfile` basé sur Groovy, ou jobs configurés via GUI | Équipes ayant besoin d'un contrôle total de l'infrastructure, ou avec un investissement Jenkins existant                     |
+| CircleCI       | Niveau gratuit + basé sur usage, hébergé                           | YAML, `.circleci/config.yml`                              | Agnostique de plateforme (fonctionne avec GitHub, GitLab, Bitbucket), fonctionnalités matures de mise en cache/orchestration |
+
+## Les outils
+
+### GitHub Actions
+
+Si votre code est déjà hébergé sur GitHub, c'est généralement le chemin de moindre
+résistance — les workflows sont des fichiers YAML vivant directement dans le dépôt,
+déclenchés par les mêmes événements push/PR que la propre configuration CI de ce site
+(voir le propre `.github/workflows/` du dépôt) utilise déjà comme exemple. Une large
+marketplace d'actions préconstruites couvre la plupart des besoins courants (configurer
+Node, mettre en cache les dépendances, téléverser des artefacts) sans écrire de scripting
+personnalisé.
+
+**Quand NE PAS utiliser ceci :** si votre code n'est pas hébergé sur GitHub, il n'y a
+aucun avantage à l'adopter — choisissez la plateforme CI qui correspond à votre vrai
+hébergeur de code, ou une option agnostique de plateforme (CircleCI) si vous avez besoin
+de flexibilité entre hébergeurs.
+
+Documentation officielle : [docs.github.com/actions](https://docs.github.com/en/actions)
+
+### GitLab CI
+
+Le CI/CD intégré de GitLab, configuré via un seul fichier `.gitlab-ci.yml`, étroitement
+intégré au reste de la plateforme DevOps de GitLab (suivi d'incidents, merge requests,
+registre de conteneurs) si votre équipe utilise déjà GitLab pour cela. Fonctionnellement
+comparable à GitHub Actions pour le travail central d'exécution d'une suite de tests.
+
+**Quand NE PAS utiliser ceci :** même logique que GitHub Actions en sens inverse — son
+principal avantage est l'intégration étroite avec un workflow hébergé sur GitLab ; il y a
+peu de raison de l'adopter pour un dépôt hébergé sur GitHub.
+
+Documentation officielle : [docs.gitlab.com/ee/ci](https://docs.gitlab.com/ee/ci/)
+
+### Jenkins
+
+Gratuit, open-source, et auto-hébergé — ce qui signifie que votre organisation exécute et
+maintient elle-même le serveur CI, en échange d'un contrôle complet sur l'infrastructure,
+les plugins, et la configuration. Précède le modèle de CI-hébergé-comme-service que
+suivent la plupart des autres options de cette page, et reste courant dans les
+organisations plus grandes ou plus lourdes en infrastructure, particulièrement celles avec
+un investissement Jenkins existant.
+
+**Quand NE PAS utiliser ceci :** pour une petite équipe sans capacité
+infrastructure/DevOps dédiée, la surcharge opérationnelle d'exécuter et maintenir votre
+propre serveur Jenkins n'en vaut généralement pas la peine face à une option hébergée — le
+CI hébergé existe spécifiquement pour supprimer cette charge.
+
+Documentation officielle : [www.jenkins.io](https://www.jenkins.io)
+
+### CircleCI
+
+Une plateforme CI hébergée qui fonctionne à travers plusieurs hébergeurs de code (GitHub,
+GitLab, Bitbucket) plutôt que d'être liée à un seul, avec des fonctionnalités matures de
+mise en cache, d'orchestration, et de parallélisme qui étaient historiquement en avance
+sur certains concurrents — un choix raisonnable quand vous voulez une plateforme CI
+dédiée indépendante de votre hébergeur de code, ou avez besoin de supporter plusieurs
+hébergeurs.
+
+**Quand NE PAS utiliser ceci :** si le propre CI intégré de votre hébergeur de code
+(GitHub Actions, GitLab CI) couvre déjà vos besoins, ajouter une plateforme séparée est de
+la surface supplémentaire sans bénéfice clair.
+
+Documentation officielle : [circleci.com](https://circleci.com)
+
+## Comment choisir
+
+```mermaid
+flowchart TD
+    A{Où votre code est-il hébergé?} -->|GitHub| B{Besoin d'une infrastructure<br/>que vous ne contrôlez pas et que<br/>le CI hébergé ne peut fournir?}
+    A -->|GitLab| C[GitLab CI — natif,<br/>étroitement intégré]
+    A -->|Ailleurs / plusieurs hébergeurs| D[CircleCI]
+    B -->|Non| E[GitHub Actions —<br/>chemin de moindre résistance]
+    B -->|Oui, besoin d'un contrôle<br/>total de l'infrastructure| F[Jenkins, auto-hébergé]
+```
+
+## Erreurs courantes
+
+- **Choisir une plateforme CI isolément de la pratique sous-jacente.** La plateforme
+  exécute votre pipeline ; la [stratégie de mise en cache, sharding, et
+  réessais](/playwright/level-4-professional-practice/playwright-in-ci) compte bien plus
+  pour la vraie vitesse et fiabilité de la suite que quelle plateforme vous avez choisie.
+- **Auto-héberger Jenkins sans la capacité opérationnelle de le maintenir**, se retrouvant
+  avec un serveur CI instable et mal maintenu qui sape la confiance dans tout le
+  pipeline — voir [Ignorer les échecs](/reference/anti-patterns-catalogue) pour ce qui se
+  passe quand le signal CI cesse d'être fiable.
+- **Changer de plateforme CI sans raison concrète.** Le coût de migration (réécrire
+  chaque configuration de pipeline) est réel ; « l'autre plateforme a une interface plus
+  jolie » le justifie rarement une fois qu'une plateforme fonctionne déjà.
+
+## Points clés
+
+- Pour la plupart des équipes, le choix de plateforme CI suit directement où le code est
+  déjà hébergé (GitHub → GitHub Actions, GitLab → GitLab CI) — combattre ce défaut
+  nécessite une raison concrète.
+- Jenkins échange la commodité hébergée contre un contrôle total de l'infrastructure —
+  cela vaut principalement la peine pour les équipes avec un investissement existant ou des
+  exigences d'infrastructure spécifiques.
+- La plateforme est largement un conteneur pour les pratiques couvertes dans
+  [Automatisation en CI](/automation-foundations/automation-in-ci) et [Exécuter Playwright
+  en CI](/playwright/level-4-professional-practice/playwright-in-ci) — ces pratiques
+  comptent plus que la plateforme elle-même.

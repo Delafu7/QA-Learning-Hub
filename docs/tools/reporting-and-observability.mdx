@@ -1,0 +1,108 @@
+---
+title: Reporting and Observability
+sidebar_position: 11
+description: Allure Report, ReportPortal, and feeding test results into broader observability platforms like Datadog and Grafana.
+---
+
+# Reporting and Observability
+
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={20} />
+
+**Last reviewed:** 2026-08
+
+## What this category covers
+
+[Custom Reporters, Tracing, and Video](/playwright/level-3-advanced/reporters-tracing-video)
+covers Playwright's own built-in reporters (`list`, `html`, `json`, `junit`) and when to
+build a custom one. This page covers dedicated reporting/analytics platforms that sit on
+top of raw test results — turning individual run output into trends over time, flaky-test
+tracking, and dashboards other stakeholders (not just engineers reading a CI log) can
+actually use.
+
+## Comparison
+
+| Tool                                                | Model                                                          | What it adds                                                                                                  |
+| --------------------------------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Allure Report                                       | Free, open-source                                              | Rich, structured HTML reports with history/trends across runs                                                 |
+| ReportPortal                                        | Free, open-source (+ commercial cloud/support)                 | AI-assisted failure clustering, team dashboards, real-time reporting during a run                             |
+| Datadog / Grafana (general observability platforms) | Commercial (Datadog) / free open-source + commercial (Grafana) | Test results as one signal alongside application metrics/logs/traces, for teams already using these platforms |
+
+## The tools
+
+### Allure Report
+
+Generates rich, structured HTML reports from most major test frameworks' output (including
+Playwright), with features built-in that Playwright's own `html` reporter doesn't have by
+default — historical trend graphs across multiple runs, categorized failure grouping, and
+attachment support (screenshots, logs) organized per test. A common upgrade path once a
+team outgrows the default HTML reporter's single-run view.
+
+**When NOT to use this:** if Playwright's built-in HTML reporter already meets your needs
+(a single run's results, browsable locally or in CI artifacts), adding Allure is extra
+tooling for a capability (historical trends) you may not yet need.
+
+Official docs: [allurereport.org](https://allurereport.org)
+
+### ReportPortal
+
+A dedicated test reporting service (self-hosted or commercial cloud) with real-time
+reporting as tests run (not just after completion), AI-assisted clustering of similar
+failures (useful for spotting a systemic issue affecting many tests at once), and
+team-facing dashboards. More infrastructure to run/maintain than Allure's report-generation
+model.
+
+**When NOT to use this:** the real-time-during-run and failure-clustering features are
+genuinely valuable at the scale of a large, frequently-run suite with many contributors —
+for a smaller suite, this is likely more operational overhead than the reporting need
+justifies.
+
+Official docs: [reportportal.io](https://reportportal.io)
+
+### General observability platforms (Datadog, Grafana, and similar)
+
+For organizations already using an application observability platform (metrics, logs,
+traces) for production monitoring, feeding test results in as another data source lets test
+trends live alongside application health data in the same dashboards — useful for
+correlating, say, a spike in flaky test failures with an infrastructure change, or tracking
+suite duration trends the same way you'd track API latency.
+
+**When NOT to use this:** if your organization doesn't already use one of these platforms
+for other purposes, adopting one solely for test reporting is significant overhead — a
+test-specific tool (Allure, ReportPortal) is a better-scoped fit.
+
+Official docs: [docs.datadoghq.com](https://docs.datadoghq.com) /
+[grafana.com/docs](https://grafana.com/docs/)
+
+## How to choose
+
+```mermaid
+flowchart TD
+    A{Is Playwright's built-in<br/>HTML reporter enough<br/>for your current needs?} -->|Yes| B[Stick with the built-in<br/>reporter — no extra tool needed]
+    A -->|No, need history/trends| C{Team already using a<br/>general observability<br/>platform?}
+    C -->|Yes| D[Feed results into that<br/>platform — Datadog/Grafana]
+    C -->|No| E{Need real-time-during-run<br/>reporting and failure<br/>clustering at scale?}
+    E -->|Yes| F[ReportPortal]
+    E -->|No, just want richer<br/>historical HTML reports| G[Allure Report]
+```
+
+## Common mistakes
+
+- **Adopting a dedicated reporting platform before the built-in reporter's limits are
+  actually felt.** A single-run HTML report is genuinely sufficient for many teams,
+  especially smaller ones or early-stage suites.
+- **Generating rich reports nobody actually looks at.** A dashboard's value is in being
+  checked regularly — see [Metrics That Help and Metrics That
+  Mislead](/qa-process/metrics) for the same principle applied to any reporting effort.
+- **Running a self-hosted platform (ReportPortal, Grafana) without the operational capacity
+  to maintain it**, ending up with stale or unreliable dashboards that erode trust rather
+  than build it.
+
+## Key takeaways
+
+- Playwright's built-in reporters are genuinely sufficient for a lot of use cases — reach
+  for a dedicated platform when you specifically need historical trends, team dashboards,
+  or integration with broader observability.
+- Allure adds richer historical reporting with modest operational overhead; ReportPortal
+  adds real-time/clustering features at higher operational cost.
+- If your org already runs a general observability platform, feeding test results into it
+  can be more efficient than adopting a separate, test-specific tool.

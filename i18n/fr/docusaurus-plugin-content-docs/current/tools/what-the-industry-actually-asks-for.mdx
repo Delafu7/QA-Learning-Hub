@@ -1,0 +1,124 @@
+---
+title: Ce Que l'Industrie Demande Réellement
+sidebar_position: 14
+description: Une synthèse transversale de ce qui apparaît de façon répétée dans les vraies offres d'emploi QA, remise en correspondance avec les catégories d'outils de ce parcours.
+---
+
+# Ce Que l'Industrie Demande Réellement
+
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={15} />
+
+**Dernière révision :** 2026-08
+
+## Pourquoi cette page existe
+
+Chaque autre page de ce parcours couvre une catégorie d'outil en profondeur. Cette page
+prend du recul et regarde à travers les catégories, le motif qui apparaît de façon
+répétée dans les vraies offres d'emploi QA/SDET — quelles combinaisons de compétences et
+d'outils sont réellement demandées ensemble, et lesquelles des catégories de ce parcours
+sont des attentes quasi-universelles par rapport à véritablement
+spécialisées/optionnelles.
+
+## La base quasi-universelle
+
+À travers les rôles QA et SDET dans la plupart des entreprises, indépendamment de
+l'industrie, ceux-ci apparaissent assez régulièrement pour être traités comme des
+prérequis de base :
+
+- **Un framework d'automatisation moderne** — Playwright, Cypress, ou Selenium (Playwright
+  et Cypress ont substantiellement déplacé Selenium dans les offres plus récentes, bien
+  que l'expérience Selenium reste largement listée étant donné sa longue base installée).
+- **Fondamentaux de test d'API** — comprendre REST, les codes de statut, et être capable
+  d'écrire des tests au niveau API, pas juste UI (voir le [parcours Test
+  d'API](/api-testing)).
+- **Git et une plateforme CI/CD** — aisance en contrôle de version et au moins une
+  compréhension conceptuelle de comment les tests s'exécutent dans un pipeline (voir
+  [CI/CD pour le Test](/tools/ci-cd-for-testing) et [Automatisation en
+  CI](/automation-foundations/automation-in-ci)).
+- **Un langage de programmation** — JavaScript/TypeScript (fortement corrélé avec la
+  propre montée de Playwright), Python, ou Java sont les trois qui apparaissent le plus
+  souvent, à peu près dans cet ordre de fréquence dans les offres récentes, bien que cela
+  varie selon la région et l'industrie.
+- **Aisance avec le processus Agile/Scrum** — compréhension des sprints, cérémonies, et
+  comment QA s'intègre dans une équipe agile (voir [Collaboration et Trois
+  Amis](/qa-process/collaboration-agile-three-amigos)).
+
+## Fréquemment demandé, mais plus situationnel
+
+Ceux-ci apparaissent assez souvent pour valoir la peine d'y être exposé, mais dépendent
+plus de l'entreprise/industrie spécifique que la base ci-dessus :
+
+- **Un outil de gestion de tests spécifique** — souvent celui que l'entreprise recruteuse
+  utilise déjà (Jira/Xray étant extrêmement courant étant donné la part de marché propre
+  de Jira), plutôt qu'une attente universelle d'un produit particulier. Voir [Gestion de
+  Tests, ALM et Traçabilité](/tools/test-management-alm-traceability).
+- **Test de performance/charge** — plus courant dans les offres pour des produits à plus
+  grande échelle ou lourds en infrastructure ; moins universel pour les équipes produit
+  plus petites. Voir [Test de Charge, de Stress et de
+  Performance](/tools/load-and-performance-testing).
+- **Connaissance du test d'accessibilité** — de plus en plus courant, particulièrement
+  pour les produits orientés consommateur, le travail du secteur public (où les exigences
+  légales d'accessibilité sont souvent explicites), et les grandes organisations avec des
+  standards d'accessibilité dédiés. Voir [Outillage
+  d'Accessibilité](/tools/accessibility-tooling).
+- **Bases de test de sécurité** — plus courant dans la fintech, la santé, et d'autres
+  industries régulées/hautement sensibles que dans les entreprises produit générales. Voir
+  [Test de Sécurité pour QA](/tools/security-testing-for-qa).
+- **Expérience BDD/Gherkin** — courant dans les organisations avec une culture BDD établie
+  (souvent visible par la mention directe de Cucumber/SpecFlow/Gherkin dans l'offre
+  d'emploi), rare ailleurs. Voir [Outillage BDD et
+  Collaboration](/tools/bdd-and-collaboration).
+- **Test mobile (Appium ou un cloud d'appareils)** — quasiment une exigence pour les
+  entreprises avec une app mobile native significative, largement non pertinent pour les
+  produits web uniquement. Voir [Test Multi-Navigateurs et
+  Mobile](/tools/cross-browser-and-mobile).
+
+## Rarement une exigence stricte, mais un vrai différenciateur
+
+- **Expérience en outillage de régression visuelle** — rarement listée comme exigence
+  stricte, mais la familiarité avec le concept et au moins un outil (même juste le propre
+  `toHaveScreenshot` de Playwright) différencie un candidat dans les entretiens pour des
+  rôles sensibles au design produit.
+- **Test de contrat (Pact ou similaire)** — principalement pertinent dans les
+  organisations avec de vraies architectures microservices et des cycles de déploiement
+  indépendants ; rarement attendu en dehors de ce contexte, mais un fort signal de
+  maturité d'ingénierie quand cela survient.
+- **Exposition au chaos engineering / test de résilience** — encore une compétence assez
+  niche en dehors des grandes organisations lourdes en infrastructure, mais un vrai
+  différenciateur là où cela s'applique.
+
+## Comment lire une offre d'emploi par rapport à cette carte
+
+```mermaid
+flowchart TD
+    A[Lisez la liste d'outils de l'offre] --> B{Les outils listés sont-ils majoritairement<br/>issus de la base quasi-universelle<br/>ci-dessus?}
+    B -->|Oui| C[Un rôle QA/SDET assez standard —<br/>concentrez la préparation sur la profondeur<br/>de framework et les fondamentaux]
+    B -->|Non, fortement axé sur une catégorie<br/>spécialisée ex. sécurité, charge,<br/>mobile| D[Un rôle avec un focus de domaine<br/>spécifique — vaut la peine de rechercher<br/>ce domaine spécifiquement<br/>avant l'entretien]
+    B -->|Liste de nombreux outils déconnectés<br/>entre catégories| E[Possiblement un rôle large/mal défini,<br/>ou une offre écrite sans<br/>beaucoup de précision — posez des questions<br/>de clarification sur le travail quotidien réel]
+```
+
+## Erreurs courantes
+
+- **Essayer d'apprendre chaque outil de tout ce parcours avant de postuler à des
+  emplois.** La base quasi-universelle compte bien plus que la large couverture
+  d'outils — la profondeur en Playwright (ou un autre framework moderne) plus le test
+  d'API plus les fondamentaux CI/CD couvre la grande majorité des offres.
+- **Supposer que la liste d'outils exacte d'une offre d'emploi est un filtre strict.**
+  Beaucoup d'offres listent la chaîne d'outils actuelle d'une entreprise comme contexte
+  agréable à avoir, pas une exigence stricte — les vrais fondamentaux de test se
+  transfèrent entre outils spécifiques bien plus que l'expérience spécifique à un outil ne
+  se transfère entre fondamentaux.
+- **Ignorer entièrement les catégories situationnelles** si vous ciblez une industrie
+  spécifique (fintech, santé, e-commerce avec une app native) où l'une d'elles est en
+  réalité quasi-universelle _pour cette industrie_, même si elle est optionnelle à
+  l'échelle de l'industrie en général.
+
+## Points clés
+
+- Un petit ensemble de compétences (un framework moderne, le test d'API, Git/CI, un
+  langage de programmation, l'aisance agile) apparaît de façon quasi-universelle —
+  priorisez la profondeur là d'abord.
+- La plupart des catégories de ce parcours sont véritablement situationnelles, corrélées
+  à l'industrie et à l'échelle de l'entreprise plutôt qu'universellement attendues.
+- Lisez la liste d'outils spécifique d'une offre d'emploi comme un signal sur le focus
+  réel du rôle, pas comme une liste de contrôle à compléter entièrement avant de postuler.

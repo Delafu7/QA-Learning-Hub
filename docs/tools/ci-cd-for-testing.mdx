@@ -1,0 +1,121 @@
+---
+title: CI/CD for Testing
+sidebar_position: 10
+description: GitHub Actions, GitLab CI, Jenkins, and CircleCI — comparing the major CI platforms specifically for running a test suite.
+---
+
+# CI/CD for Testing
+
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={20} />
+
+**Last reviewed:** 2026-08
+
+## What this category covers
+
+[Automation in CI](/automation-foundations/automation-in-ci) and [Running Playwright in
+CI](/playwright/level-4-professional-practice/playwright-in-ci) cover _how_ to run a test
+suite well in CI — caching, sharding, retries, reporting — largely independent of which
+platform runs it. This page compares the major platforms themselves, since the choice is
+usually made once, early, and is expensive to change later.
+
+## Comparison
+
+| Platform       | Model                                                  | Config format                                      | Best fit                                                                                        |
+| -------------- | ------------------------------------------------------ | -------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| GitHub Actions | Free tier + usage-based, hosted or self-hosted runners | YAML, workflow files in-repo                       | Repos already hosted on GitHub — near-zero setup friction                                       |
+| GitLab CI      | Free tier + usage-based, hosted or self-hosted runners | YAML, single `.gitlab-ci.yml`                      | Repos already hosted on GitLab, tight integration with GitLab's broader DevOps suite            |
+| Jenkins        | Free, open-source, self-hosted                         | Groovy-based `Jenkinsfile`, or GUI-configured jobs | Teams needing full control over infrastructure, or with existing Jenkins investment             |
+| CircleCI       | Free tier + usage-based, hosted                        | YAML, `.circleci/config.yml`                       | Platform-agnostic (works with GitHub, GitLab, Bitbucket), mature caching/orchestration features |
+
+## The tools
+
+### GitHub Actions
+
+If your code is already hosted on GitHub, this is usually the path of least resistance —
+workflows are YAML files living directly in the repo, triggered by the same push/PR events
+this site's own CI setup (see the repository's own `.github/workflows/`) already uses as an
+example. A large marketplace of pre-built actions covers most common needs (setting up
+Node, caching dependencies, uploading artifacts) without writing custom scripting.
+
+**When NOT to use this:** if your code isn't hosted on GitHub, there's no advantage to
+adopting it — pick the CI platform that matches your actual code host, or a
+platform-agnostic option (CircleCI) if you need flexibility across hosts.
+
+Official docs: [docs.github.com/actions](https://docs.github.com/en/actions)
+
+### GitLab CI
+
+GitLab's built-in CI/CD, configured via a single `.gitlab-ci.yml` file, tightly integrated
+with the rest of GitLab's DevOps platform (issue tracking, merge requests, container
+registry) if your team already uses GitLab for those. Functionally comparable to GitHub
+Actions for the core job of running a test suite.
+
+**When NOT to use this:** same logic as GitHub Actions in reverse — its main advantage is
+tight integration with a GitLab-hosted workflow; there's little reason to adopt it for a
+GitHub-hosted repo.
+
+Official docs: [docs.gitlab.com/ee/ci](https://docs.gitlab.com/ee/ci/)
+
+### Jenkins
+
+Free, open-source, and self-hosted — meaning your organization runs and maintains the CI
+server itself, in exchange for complete control over infrastructure, plugins, and
+configuration. Predates the hosted-CI-as-a-service model most other options on this page
+follow, and remains common in larger or more infrastructure-heavy organizations, especially
+ones with existing Jenkins investment.
+
+**When NOT to use this:** for a small team without dedicated infrastructure/DevOps
+capacity, the operational overhead of running and maintaining your own Jenkins server is
+usually not worth it versus a hosted option — hosted CI exists specifically to remove that
+burden.
+
+Official docs: [www.jenkins.io](https://www.jenkins.io)
+
+### CircleCI
+
+A hosted CI platform that works across multiple code hosts (GitHub, GitLab, Bitbucket)
+rather than being tied to one, with mature caching, orchestration, and parallelism features
+that were historically ahead of some competitors — a reasonable choice when you want a
+dedicated CI platform independent of your code host, or need to support multiple hosts.
+
+**When NOT to use this:** if your code host's own built-in CI (GitHub Actions, GitLab CI)
+already covers your needs, adding a separate platform is extra surface area without a clear
+benefit.
+
+Official docs: [circleci.com](https://circleci.com)
+
+## How to choose
+
+```mermaid
+flowchart TD
+    A{Where is your code hosted?} -->|GitHub| B{Need infrastructure<br/>you don't control<br/>hosted CI can't provide?}
+    A -->|GitLab| C[GitLab CI — native,<br/>tightly integrated]
+    A -->|Elsewhere / multiple hosts| D[CircleCI]
+    B -->|No| E[GitHub Actions —<br/>path of least resistance]
+    B -->|Yes, need full<br/>infrastructure control| F[Jenkins, self-hosted]
+```
+
+## Common mistakes
+
+- **Choosing a CI platform in isolation from the underlying practice.** The platform runs
+  your pipeline; [caching, sharding, and retry strategy](/playwright/level-4-professional-practice/playwright-in-ci)
+  matter far more for actual suite speed and reliability than which platform you picked.
+- **Self-hosting Jenkins without the operational capacity to maintain it**, ending up with a
+  flaky, under-maintained CI server that undermines trust in the entire pipeline — see
+  [Ignoring failures](/reference/anti-patterns-catalogue) for what happens when CI signal
+  stops being trusted.
+- **Switching CI platforms without a concrete reason.** Migration cost (rewriting every
+  pipeline config) is real; "the other platform has a nicer UI" rarely justifies it once a
+  platform is already working.
+
+## Key takeaways
+
+- For most teams, the CI platform choice follows directly from where code is already
+  hosted (GitHub → GitHub Actions, GitLab → GitLab CI) — fighting that default needs a
+  concrete reason.
+- Jenkins trades hosted convenience for full infrastructure control — worth it mainly for
+  teams with existing investment or specific infra requirements.
+- The platform is largely a container for the practices covered in [Automation in
+  CI](/automation-foundations/automation-in-ci) and [Running Playwright in
+  CI](/playwright/level-4-professional-practice/playwright-in-ci) — those practices matter
+  more than the platform itself.

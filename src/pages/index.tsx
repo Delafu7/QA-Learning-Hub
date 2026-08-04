@@ -88,7 +88,19 @@ function useTracks(): Track[] {
       href: '/api-testing',
     },
     {
-      number: translate({ id: 'homepage.track.milestones.number', message: '07' }),
+      number: translate({ id: 'homepage.track.tools.number', message: '07' }),
+      title: translate({
+        id: 'homepage.track.tools.title',
+        message: 'Tools & Technology Landscape',
+      }),
+      description: translate({
+        id: 'homepage.track.tools.description',
+        message: 'A decision-first map of the QA tooling landscape — what to use, and when not to.',
+      }),
+      href: '/tools',
+    },
+    {
+      number: translate({ id: 'homepage.track.milestones.number', message: '08' }),
       title: translate({
         id: 'homepage.track.milestones.title',
         message: 'Milestones & Challenges',
@@ -100,7 +112,7 @@ function useTracks(): Track[] {
       href: '/milestones',
     },
     {
-      number: translate({ id: 'homepage.track.reference.number', message: '08' }),
+      number: translate({ id: 'homepage.track.reference.number', message: '09' }),
       title: translate({ id: 'homepage.track.reference.title', message: 'Reference' }),
       description: translate({
         id: 'homepage.track.reference.description',
@@ -168,7 +180,7 @@ function StatsSection() {
       <div className="container">
         <div className={styles.statsRow}>
           <div className={styles.statBlock}>
-            <div className={styles.statNumber}>8</div>
+            <div className={styles.statNumber}>9</div>
             <div className={styles.statLabel}>
               <Translate id="homepage.stats.tracks">learning tracks</Translate>
             </div>
