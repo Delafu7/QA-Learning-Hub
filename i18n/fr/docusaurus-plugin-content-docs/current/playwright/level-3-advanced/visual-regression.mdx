@@ -1,12 +1,130 @@
 ---
-title: 'Test de régression visuelle'
+title: 'Test de Régression Visuelle'
+sidebar_position: 4
+description: toHaveScreenshot, masquage, seuils, pièges des instantanés multiplateformes, et quand le test visuel en vaut la peine.
 ---
 
-# Test de régression visuelle
+# Test de Régression Visuelle
 
-toHaveScreenshot, masquage, seuils, pièges des comparaisons de captures entre plateformes, et quand le test visuel en vaut vraiment la peine.
+<LevelBadge level="advanced" /> <TimeEstimate minutes={25} />
 
-<Callout type="warning" title="Traduction en cours">
-  Cette page n'est pas encore entièrement traduite en français. Le résumé ci-dessus l'est ; pour le
-  contenu complet, passez à l'anglais avec le sélecteur de langue dans la barre de navigation.
+## Pourquoi c'est important dans le travail QA réel
+
+Les assertions fonctionnelles (le texte dit-il « Enregistré ») ne peuvent pas capturer
+toute une classe de vrai bug : le layout est cassé, un élément chevauche un autre, une
+régression CSS a rendu le texte illisible. Le test de régression visuelle capture
+exactement cela — mais c'est aussi l'une des techniques les plus coûteuses à maintenir et
+les plus sujettes aux faux positifs de ce parcours, donc savoir quand elle en vaut la peine
+compte autant que connaître l'API.
+
+## Utilisation de base
+
+```ts
+test('the pricing page looks correct', async ({ page }) => {
+  await page.goto('/pricing');
+  await expect(page).toHaveScreenshot('pricing-page.png');
+});
+```
+
+La première exécution enregistre une image de référence. Chaque exécution suivante compare
+le screenshot actuel pixel par pixel à la référence et échoue si la différence dépasse le
+seuil configuré. Mettez à jour une référence intentionnellement changée avec :
+
+```bash
+npx playwright test --update-snapshots
+```
+
+## Masquer le contenu dynamique
+
+Tout ce qui change légitimement entre les exécutions (un horodatage, un avatar avec un
+contenu aléatoire, une publicité) doit être masqué, sinon chaque exécution montrera une
+différence parasite :
+
+```ts
+await expect(page).toHaveScreenshot('dashboard.png', {
+  mask: [page.getByTestId('last-updated-timestamp'), page.getByTestId('user-avatar')],
+});
+```
+
+Les régions masquées sont couvertes par une boîte pleine avant la comparaison — le contenu
+en dessous est entièrement exclu de la comparaison de pixels, plutôt que de devoir
+correspondre.
+
+## Seuils
+
+```ts
+await expect(page).toHaveScreenshot('dashboard.png', {
+  maxDiffPixelRatio: 0.02, // allow up to 2% of pixels to differ
+  animations: 'disabled', // stop CSS animations before capturing, for a stable frame
+});
+```
+
+`maxDiffPixelRatio` (une proportion) et `maxDiffPixels` (un compte absolu) sont tous deux
+disponibles — choisissez celui qui a le plus de sens pour la taille de la page et le degré
+de rigueur voulu pour la comparaison. `threshold` (de 0 à 1) contrôle la sensibilité de
+différence de couleur par pixel, séparément du nombre de pixels différents tolérés au
+total.
+
+## Pièges des instantanés multiplateformes
+
+Les screenshots sont rendus par le vrai moteur de navigateur sur le vrai système
+d'exploitation qui exécute le test — le rendu des polices, l'anti-aliasing, et même des
+différences de sous-pixel varient entre systèmes d'exploitation. Une référence capturée
+sur une machine macOS d'un développeur montrera très probablement des différences
+parasites en comparaison avec un screenshot pris sur un runner CI basé sur Linux,
+purement à cause de différences de rendu des polices, sans que rien ne soit réellement
+cassé.
+
+<Callout type="pitfall">
+  Générez et mettez toujours à jour les références dans le même environnement où votre CI exécute
+  réellement les tests visuels — typiquement dans la même image Docker ou le même OS de runner CI,
+  pas sur la machine locale d'un développeur. L'image Docker officielle de Playwright existe en
+  partie pour rendre cela cohérent et reproductible.
 </Callout>
+
+## Quand le test visuel en vaut la peine — un compromis honnête
+
+**L'argument en faveur :** il capture toute une catégorie de bug (layout cassé,
+régressions CSS, effets secondaires visuels non intentionnels d'une refactorisation)
+qu'aucune assertion fonctionnelle ne peut détecter. Pour une bibliothèque de composants,
+un design system, ou un site marketing où la cohérence pixel-parfaite compte
+véritablement, c'est presque essentiel.
+
+**L'argument contre (ou contre l'utiliser partout) :** les références doivent être mises à
+jour à chaque changement visuel légitime livré, ce qui pour un produit activement conçu
+peut être constant — transformant les tests visuels en corvée approuvée machinalement sans
+véritable examen (exactement l'antipatron du « test sans assertion » en esprit, même s'il
+y a techniquement une assertion). C'est aussi la technique la plus sensible à
+l'environnement de ce parcours — voir le piège multiplateforme ci-dessus — ce qui en fait
+une source courante d'instabilité propre au CI si elle n'est pas configurée avec soin.
+
+**Notre recommandation :** appliquez-la sélectivement — aux surfaces stables et à haut
+risque visuel (la bibliothèque de composants d'un design system, des pages critiques
+sensibles à la marque) plutôt que de couvrir en bloc chaque page. Pour les pages qui
+changent de forme souvent, les assertions fonctionnelles capturent davantage de ce qui
+compte réellement pour une fraction du coût de maintenance.
+
+## Erreurs courantes
+
+- **Appliquer la régression visuelle à chaque page « par exhaustivité ».** Cela produit
+  la pire version du coût de maintenance décrit ci-dessus, sur des pages où une assertion
+  fonctionnelle aurait capturé les bugs significatifs à un coût bien moindre.
+- **Générer les références localement sur la machine d'un développeur, puis exécuter les
+  comparaisons en CI.** Échecs parasites quasi garantis dus au rendu des polices et aux
+  différences au niveau OS — faites toujours correspondre l'environnement.
+- **Régler `maxDiffPixelRatio` si laxiste que de vraies régressions passent inaperçues,
+  juste pour empêcher le test d'être bruyant.** Si le seuil doit être très élevé pour
+  éviter les faux positifs, c'est généralement un signe que le contenu sous-jacent a
+  besoin d'un meilleur masquage, pas d'un seuil plus laxiste.
+
+## Points clés
+
+- `toHaveScreenshot` compare avec une référence enregistrée ; masquez le contenu
+  dynamique et ajustez les seuils (`maxDiffPixelRatio`/`maxDiffPixels`/`threshold`) de
+  façon délibérée plutôt que par essais successifs.
+- Générez et comparez toujours les références dans le même environnement (idéalement la
+  même image Docker) — les différences de rendu de polices multiplateformes sont la cause
+  la plus courante de différences visuelles parasites.
+- Appliquez la régression visuelle sélectivement aux surfaces stables et à haut risque
+  visuel — c'est une technique réelle et précieuse, mais pas une qui s'adapte bien à
+  chaque page d'un produit activement changeant.

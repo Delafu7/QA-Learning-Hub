@@ -1,13 +1,134 @@
 ---
-title: 'Reporteros personalizados, trazas y video'
+title: 'Reporteros Personalizados, Trazas, y Video'
+sidebar_position: 7
+description: Adjuntos, reporteros personalizados, y una estrategia deliberada de trazas/video.
 ---
 
-# Reporteros personalizados, trazas y video
+# Reporteros Personalizados, Trazas, y Video
 
-Adjuntos, reporteros personalizados, y una estrategia deliberada para grabar trazas y video.
+<LevelBadge level="advanced" /> <TimeEstimate minutes={20} />
 
-<Callout type="warning" title="Traducción en curso">
-  Esta página todavía no está traducida por completo al español. El resumen de arriba sí lo está;
-  para el contenido completo, cambia el idioma a inglés con el selector de idioma en la barra de
-  navegación.
+## Por qué importa en el trabajo real de QA
+
+Lo que produce una ejecución de pruebas cuando falla — y cómo se presenta a la persona que
+necesita actuar sobre ello — determina si un fallo de CI toma dos minutos o veinte para
+diagnosticar. Este es trabajo de infraestructura, fácil de dejar en los valores por
+defecto, pero se paga solo la primera vez que alguien depura un fallo completamente a
+partir de los artefactos sin necesitar reproducirlo localmente.
+
+## Reporteros integrados
+
+```ts
+reporter: [
+  ['list'],                          // human-readable, streams as tests run
+  ['html', {open: 'never'}],         // rich HTML report, opened manually
+  ['json', {outputFile: 'results.json'}], // machine-readable, for custom tooling
+  ['junit', {outputFile: 'results.xml'}], // for CI platforms that consume JUnit XML
+],
+```
+
+Combina varios reporteros — uno legible por humanos para desarrollo local y comentarios en
+PRs, uno legible por máquina para cualquier cosa que necesite parsear resultados de forma
+programática (un bot de Slack, un dashboard personalizado, un rastreador de tendencias de
+resultados de pruebas).
+
+## Adjuntos
+
+Adjunta evidencia arbitraria al resultado de una prueba — útil para cualquier cosa más
+allá de la captura automática de screenshot/video/traza:
+
+```ts
+test('exported report matches expected structure', async ({ page }, testInfo) => {
+  const download = await triggerExport(page);
+  const path = await download.path();
+
+  await testInfo.attach('exported-report.csv', { path, contentType: 'text/csv' });
+});
+```
+
+Los adjuntos aparecen en el reporte HTML junto a la prueba que los produjo — útil para
+cualquier cosa (un archivo descargado, un dato de respuesta de API, un PDF generado) que no
+se capture de forma natural con un screenshot.
+
+## Reporteros personalizados
+
+Para salidas que los reporteros integrados no proporcionan — publicar resultados en una
+herramienta interna específica, calcular resúmenes personalizados de aprobados/fallidos —
+implementa la interfaz `Reporter`:
+
+```ts
+// my-reporter.ts
+import type { Reporter, TestCase, TestResult } from '@playwright/test/reporter';
+
+class SlackFailureReporter implements Reporter {
+  onTestEnd(test: TestCase, result: TestResult) {
+    if (result.status === 'failed') {
+      // post to a webhook, write to a file, whatever's needed
+      console.log(`FAILED: ${test.title}`);
+    }
+  }
+}
+
+export default SlackFailureReporter;
+```
+
+```ts
+reporter: [['./my-reporter.ts']],
+```
+
+Recurre a un reportero personalizado solo cuando los integrados (`list`, `html`, `json`,
+`junit`, `blob`) genuinamente no cubren lo que necesitas — la mayoría de los equipos nunca
+necesita uno.
+
+## Estrategia de trazas
+
+Las trazas (introducidas en el [Nivel 0](/playwright/level-0-orientation/codegen-ui-mode-trace-viewer))
+tienen un costo real de almacenamiento y rendimiento, así que la opción de configuración
+`trace` merece una elección deliberada, no el primer valor que pareció funcionar:
+
+| Configuración         | Comportamiento                                                  | Cuándo usarla                                                                                        |
+| --------------------- | --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `'off'`               | Nunca graba                                                     | Rara vez es un buen valor por defecto — no deja forma de diagnosticar fallos de CI después           |
+| `'on'`                | Siempre graba                                                   | Máxima capacidad de depuración, mayor costo de almacenamiento/rendimiento — usualmente excesivo      |
+| `'on-first-retry'`    | Graba solo cuando una prueba falla y se reintenta               | El valor por defecto común y sensato — obtienes una traza exactamente para los fallos que investigar |
+| `'retain-on-failure'` | Graba siempre, pero solo conserva el archivo si la prueba falló | Compromiso similar a `on-first-retry`, útil cuando los reintentos están deshabilitados               |
+
+## Estrategia de video
+
+La misma forma de compromiso que las trazas, vía la opción `video`: `'off'`, `'on'`,
+`'retain-on-failure'`, `'on-first-retry'`. El video generalmente es menos útil que una
+traza para diagnosticar _por qué_ algo falló (una traza te da instantáneas del DOM, logs de
+red, y salida de consola en cada paso; un video solo muestra cómo se veía visualmente) —
+muchos equipos ejecutan con trazas activadas (`on-first-retry`) y video desactivado por
+completo, ya que la traza ya cubre la mayor parte de lo que mostraría una grabación, con un
+detalle diagnóstico mucho más rico por fotograma.
+
+<Callout type="best-practice">
+  Un valor por defecto común y bien equilibrado: `trace: 'on-first-retry'`, `screenshot:
+  'only-on-failure'`, `video: 'retain-on-failure'`. Esto captura detalle diagnóstico rico
+  exactamente cuando algo sale mal, a un costo mínimo cuando todo pasa (la gran mayoría de las
+  ejecuciones).
 </Callout>
+
+## Errores comunes
+
+- **Establecer `trace: 'on'` para cada ejecución de CI "por si acaso".** El costo de
+  almacenamiento y tiempo se acumula a través de cada prueba, cada ejecución, para
+  siempre — `on-first-retry` obtiene casi todo el valor diagnóstico a una fracción del
+  costo.
+- **Confiar en el video como herramienta de depuración principal en vez de las trazas.**
+  Las instantáneas del DOM, el log de red, y la salida de consola de una traza responden
+  "por qué" mucho más directamente que ver una grabación y adivinar.
+- **Construir un reportero personalizado antes de comprobar si uno integrado, o un adjunto
+  en una prueba existente, ya resuelve el problema.** Los reporteros personalizados son
+  infraestructura real de mantener — vale la pena solo cuando genuinamente se necesita.
+
+## Puntos clave
+
+- Combina reporteros para diferentes audiencias: legible por humanos para personas, legible
+  por máquina para herramientas.
+- `trace: 'on-first-retry'` (o `retain-on-failure`) es el valor por defecto estándar y
+  rentable — da detalle diagnóstico completo exactamente para las ejecuciones que lo
+  necesitan.
+- Una traza generalmente es más útil que un video para diagnosticar _por qué_ falló una
+  prueba; muchos equipos ejecutan con trazas activadas y video desactivado.

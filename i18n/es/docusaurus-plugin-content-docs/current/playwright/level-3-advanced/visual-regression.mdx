@@ -1,13 +1,128 @@
 ---
-title: 'Testing de regresión visual'
+title: 'Testing de Regresión Visual'
+sidebar_position: 4
+description: toHaveScreenshot, enmascarado, umbrales, riesgos de instantáneas entre plataformas, y cuándo el testing visual vale la pena.
 ---
 
-# Testing de regresión visual
+# Testing de Regresión Visual
 
-toHaveScreenshot, enmascarado, umbrales, riesgos de comparar capturas entre plataformas, y cuándo el testing visual realmente vale la pena.
+<LevelBadge level="advanced" /> <TimeEstimate minutes={25} />
 
-<Callout type="warning" title="Traducción en curso">
-  Esta página todavía no está traducida por completo al español. El resumen de arriba sí lo está;
-  para el contenido completo, cambia el idioma a inglés con el selector de idioma en la barra de
-  navegación.
+## Por qué importa en el trabajo real de QA
+
+Las aserciones funcionales (¿el texto dice "Guardado"?) no pueden capturar toda una clase
+de bug real: el layout está roto, un elemento se superpone con otro, una regresión de CSS
+hizo el texto ilegible. El testing de regresión visual captura exactamente esto — pero
+también es una de las técnicas más costosas de mantener y propensas a falsos positivos de
+este track, así que saber cuándo se justifica importa tanto como conocer la API.
+
+## Uso básico
+
+```ts
+test('the pricing page looks correct', async ({ page }) => {
+  await page.goto('/pricing');
+  await expect(page).toHaveScreenshot('pricing-page.png');
+});
+```
+
+La primera ejecución guarda una imagen de referencia (baseline). Cada ejecución posterior
+compara el screenshot actual píxel a píxel contra la referencia y falla si la diferencia
+excede el umbral configurado. Actualiza una referencia intencionalmente cambiada con:
+
+```bash
+npx playwright test --update-snapshots
+```
+
+## Enmascarar contenido dinámico
+
+Cualquier cosa que cambie legítimamente entre ejecuciones (una marca de tiempo, un avatar
+con contenido aleatorio, un anuncio) necesita ser enmascarada, o cada ejecución mostrará
+una diferencia espuria:
+
+```ts
+await expect(page).toHaveScreenshot('dashboard.png', {
+  mask: [page.getByTestId('last-updated-timestamp'), page.getByTestId('user-avatar')],
+});
+```
+
+Las regiones enmascaradas se cubren con una caja sólida antes de la comparación — el
+contenido debajo se excluye por completo de la comparación de píxeles, en vez de necesitar
+coincidir.
+
+## Umbrales
+
+```ts
+await expect(page).toHaveScreenshot('dashboard.png', {
+  maxDiffPixelRatio: 0.02, // allow up to 2% of pixels to differ
+  animations: 'disabled', // stop CSS animations before capturing, for a stable frame
+});
+```
+
+`maxDiffPixelRatio` (una proporción) y `maxDiffPixels` (un conteo absoluto) están ambos
+disponibles — elige el que tenga más sentido para el tamaño de la página y cuán estricta
+necesites que sea la comparación. `threshold` (de 0 a 1) controla la sensibilidad de
+diferencia de color por píxel, separado de cuántos píxeles diferentes se toleran en total.
+
+## Riesgos de instantáneas entre plataformas
+
+Los screenshots son renderizados por el motor de navegador real en el sistema operativo
+real que ejecuta la prueba — el renderizado de fuentes, el antialiasing, e incluso
+diferencias de sub-píxel varían entre sistemas operativos. Una referencia capturada en una
+máquina macOS de un desarrollador muy probablemente mostrará diferencias espurias al
+compararla con un screenshot tomado en un runner de CI basado en Linux, puramente por
+diferencias en el renderizado de fuentes, sin que nada esté realmente mal.
+
+<Callout type="pitfall">
+  Genera y actualiza siempre las referencias en el mismo entorno en el que tu CI realmente ejecuta
+  las pruebas visuales — típicamente dentro de la misma imagen de Docker o sistema operativo del
+  runner de CI, no en la máquina local de un desarrollador. La imagen oficial de Docker de
+  Playwright existe en parte para hacer esto consistente y reproducible.
 </Callout>
+
+## Cuándo el testing visual vale la pena — un compromiso honesto
+
+**El argumento a favor:** captura toda una categoría de bug (layout roto, regresiones de
+CSS, efectos secundarios visuales no intencionados de una refactorización) que ninguna
+aserción funcional puede detectar. Para una biblioteca de componentes, un sistema de
+diseño, o un sitio de marketing donde la consistencia píxel-perfecta realmente importa, es
+casi esencial.
+
+**El argumento en contra (o en contra de usarlo en todas partes):** las referencias
+necesitan actualizarse cada vez que se lanza un cambio visual legítimo, lo que para un
+producto activamente diseñado puede ser constante — convirtiendo las pruebas visuales en
+una tarea que se aprueba de forma automática sin escrutinio real (exactamente el
+antipatrón de "prueba sin aserción" en espíritu, aunque técnicamente hay una aserción).
+También es la técnica más sensible al entorno de este track — ver el riesgo entre
+plataformas arriba — lo que la convierte en una fuente común de inestabilidad exclusiva de
+CI si no se configura con cuidado.
+
+**Nuestra recomendación:** aplícalo de forma selectiva — a superficies estables y de alto
+riesgo visual (la biblioteca de componentes de un sistema de diseño, páginas críticas
+sensibles a la marca) en vez de cubrir de forma general cada página. Para páginas que
+cambian de forma a menudo, las aserciones funcionales capturan más de lo que realmente
+importa a una fracción del costo de mantenimiento.
+
+## Errores comunes
+
+- **Aplicar la regresión visual a cada página "por completitud".** Esto produce la peor
+  versión del costo de mantenimiento descrito arriba, en páginas donde una aserción
+  funcional habría capturado los bugs significativos a un costo mucho menor.
+- **Generar referencias localmente en la máquina de un desarrollador, y luego ejecutar
+  comparaciones en CI.** Fallos espurios casi garantizados por renderizado de fuentes y
+  diferencias a nivel de sistema operativo — siempre haz coincidir el entorno.
+- **Establecer `maxDiffPixelRatio` tan laxo que regresiones reales pasen desapercibidas,
+  solo para que la prueba deje de ser ruidosa.** Si el umbral tiene que ser muy alto para
+  evitar falsos positivos, eso usualmente es señal de que el contenido subyacente necesita
+  mejor enmascarado, no un umbral más laxo.
+
+## Puntos clave
+
+- `toHaveScreenshot` compara contra una referencia guardada; enmascara contenido dinámico y
+  ajusta umbrales (`maxDiffPixelRatio`/`maxDiffPixels`/`threshold`) de forma deliberada en
+  vez de por ensayo y error.
+- Genera y compara siempre las referencias en el mismo entorno (idealmente la misma imagen
+  de Docker) — las diferencias de renderizado de fuentes entre plataformas son la causa más
+  común de diferencias visuales espurias.
+- Aplica la regresión visual de forma selectiva a superficies estables y de alto riesgo
+  visual — es una técnica real y valiosa, pero no una que escale bien a cada página de un
+  producto activamente cambiante.

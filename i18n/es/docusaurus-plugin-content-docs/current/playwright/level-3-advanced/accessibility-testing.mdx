@@ -1,13 +1,132 @@
 ---
-title: 'Testing de accesibilidad'
+title: 'Pruebas de Accesibilidad'
+sidebar_position: 5
+description: Comprobaciones automáticas de a11y con @axe-core/playwright, y qué pueden y no pueden detectar.
 ---
 
-# Testing de accesibilidad
+# Pruebas de Accesibilidad
 
-Chequeos automáticos de accesibilidad con @axe-core/playwright, y qué pueden y no pueden detectar.
+<LevelBadge level="advanced" /> <TimeEstimate minutes={20} />
 
-<Callout type="warning" title="Traducción en curso">
-  Esta página todavía no está traducida por completo al español. El resumen de arriba sí lo está;
-  para el contenido completo, cambia el idioma a inglés con el selector de idioma en la barra de
-  navegación.
+## Por qué importa en el trabajo real de QA
+
+Los bugs de accesibilidad — un campo de formulario sin etiqueta, contraste de color
+insuficiente, un modal del que un usuario de teclado no puede salir — son defectos reales
+que bloquean a usuarios reales, pero son invisibles en un pase funcional normal porque la
+funcionalidad "funciona" para un usuario de ratón y ojos. Las pruebas de accesibilidad
+automatizadas capturan una porción significativa de estos mecánicamente, en cada ejecución,
+a un costo continuo casi nulo — pero son un suelo, no un techo, y saber exactamente dónde
+termina ese suelo importa. El [Hito M10](/milestones/m10-accessibility-audit) te hace
+ejecutar una auditoría real y triajar los hallazgos.
+
+## Ejecutar una auditoría automatizada con axe-core
+
+```bash
+npm install --save-dev @axe-core/playwright
+```
+
+```ts
+import { test, expect } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+
+test('the checkout page has no automatically detectable accessibility violations', async ({
+  page,
+}) => {
+  await page.goto('/checkout');
+
+  const results = await new AxeBuilder({ page }).analyze();
+
+  expect(results.violations).toEqual([]);
+});
+```
+
+`@axe-core/playwright` ejecuta [axe-core](https://github.com/dequelabs/axe-core) (el mismo
+motor de código abierto detrás de la mayoría de las extensiones de devtools de
+accesibilidad del navegador) contra la página en vivo y renderizada, y devuelve datos
+estructurados de violaciones — no solo un aprobado/reprobado.
+
+## Acotar y configurar el escaneo
+
+```ts
+const results = await new AxeBuilder({ page })
+  .include('#main-content') // only scan a specific region
+  .exclude('.third-party-widget') // skip content you don't control
+  .withTags(['wcag2a', 'wcag2aa']) // scan against specific WCAG conformance levels
+  .analyze();
+```
+
+Excluir contenido de terceros incrustado que no controlas (un widget de chat, un iframe de
+anuncios) es común y razonable — no puedes corregir violaciones en código que no posees, e
+incluirlas solo añade ruido sobre el que no puedes actuar.
+
+## Convertir violaciones en un backlog priorizado
+
+Cada violación incluye un nivel de `impact` (`minor`, `moderate`, `serious`, `critical`),
+una descripción, y los nodos DOM específicos afectados — suficiente para triajar por
+impacto real en el usuario en vez de por conteo bruto:
+
+```ts
+const results = await new AxeBuilder({ page }).analyze();
+
+for (const violation of results.violations) {
+  console.log(`[${violation.impact}] ${violation.id}: ${violation.description}`);
+  console.log(`  Affects ${violation.nodes.length} element(s)`);
+}
+```
+
+Trata las violaciones `critical`/`serious` (cosas como etiquetas de formulario faltantes,
+contraste insuficiente en acciones primarias, o contenido inalcanzable por teclado) con la
+misma urgencia que cualquier otro bug funcional de alta severidad — ver [severidad vs.
+prioridad](/qa-process/bug-reporting).
+
+## Qué pueden y no pueden detectar las comprobaciones automatizadas
+
+Esto es lo más importante que hay que entender sobre las pruebas de accesibilidad
+automatizadas:
+
+**Pueden detectar de forma fiable:** texto alternativo faltante, etiquetas de formulario
+faltantes, contraste de color insuficiente, uso inválido de ARIA, estructura de documento
+faltante (encabezados, landmarks), y otros problemas basados en reglas, mecánicamente
+detectables.
+
+**No pueden detectar:** si la _experiencia real_ de usar un lector de pantalla es
+coherente (si el orden de lectura tiene sentido, si el texto alternativo de una imagen es
+realmente útil y preciso, no solo presente), si la navegación por teclado es genuinamente
+usable y no solo técnicamente posible, o si un patrón de interacción es confuso para
+alguien que usa tecnología de asistencia aunque cada elemento individual pase sus
+comprobaciones automatizadas.
+
+<Callout type="pitfall">
+  Las estimaciones de la industria comúnmente citadas por profesionales de la accesibilidad sitúan a
+  las herramientas automatizadas capturando aproximadamente el 30-40% de los problemas de criterios
+  de éxito WCAG — un suelo real y valioso, no una cobertura integral. Una página con cero
+  violaciones de axe-core puede seguir siendo genuinamente inusable con un lector de pantalla. Las
+  comprobaciones automatizadas son un complemento necesario de las pruebas manuales (navegar
+  realmente con teclado, usar realmente un lector de pantalla), no un reemplazo de ellas.
 </Callout>
+
+## Errores comunes
+
+- **Tratar "cero violaciones de axe-core" como "esta página es accesible".** Significa
+  "esta página no tiene violaciones _automáticamente detectables_" — una afirmación
+  significativamente más estrecha y débil.
+- **Ejecutar un escaneo solo contra la carga inicial de la página**, pasando por alto
+  violaciones introducidas por contenido dinámico (un modal que se abre, un mensaje de
+  error que aparece) — escanea también después de cambios de estado significativos, no
+  solo una vez al cargar.
+- **Excluir contenido de los escaneos para hacer que las violaciones desaparezcan, en vez
+  de para acotar genuinamente contenido que no controlas.** Excluir tu propio componente
+  roto porque es "demasiado trabajo arreglarlo ahora" solo oculta el backlog en vez de
+  priorizarlo.
+
+## Puntos clave
+
+- `@axe-core/playwright` ejecuta el mismo motor detrás de la mayoría de los devtools de
+  a11y del navegador, devolviendo violaciones estructuradas y clasificadas por severidad
+  sobre las que puedes bloquear el CI.
+- Las comprobaciones automatizadas capturan de forma fiable una porción real pero parcial
+  de los problemas de accesibilidad (aproximadamente un tercio según estimaciones
+  comunes) — son un suelo, no una prueba de que una página es accesible.
+- Combina los escaneos automatizados con pruebas manuales genuinas (navegación solo con
+  teclado, un lector de pantalla real) para cualquier caso donde la accesibilidad
+  realmente importe a tus usuarios.

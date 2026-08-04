@@ -1,12 +1,135 @@
 ---
-title: 'Rapporteurs personnalisés, traces et vidéo'
+title: 'Rapporteurs Personnalisés, Traces, et Vidéo'
+sidebar_position: 7
+description: Pièces jointes, rapporteurs personnalisés, et une stratégie délibérée de traces/vidéo.
 ---
 
-# Rapporteurs personnalisés, traces et vidéo
+# Rapporteurs Personnalisés, Traces, et Vidéo
 
-Pièces jointes, rapporteurs personnalisés, et une stratégie délibérée pour l'enregistrement des traces et vidéos.
+<LevelBadge level="advanced" /> <TimeEstimate minutes={20} />
 
-<Callout type="warning" title="Traduction en cours">
-  Cette page n'est pas encore entièrement traduite en français. Le résumé ci-dessus l'est ; pour le
-  contenu complet, passez à l'anglais avec le sélecteur de langue dans la barre de navigation.
+## Pourquoi c'est important dans le travail QA réel
+
+Ce qu'une exécution de tests produit quand elle échoue — et comment cela est présenté à la
+personne qui doit agir dessus — détermine si un échec CI prend deux minutes ou vingt à
+diagnostiquer. C'est du travail d'infrastructure, facile à laisser aux valeurs par défaut,
+mais qui se rentabilise dès la première fois que quelqu'un débogue un échec entièrement à
+partir des artefacts sans avoir besoin de le reproduire localement.
+
+## Rapporteurs intégrés
+
+```ts
+reporter: [
+  ['list'],                          // human-readable, streams as tests run
+  ['html', {open: 'never'}],         // rich HTML report, opened manually
+  ['json', {outputFile: 'results.json'}], // machine-readable, for custom tooling
+  ['junit', {outputFile: 'results.xml'}], // for CI platforms that consume JUnit XML
+],
+```
+
+Combinez plusieurs rapporteurs — un lisible par un humain pour le développement local et
+les commentaires de PR, un lisible par une machine pour tout ce qui doit parser les
+résultats de façon programmatique (un bot Slack, un dashboard personnalisé, un traqueur de
+tendances de résultats de tests).
+
+## Pièces jointes
+
+Attachez des preuves arbitraires au résultat d'un test — utile pour tout ce qui va au-delà
+de la capture automatique de screenshot/vidéo/trace :
+
+```ts
+test('exported report matches expected structure', async ({ page }, testInfo) => {
+  const download = await triggerExport(page);
+  const path = await download.path();
+
+  await testInfo.attach('exported-report.csv', { path, contentType: 'text/csv' });
+});
+```
+
+Les pièces jointes apparaissent dans le rapport HTML à côté du test qui les a produites —
+utile pour tout ce (un fichier téléchargé, une donnée de réponse API, un PDF généré) qui
+n'est pas naturellement capturé par un screenshot.
+
+## Rapporteurs personnalisés
+
+Pour une sortie que les rapporteurs intégrés ne fournissent pas — publier des résultats
+dans un outil interne spécifique, calculer des résumés pass/fail personnalisés —
+implémentez l'interface `Reporter` :
+
+```ts
+// my-reporter.ts
+import type { Reporter, TestCase, TestResult } from '@playwright/test/reporter';
+
+class SlackFailureReporter implements Reporter {
+  onTestEnd(test: TestCase, result: TestResult) {
+    if (result.status === 'failed') {
+      // post to a webhook, write to a file, whatever's needed
+      console.log(`FAILED: ${test.title}`);
+    }
+  }
+}
+
+export default SlackFailureReporter;
+```
+
+```ts
+reporter: [['./my-reporter.ts']],
+```
+
+Ne recourez à un rapporteur personnalisé que quand les intégrés (`list`, `html`, `json`,
+`junit`, `blob`) ne couvrent véritablement pas ce dont vous avez besoin — la plupart des
+équipes n'en ont jamais besoin.
+
+## Stratégie de traces
+
+Les traces (introduites au [Niveau 0](/playwright/level-0-orientation/codegen-ui-mode-trace-viewer))
+ont un vrai coût de stockage et de performance, donc l'option de configuration `trace`
+mérite un choix délibéré, pas la première valeur qui a semblé fonctionner :
+
+| Configuration         | Comportement                                                          | Quand l'utiliser                                                                                                        |
+| --------------------- | --------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `'off'`               | N'enregistre jamais                                                   | Rarement une bonne valeur par défaut — ne laisse aucun moyen de diagnostiquer les échecs CI après coup                  |
+| `'on'`                | Enregistre toujours                                                   | Débogabilité maximale, coût de stockage/performance le plus élevé — généralement excessif pour les exécutions courantes |
+| `'on-first-retry'`    | N'enregistre que quand un test échoue et est réessayé                 | La valeur par défaut courante et sensée — vous obtenez une trace exactement pour les échecs à investiguer               |
+| `'retain-on-failure'` | Enregistre toujours, mais ne garde le fichier que si le test a échoué | Compromis coût/bénéfice similaire à `on-first-retry`, utile quand les réessais sont désactivés                          |
+
+## Stratégie de vidéo
+
+La même forme de compromis que les traces, via l'option `video` : `'off'`, `'on'`,
+`'retain-on-failure'`, `'on-first-retry'`. La vidéo est généralement moins utile qu'une
+trace pour diagnostiquer _pourquoi_ quelque chose a échoué (une trace vous donne des
+instantanés du DOM, des logs réseau, et une sortie console à chaque étape ; une vidéo
+montre juste à quoi cela ressemblait visuellement) — beaucoup d'équipes exécutent avec le
+traçage activé (`on-first-retry`) et la vidéo entièrement désactivée, puisque la trace
+couvre déjà la plupart de ce qu'un enregistrement montrerait, avec un détail diagnostique
+bien plus riche par image.
+
+<Callout type="best-practice">
+  Une valeur par défaut courante et bien équilibrée : `trace: 'on-first-retry'`, `screenshot:
+  'only-on-failure'`, `video: 'retain-on-failure'`. Cela capture un détail diagnostique riche
+  exactement quand quelque chose se passe mal, à un coût minimal quand tout passe (la grande
+  majorité des exécutions).
 </Callout>
+
+## Erreurs courantes
+
+- **Définir `trace: 'on'` pour chaque exécution CI « pour être sûr ».** Le coût de
+  stockage et de temps s'accumule à travers chaque test, chaque exécution, pour toujours —
+  `on-first-retry` obtient presque toute la valeur diagnostique pour une fraction du coût.
+- **Se fier à la vidéo comme outil de débogage principal au lieu du traçage.** Les
+  instantanés du DOM, le log réseau, et la sortie console d'une trace répondent
+  « pourquoi » bien plus directement que regarder un enregistrement et deviner.
+- **Construire un rapporteur personnalisé avant de vérifier si un rapporteur intégré, ou
+  une pièce jointe sur un test existant, résout déjà le problème.** Les rapporteurs
+  personnalisés sont de la vraie infrastructure à maintenir — cela n'en vaut la peine que
+  quand c'est véritablement nécessaire.
+
+## Points clés
+
+- Combinez des rapporteurs pour différents publics : lisible par un humain pour les
+  personnes, lisible par une machine pour l'outillage.
+- `trace: 'on-first-retry'` (ou `retain-on-failure`) est la valeur par défaut standard et
+  rentable — elle donne un détail diagnostique complet exactement pour les exécutions qui
+  en ont besoin.
+- Une trace est généralement plus utile qu'une vidéo pour diagnostiquer _pourquoi_ un test
+  a échoué ; beaucoup d'équipes exécutent avec le traçage activé et la vidéo désactivée.

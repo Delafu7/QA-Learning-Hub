@@ -1,13 +1,147 @@
 ---
-title: 'Interceptación y simulación de red'
+title: 'Interceptación y Simulación de Red'
+sidebar_position: 2
+description: Interceptación de rutas, simulación de respuestas, repetición de HAR, simulación de terceros, y esperar respuestas en vez de la interfaz.
 ---
 
-# Interceptación y simulación de red
+# Interceptación y Simulación de Red
 
-Interceptación de rutas, simulación de respuestas, repetición de HAR, y esperar respuestas de red en vez de la interfaz.
+<LevelBadge level="advanced" /> <TimeEstimate minutes={25} />
 
-<Callout type="warning" title="Traducción en curso">
-  Esta página todavía no está traducida por completo al español. El resumen de arriba sí lo está;
-  para el contenido completo, cambia el idioma a inglés con el selector de idioma en la barra de
-  navegación.
-</Callout>
+## Por qué importa en el trabajo real de QA
+
+Parte del comportamiento más importante que hay que probar — qué pasa cuando una llamada a
+la API falla, se agota el tiempo de espera, o devuelve datos malformados — es exactamente
+el comportamiento más difícil de provocar de forma fiable contra un backend real a
+demanda. La interceptación de red te permite forzar estos estados de forma determinista, a
+voluntad, en vez de esperar que una dependencia real falle durante tu ejecución de
+pruebas. El [Hito M08](/milestones/m08-mock-api-error-state) es la versión práctica de
+esta página.
+
+## Interceptar y simular una respuesta
+
+```ts
+test('shows an error message when the products API fails', async ({ page }) => {
+  await page.route('**/api/products', (route) =>
+    route.fulfill({
+      status: 500,
+      contentType: 'application/json',
+      body: JSON.stringify({ error: 'Internal server error' }),
+    }),
+  );
+
+  await page.goto('/products');
+
+  await expect(page.getByText('Something went wrong loading products')).toBeVisible();
+});
+```
+
+`page.route()` intercepta cualquier petición que coincida con el patrón de URL antes de
+que llegue a la red. `route.fulfill()` responde con lo que especifiques — código de
+estado, cabeceras, cuerpo — sin que el backend real sea llamado nunca. Esta prueba puede
+forzar de forma fiable una respuesta 500 en cada ejecución, algo que generalmente no puedes
+hacer a demanda contra una API real.
+
+Para una respuesta JSON 2xx específicamente, la opción `json` de `fulfill` ahorra el
+`JSON.stringify` manual y el `contentType` — serializa el valor y establece el tipo de
+contenido por ti:
+
+```ts
+await page.route('**/api/v1/fruits', (route) =>
+  route.fulfill({ json: [{ name: 'Strawberry', id: 21 }] }),
+);
+```
+
+## Modificar en vez de reemplazar completamente una respuesta
+
+```ts
+await page.route('**/api/user', async (route) => {
+  const response = await route.fetch(); // let the real request happen
+  const json = await response.json();
+  json.subscriptionTier = 'enterprise'; // then modify just the part you need
+  await route.fulfill({ response, json });
+});
+```
+
+`route.fetch()` realiza la petición real y te da su respuesta para modificar, en vez de
+escribir a mano toda la carga útil — útil cuando solo necesitas cambiar un campo y quieres
+que el resto de la respuesta se mantenga realista y en sincronía con la forma real de la
+API.
+
+## Abortar peticiones
+
+```ts
+// Simulate a network failure entirely (no response at all, not even an error status)
+await page.route('**/api/analytics', (route) => route.abort());
+
+// Block third-party requests you don't want to depend on or wait for
+await page.route('**://ads.example.com/**', (route) => route.abort());
+```
+
+## Repetición de HAR
+
+Para una simulación más realista de todo un conjunto de interacciones de red, graba un
+archivo HAR (HTTP Archive) una vez a partir de una sesión real y repítelo en las pruebas,
+en vez de escribir a mano cada respuesta simulada individual:
+
+```ts
+// Record once (e.g. in a throwaway script or via codegen --save-har)
+await page.routeFromHAR('tests/fixtures/products.har', { url: '**/api/**' });
+```
+
+```bash
+npx playwright open --save-har=tests/fixtures/products.har --save-har-glob="**/api/**" https://your-app.example.com
+```
+
+La repetición de HAR es más útil para el tráfico de red de toda una página que quieres
+mantener estable y rápido (sin ningún backend real involucrado) sin escribir manualmente
+docenas de simulaciones individuales.
+
+## Esperar una respuesta en vez de la interfaz
+
+Cuando una acción dispara una llamada de red cuya finalización importa de forma más
+precisa que "algún elemento de la UI eventualmente apareció", espera la respuesta
+directamente:
+
+```ts
+const responsePromise = page.waitForResponse(
+  (response) => response.url().includes('/api/save') && response.status() === 200,
+);
+await page.getByRole('button', { name: 'Save' }).click();
+await responsePromise;
+
+await expect(page.getByText('Saved')).toBeVisible();
+```
+
+Esto es más preciso que hacer aserciones únicamente sobre el cambio de UI resultante,
+especialmente útil al depurar una prueba inestable — te permite separar "la llamada a la
+API tuvo éxito" de "la UI reflejó correctamente ese éxito", dos cosas distintas que una
+sola aserción de solo UI confunde.
+
+## Errores comunes
+
+- **Simular tanto del tráfico de red de la aplicación que la prueba deja de ejercer nada
+  real.** La simulación de red es para estados específicos, difíciles de provocar
+  (errores, casos límite) — una prueba que simula cada llamada a la API deja de ser
+  significativamente distinta de una prueba unitaria con overhead extra de navegador.
+  Equilibra esto contra pruebas de integración genuinas que golpean un backend real (o de
+  staging realista) para el camino feliz.
+- **Olvidar hacer coincidir la forma de la respuesta simulada con lo que la API real
+  realmente devuelve.** Una simulación con una forma JSON diferente a la de producción
+  pasará una prueba contra código que fallaría inmediatamente contra la API real — esta es
+  una versión del riesgo de "sobre-simulación" cubierto en [Dobles de Prueba y
+  Entornos](/automation-foundations/test-doubles-and-environments).
+- **Usar `page.waitForTimeout` después de un cambio de ruta simulado en vez de
+  `waitForResponse` o una aserción web-first.** El mismo antipatrón de [auto-espera y
+  accionabilidad](/playwright/level-1-core-mechanics/auto-waiting-and-actionability) aplica
+  también aquí.
+
+## Puntos clave
+
+- `page.route()` + `route.fulfill()`/`route.abort()` te permiten forzar condiciones de red
+  específicas (errores, tiempos de espera agotados, datos malformados) de forma
+  determinista, a demanda.
+- `route.fetch()` te permite modificar una respuesta real en vez de escribirla a mano por
+  completo; la repetición de HAR maneja todo el tráfico de una sesión de una vez.
+- Recurre a la simulación de red para probar los estados difíciles de provocar de verdad —
+  no como un reemplazo total de las pruebas contra el comportamiento real del backend.

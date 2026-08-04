@@ -1,13 +1,132 @@
 ---
-title: 'Testing de componentes, emulación móvil y múltiples contextos'
+title: 'Testing de Componentes, Emulación Móvil, y Múltiples Contextos'
+sidebar_position: 6
+description: Una visión general del soporte de Playwright para testing de componentes, emulación de dispositivos, y escenarios multiusuario con múltiples contextos.
 ---
 
-# Testing de componentes, emulación móvil y múltiples contextos
+# Testing de Componentes, Emulación Móvil, y Múltiples Contextos
 
-Una visión general del testing de componentes de Playwright, la emulación de dispositivos móviles, y múltiples contextos de navegador para escenarios multiusuario.
+<LevelBadge level="advanced" /> <TimeEstimate minutes={25} />
 
-<Callout type="warning" title="Traducción en curso">
-  Esta página todavía no está traducida por completo al español. El resumen de arriba sí lo está;
-  para el contenido completo, cambia el idioma a inglés con el selector de idioma en la barra de
-  navegación.
-</Callout>
+## Por qué importa en el trabajo real de QA
+
+Tres capacidades genuinamente diferentes, agrupadas aquí porque cada una extiende
+Playwright más allá de "un navegador, un usuario, una página completa" — probar un
+componente individual de forma aislada, probar cómo se comporta una página real en un
+viewport del tamaño de un teléfono, y probar escenarios que necesitan más de un usuario
+simulado interactuando a la vez.
+
+## Testing de componentes (experimental)
+
+Playwright ofrece soporte de testing de componentes para React, Vue, y Svelte a través de
+paquetes separados, específicos del framework (`@playwright/experimental-ct-react`,
+`-vue`, `-svelte`) — explícitamente etiquetado como experimental por el equipo de
+Playwright a fecha de escritura de esto. Monta un solo componente en un navegador real (no
+un DOM simulado como usan algunas herramientas de pruebas unitarias) y te permite
+interactuar y hacer aserciones sobre él de forma aislada, sin necesitar el resto de la
+aplicación en ejecución:
+
+```ts
+import {test, expect} from '@playwright/experimental-ct-react';
+import {DiscountBanner} from './DiscountBanner';
+
+test('shows the discount percentage', async ({mount}) => {
+  const component = await mount(<DiscountBanner percentage={20} />);
+  await expect(component).toContainText('20% off');
+});
+```
+
+Esto se sitúa en el [nivel de prueba de componentes](/testing-fundamentals/test-levels) —
+más rápido y enfocado que una prueba E2E completa, pero con renderizado de navegador real
+(a diferencia de la mayoría de los simuladores de DOM de pruebas unitarias en JS), lo que
+detecta problemas reales de CSS/layout que un DOM simulado no puede. Dado su estado
+experimental, evalúa la estabilidad actual y los requisitos de configuración contra la
+propia documentación de Playwright antes de comprometer una inversión significativa de la
+suite a esto, y espera que los detalles de configuración y de la API evolucionen más
+rápido que el resto de la superficie de API estable de Playwright.
+
+## Emulación móvil
+
+Playwright incluye descriptores de dispositivo integrados — tamaño de viewport, user
+agent, soporte táctil, y factor de escala del dispositivo — para dispositivos reales,
+usables directamente en proyectos de `playwright.config.ts` (ver
+[`playwright.config.ts` en profundidad](/playwright/level-2-structuring-a-suite/playwright-config)):
+
+```ts
+import { defineConfig, devices } from '@playwright/test';
+
+export default defineConfig({
+  projects: [
+    { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
+    { name: 'mobile', use: { ...devices['iPhone 14'] } },
+    { name: 'tablet', use: { ...devices['iPad Pro 11'] } },
+  ],
+});
+```
+
+Esto ejecuta tus archivos de prueba existentes contra un viewport del tamaño de un móvil
+con eventos táctiles habilitados — genuinamente útil para detectar regresiones de layout
+responsivo y bugs de interacción táctil específicos. Sigue siendo Chromium/WebKit
+renderizando la página, no un dispositivo físico real o la app real de Safari/Chrome
+móvil — para problemas específicos del hardware de un dispositivo real o peculiaridades del
+navegador a nivel de sistema operativo, esto es un sustituto sólido pero no un reemplazo
+perfecto de probar en dispositivos reales.
+
+## Múltiples contextos para escenarios multiusuario
+
+Dado que [un contexto de navegador es una sesión completamente
+aislada](/playwright/level-0-orientation/what-is-playwright) (cookies, almacenamiento, auth
+separados), una prueba puede simular múltiples usuarios simultáneos creando más de un
+contexto:
+
+```ts
+test('a shared document updates in real time for both collaborators', async ({ browser }) => {
+  const hostContext = await browser.newContext({ storageState: 'playwright/.auth/host.json' });
+  const guestContext = await browser.newContext({ storageState: 'playwright/.auth/guest.json' });
+
+  const hostPage = await hostContext.newPage();
+  const guestPage = await guestContext.newPage();
+
+  await hostPage.goto('/documents/42');
+  await guestPage.goto('/documents/42');
+
+  await hostPage.getByRole('textbox').fill('Hello from the host');
+
+  await expect(guestPage.getByRole('textbox')).toHaveText('Hello from the host');
+
+  await hostContext.close();
+  await guestContext.close();
+});
+```
+
+Esta es la única forma práctica de probar comportamiento genuinamente multiusuario
+(colaboración en tiempo real, la acción de un usuario afectando lo que otro usuario ve) —
+una prueba de un solo contexto no puede representar dos usuarios autenticados de forma
+independiente interactuando con el mismo recurso al mismo tiempo.
+
+## Errores comunes
+
+- **Adoptar el testing de componentes de Playwright como reemplazo completo de una
+  configuración de pruebas unitarias madura existente, dado su estado experimental.**
+  Evalúalo como una opción genuina pero todavía en evolución, no como un objetivo de
+  migración automático.
+- **Tratar la emulación móvil como equivalente a probar en un dispositivo real.** Es una
+  excelente primera línea de defensa para bugs de layout/táctiles, no un sustituto de
+  probar en hardware real cuando el comportamiento específico del dispositivo es un riesgo
+  real (APIs de cámara/GPS, peculiaridades del navegador a nivel de sistema operativo).
+- **Olvidar cerrar los contextos que creas manualmente con `browser.newContext()`.** Los
+  contextos creados fuera de la fixture por defecto de cada prueba no se limpian
+  automáticamente — dejarlos abiertos fuga recursos a lo largo de una ejecución de pruebas
+  larga.
+
+## Puntos clave
+
+- El testing de componentes (experimental) monta un solo componente en un navegador real
+  para pruebas rápidas, enfocadas, con renderizado real, por debajo del nivel de página
+  completa.
+- Los descriptores de dispositivo integrados te permiten ejecutar pruebas existentes contra
+  viewports realistas de móvil/tablet — un sustituto sólido para bugs responsivos, no un
+  sustituto completo de pruebas en dispositivos reales.
+- Múltiples contextos de navegador dentro de una prueba son cómo se simulan usuarios
+  genuinamente independientes y simultáneos — y necesitan cerrarse manualmente si se crean
+  fuera de la fixture por defecto.

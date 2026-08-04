@@ -1,12 +1,149 @@
 ---
-title: "Test d'API avec la fixture request"
+title: "Test d'API avec la Fixture request"
+sidebar_position: 3
+description: Tests hybrides API + UI, et utiliser l'API pour préparer l'état rapidement plutôt que de cliquer dans l'interface.
 ---
 
-# Test d'API avec la fixture request
+# Test d'API avec la Fixture request
 
-Tests hybrides API et UI, et comment utiliser l'API pour préparer l'état rapidement plutôt que de cliquer dans l'interface.
+<LevelBadge level="advanced" /> <TimeEstimate minutes={20} />
 
-<Callout type="warning" title="Traduction en cours">
-  Cette page n'est pas encore entièrement traduite en français. Le résumé ci-dessus l'est ; pour le
-  contenu complet, passez à l'anglais avec le sélecteur de langue dans la barre de navigation.
+## Pourquoi c'est important dans le travail QA réel
+
+Préparer l'état d'un test via l'interface — créer un compte en remplissant un formulaire
+d'inscription, ajouter des articles à un panier en cliquant dans un catalogue — est lent
+et ajoute de la surface pour que des échecs sans rapport cassent un test qui ne concerne
+en réalité ni l'inscription ni la navigation. Quand l'API est disponible, l'utiliser pour
+préparer l'état directement est généralement plus rapide et plus fiable, tout en testant
+toujours la fonctionnalité réelle via l'interface. Cette page se concentre sur ce motif
+hybride au sein de Playwright spécifiquement ; le parcours dédié [Test d'API](/api-testing)
+couvre le test d'API comme discipline à part entière, y compris des suites de tests d'API
+pures sans aucune interface impliquée.
+
+## La fixture `request`
+
+Playwright fournit une fixture `request` intégrée — un client API sans navigateur
+impliqué, utilisable dans n'importe quel test :
+
+```ts
+test('the products endpoint returns seeded data', async ({ request }) => {
+  const response = await request.get('/api/products');
+  expect(response.ok()).toBeTruthy();
+
+  const body = await response.json();
+  expect(body.products.length).toBeGreaterThan(0);
+});
+```
+
+Elle prend en charge toute la gamme de méthodes HTTP, des en-têtes personnalisés, et des
+corps de requête, et s'intègre avec `baseURL` de votre configuration de la même façon que
+`page.goto()`.
+
+## Utiliser l'API pour préparer l'état rapidement
+
+<GoodBad>
+<GoodExample title="Amorcer via l'API, vérifier via l'UI">
+
+```ts
+test('a seeded order appears in the order history', async ({ request, page }) => {
+  const order = await request.post('/api/orders', {
+    data: { items: [{ sku: 'SKU-1', quantity: 2 }] },
+  });
+  const { id } = await order.json();
+
+  await page.goto('/account/orders');
+
+  await expect(page.getByText(`Order #${id}`)).toBeVisible();
+});
+```
+
+</GoodExample>
+<BadExample title="Construire le même état en cliquant dans l'interface">
+
+```ts
+test('a seeded order appears in the order history', async ({ page }) => {
+  await page.goto('/products/sku-1');
+  await page.getByRole('button', { name: 'Add to cart' }).click();
+  await page.getByRole('button', { name: 'Add to cart' }).click(); // qty 2
+  await page.goto('/cart');
+  await page.getByRole('button', { name: 'Checkout' }).click();
+  await page.getByLabel('Address').fill('123 Main St');
+  await page.getByRole('button', { name: 'Place order' }).click();
+  await page.waitForURL(/\/orders\/\d+/);
+  const id = page.url().split('/').pop();
+
+  await page.goto('/account/orders');
+
+  await expect(page.getByText(`Order #${id}`)).toBeVisible();
+});
+```
+
+</BadExample>
+</GoodBad>
+
+Les deux tests vérifient la même chose — qu'une commande complétée apparaît dans
+l'historique des commandes — mais le mauvais exemple passe la majeure partie de sa
+longueur et de son temps d'exécution sur une préparation qui n'a rien à voir avec ce qui
+est réellement testé, et échoue pour des raisons sans rapport avec l'historique des
+commandes (un bouton de checkout cassé, une page produit lente) bien plus souvent que la
+version amorcée via l'API.
+
+<Callout type="qa-insight">
+  Ce n'est pas un argument contre le fait de tester le checkout via l'interface — vous en avez
+  absolument besoin, avec des tests dédiés qui cliquent dans le checkout, parce que ce flux lui-même
+  a besoin de couverture. Le point est plus étroit : un test *sur l'historique des commandes* ne
+  devrait pas également, incidemment, être un test sur le checkout. Gardez la préparation de chaque
+  test minimale et concentrée sur ce qu'il vérifie réellement.
 </Callout>
+
+## Tests hybrides : combiner API et UI dans un test
+
+Au-delà de simplement utiliser l'API pour la préparation, vous pouvez entrelacer des
+appels API et des actions UI au sein d'un seul test pour vérifier que les changements
+d'état effectués d'une façon se reflètent de l'autre :
+
+```ts
+test('cancelling via the API updates the UI in real time', async ({ request, page }) => {
+  const order = await createOrder(request);
+  await page.goto(`/orders/${order.id}`);
+  await expect(page.getByText('Status: Processing')).toBeVisible();
+
+  await request.post(`/api/orders/${order.id}/cancel`);
+  await page.reload();
+
+  await expect(page.getByText('Status: Cancelled')).toBeVisible();
+});
+```
+
+C'est un motif véritablement utile pour vérifier que l'UI reflète correctement des
+changements d'état causés de façon externe (un webhook, l'action d'un autre utilisateur,
+un outil admin) — quelque chose qu'un test UI seul ne peut pas facilement simuler. Le
+[Jalon M09](/milestones/m09-hybrid-api-ui-test) parcourt la construction de l'un de
+ceux-ci de bout en bout.
+
+## Erreurs courantes
+
+- **Utiliser la préparation via l'API pour exactement le comportement que le test est
+  censé vérifier.** Si un test porte _sur_ le flux de checkout, il doit réellement exercer
+  le checkout via l'interface — les raccourcis API sont pour les parties de la préparation
+  qui ne sont pas le sujet du test.
+- **Ne pas gérer l'authentification pour les appels API.** La fixture `request` ne partage
+  pas automatiquement les cookies du navigateur avec une page sauf si elle est configurée
+  pour le faire — vérifiez si votre API a besoin d'un token/en-tête séparé, ou utilisez
+  `page.request` (lié au propre contexte de la page) si vous avez besoin que la session du
+  navigateur s'applique aussi aux appels API.
+- **Ignorer les vérifications du statut de réponse de l'API.**
+  `expect(response.ok()).toBeTruthy()` avant de parser le corps détecte immédiatement un
+  appel de préparation échoué, plutôt que de produire un échec confus plus tard quand
+  l'UI ne montre pas des données qui n'ont jamais été créées.
+
+## Points clés
+
+- La fixture `request` vous donne un client API sans navigateur pour la préparation, la
+  vérification, ou des suites de tests d'API complètes — voir le [parcours Test
+  d'API](/api-testing) pour ce dernier point en profondeur.
+- Amorcez l'état via l'API et vérifiez via l'UI chaque fois que la préparation elle-même
+  n'est pas le sujet du test — c'est plus rapide et cela retire de la surface d'échec non
+  pertinente.
+- Les tests hybrides API+UI sont véritablement utiles pour vérifier que l'UI reflète des
+  changements d'état causés de façon externe, pas juste un raccourci par paresse.
