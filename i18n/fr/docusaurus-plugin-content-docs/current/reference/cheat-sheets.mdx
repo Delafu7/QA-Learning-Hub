@@ -1,12 +1,105 @@
 ---
 title: 'Aide-mémoires'
+sidebar_position: 3
+description: Tableaux de référence rapide pour les techniques de conception de test, les codes de statut HTTP, et les locators/assertions Playwright.
 ---
 
 # Aide-mémoires
 
-Tableaux de référence rapide pour les techniques de conception de tests, les codes de statut HTTP et les patrons courants de localisateurs et d'assertions Playwright.
+<LevelBadge level="beginner" /> <TimeEstimate minutes={10} />
 
-<Callout type="warning" title="Traduction en cours">
-  Cette page n'est pas encore entièrement traduite en français. Le résumé ci-dessus l'est ; pour le
-  contenu complet, passez à l'anglais avec le sélecteur de langue dans la barre de navigation.
-</Callout>
+Des consultations rapides pour des choses que vous comprenez déjà conceptuellement et
+avez juste besoin de retrouver rapidement. Chacune renvoie vers l'explication complète si
+vous en avez besoin.
+
+## Sélecteur de technique de conception de test
+
+| Situation                                                                | Technique                                                                                                                                                                                        |
+| ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Un champ/paramètre avec des plages valides et invalides                  | [Partitionnement d'équivalence](/testing-fundamentals/test-design-techniques/equivalence-partitioning) + [valeurs limites](/testing-fundamentals/test-design-techniques/boundary-value-analysis) |
+| Plusieurs règles métier se combinant pour décider d'un résultat          | [Tables de décision](/testing-fundamentals/test-design-techniques/decision-tables)                                                                                                               |
+| Quelque chose avec des états distincts et des règles de transition       | [Test de transition d'état](/testing-fundamentals/test-design-techniques/state-transition)                                                                                                       |
+| Trop de paramètres pour tester chaque combinaison                        | [Test par paires / combinatoire](/testing-fundamentals/test-design-techniques/pairwise-combinatorial)                                                                                            |
+| Nouvelle fonctionnalité, pas de modèle formel, ou « j'ai une intuition » | [Devinette d'erreurs / chartes exploratoires](/testing-fundamentals/test-design-techniques/error-guessing-exploratory-charters)                                                                  |
+
+## Codes de statut HTTP en un coup d'œil
+
+| Code                        | Signification              | Quand l'attendre                                            |
+| --------------------------- | -------------------------- | ----------------------------------------------------------- |
+| `200 OK`                    | Succès                     | Un `GET`, `PUT`, ou `PATCH` réussi                          |
+| `201 Created`               | Ressource créée            | Un `POST` réussi qui crée quelque chose                     |
+| `204 No Content`            | Succès, sans corps         | Un `DELETE` réussi, ou une action sans rien à renvoyer      |
+| `400 Bad Request`           | Requête malformée/invalide | Champs manquants, mauvais types, valeurs invalides          |
+| `401 Unauthorized`          | Non authentifié            | Identifiants/jeton manquants ou invalides                   |
+| `403 Forbidden`             | Authentifié, non autorisé  | Utilisateur valide, permission insuffisante                 |
+| `404 Not Found`             | La ressource n'existe pas  | Un mauvais ID, une ressource supprimée, une mauvaise URL    |
+| `422 Unprocessable Entity`  | Sémantiquement invalide    | Requête bien formée qui échoue à la validation métier       |
+| `500 Internal Server Error` | Bug côté serveur           | Une requête qui _aurait dû_ fonctionner, n'a pas fonctionné |
+
+Explication complète : [Fondamentaux HTTP](/api-testing/http-fundamentals).
+
+## Locators Playwright, par ordre de priorité
+
+```ts
+page.getByRole('button', { name: 'Submit' }); // 1st choice: role + accessible name
+page.getByLabel('Email'); // form fields with a <label>
+page.getByPlaceholder('Search...'); // inputs identified by placeholder
+page.getByText('No results found'); // visible text content
+page.getByTestId('cart-count'); // explicit escape hatch
+page.locator('.some-class'); // last resort — avoid by default
+```
+
+Chaînage et filtrage :
+
+```ts
+page.getByRole('row', { name: 'Buy milk' }).getByRole('button', { name: 'Delete' });
+page.getByRole('listitem').filter({ hasText: 'Buy milk' });
+```
+
+Explication complète : [Locators](/playwright/level-1-core-mechanics/locators).
+
+## Assertions web-first Playwright
+
+```ts
+await expect(locator).toBeVisible();
+await expect(locator).toBeHidden();
+await expect(locator).toBeEnabled();
+await expect(locator).toBeDisabled();
+await expect(locator).toHaveText('exact text');
+await expect(locator).toContainText('partial');
+await expect(locator).toHaveValue('input value');
+await expect(locator).toHaveCount(3);
+await expect(locator).toHaveAttribute('href', '/somewhere');
+await expect(page).toHaveURL('/checkout');
+await expect(page).toHaveTitle(/Checkout/);
+await expect(page).toHaveScreenshot('name.png');
+```
+
+Explication complète : [Assertions](/playwright/level-1-core-mechanics/assertions).
+
+## Référence rapide du CLI Playwright
+
+```bash
+npx playwright test                       # run everything, headless
+npx playwright test --headed              # watch it run
+npx playwright test --ui                  # interactive UI Mode
+npx playwright test --project=chromium    # one browser project only
+npx playwright test -g "some test name"   # run tests matching a name
+npx playwright test --grep @smoke         # run tests matching a tag
+npx playwright test --repeat-each=20      # run each test 20 times (flakiness check)
+npx playwright test --shard=1/3           # run only shard 1 of 3
+npx playwright codegen <url>              # record a test by interacting with the page
+npx playwright show-report                # open the last HTML report
+npx playwright show-trace trace.zip       # open a saved trace file
+npx playwright merge-reports --reporter html ./blob-reports  # merge sharded reports
+```
+
+## Sévérité vs. priorité, côte à côte
+
+|                                | Sévérité                                  | Priorité                                                                |
+| ------------------------------ | ----------------------------------------- | ----------------------------------------------------------------------- |
+| Répond à                       | Quelle est la gravité de l'impact ?       | À quelle vitesse cela devrait-il être corrigé ?                         |
+| Fixée par                      | Généralement le testeur (une observation) | Généralement le lead produit/ingénierie (une décision de planification) |
+| Change avec la planification ? | Non                                       | Oui                                                                     |
+
+Explication complète : [Rapport de Bugs](/qa-process/bug-reporting).

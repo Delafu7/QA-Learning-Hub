@@ -1,12 +1,127 @@
 ---
-title: "Catalogue d'anti-patterns QA"
+title: "Catalogue d'Anti-Patterns QA"
+sidebar_position: 5
+description: Anti-patterns de processus et de stratégie — distincts du catalogue au niveau du code d'automatisation dans le parcours Playwright.
 ---
 
-# Catalogue d'anti-patterns QA
+# Catalogue d'Anti-Patterns QA
 
-Anti-patterns au niveau processus et stratégie, distincts du catalogue spécifique au code d'automatisation dans le parcours Playwright.
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={20} />
 
-<Callout type="warning" title="Traduction en cours">
-  Cette page n'est pas encore entièrement traduite en français. Le résumé ci-dessus l'est ; pour le
-  contenu complet, passez à l'anglais avec le sélecteur de langue dans la barre de navigation.
-</Callout>
+Ce catalogue couvre les anti-patterns de **processus et de stratégie** — comment le test
+est organisé et pratiqué dans une équipe. Pour les anti-patterns dans le _code_ de test
+automatisé spécifiquement (sleeps, sélecteurs fragiles, sur-abstraction), voir le
+[catalogue d'anti-patterns Playwright](/playwright/level-4-professional-practice/anti-patterns-catalogue).
+
+## QA comme gardien, pas comme collaborateur
+
+Le test n'a lieu qu'à la toute fin, comme une phase séparée après que le développement est
+« terminé », avec QA comme dernier point de contrôle avant la sortie. Cela maximise le
+coût de chaque défaut trouvé (voir [le coût des défauts et le shift-
+left](/testing-fundamentals/quality-qa-qc-testing)) et met QA dans une position
+antagoniste par rapport au reste de l'équipe. **Correction :** impliquer les testeurs dans
+le raffinement et la conception, selon la pratique des [trois
+amis](/qa-process/collaboration-agile-three-amigos) — la qualité devient une
+responsabilité de toute l'équipe, pas une phase.
+
+## Tester uniquement en production
+
+« On le détectera si quelque chose casse » comme stratégie de test de facto, sans aucune
+vérification pré-release au-delà d'une vérification ponctuelle du développeur lui-même.
+Cela échange un processus contrôlé et répétable contre ce que de vrais utilisateurs
+remarquent et signalent par hasard — souvent les bugs les plus graves, découverts par les
+personnes qu'on voulait le plus protéger d'eux. **Correction :** une approche de [test
+basé sur le risque](/testing-fundamentals/risk-based-testing) qui couvre au moins les
+zones à fort impact avant la release, même si les ressources ne permettent pas une
+couverture exhaustive.
+
+## Aucune stratégie de test, seulement des plans de test ad hoc
+
+Chaque fonctionnalité est testée selon ce dont le testeur assigné a envie cette
+semaine-là, sans approche partagée et durable pour les niveaux, types, ou outillage à
+travers l'équipe. Cela produit une couverture extrêmement incohérente et rend
+l'intégration de nouveaux testeurs bien plus difficile que nécessaire. **Correction :**
+une [stratégie de test](/qa-process/test-plan-strategy) écrite, même courte, sur laquelle
+les plans de test individuels peuvent s'appuyer de façon cohérente.
+
+## Le cône de glace
+
+Effort de test concentré presque entièrement sur le test manuel et E2E, avec peu ou pas
+de tests unitaires ou d'intégration. Couvert en profondeur, y compris sa cause racine
+habituelle (test isolé chez QA au lieu d'être partagé avec les développeurs), dans
+[Pyramide, Trophée, et Cône de
+Glace](/testing-fundamentals/test-pyramid-trophy-icecream).
+
+## Suites de régression obsolètes (le paradoxe du pesticide)
+
+Une suite de régression qui n'a pas été révisée de façon significative depuis longtemps,
+exécutée à répétition contre une base de code qui a substantiellement changé. Elle
+continue de passer, et tout le monde interprète cela comme « toujours solide », alors
+qu'en réalité elle ne vérifie qu'une classe fixe et vieillissante de bug. Voir [le
+paradoxe du pesticide](/testing-fundamentals/seven-principles). **Correction :** traiter
+la suite comme un artefact vivant — la réviser et l'étendre à mesure que le produit
+change, pas juste l'exécuter.
+
+## Rapports de bugs vagues et peu soignés
+
+Des rapports du type « c'est cassé, corrigez-le » qui forcent le développeur à faire le
+travail d'investigation du testeur avant même de pouvoir commencer à corriger quoi que ce
+soit. Couvert en profondeur, avec un exemple résolu, dans [Rapport de
+Bugs](/qa-process/bug-reporting) et pratiqué concrètement dans le [Jalon
+M02](/milestones/m02-excellent-bug-report).
+
+## La couverture comme métrique de vanité
+
+Poursuivre un objectif de pourcentage de couverture comme s'il était le but lui-même,
+plutôt qu'un signal pointant vers du code véritablement non testé. Produit des tests
+écrits pour atteindre un chiffre, pas des tests qui vérifient un comportement
+significatif. Voir [Métriques Qui Aident et Métriques Qui
+Trompent](/qa-process/metrics).
+
+## « On écrira les tests plus tard »
+
+Livrer une fonctionnalité avec l'intention déclarée d'ajouter la couverture de test après
+coup, ce qui en pratique entre en concurrence avec la fonctionnalité suivante pour
+l'attention et perd de façon fiable. **Correction :** faire du test une partie de la
+[Definition of Done](/qa-process/requirements-acceptance-criteria) du ticket original, pas
+un suivi séparé et déprioritisable.
+
+## Une personne (ou un rôle) possède toute la qualité
+
+Un seul lead QA (ou une seule équipe QA) est traité comme personnellement responsable de
+la qualité globale du produit, tandis que développeurs, produit, et design traitent leur
+propre contribution aux défauts comme le problème de quelqu'un d'autre à détecter. C'est à
+la fois un fardeau injuste et structurellement garanti de produire des lacunes — aucun
+rôle unique n'a de visibilité sur tout. **Correction :** le modèle de [collaboration et
+trois amis](/qa-process/collaboration-agile-three-amigos), où la qualité est explicitement
+une responsabilité partagée entre les rôles.
+
+## Ignorer les tests instables au lieu de les corriger
+
+Une exécution CI en rouge qui « est probablement juste instable » est relancée jusqu'à ce
+qu'elle soit verte, plutôt qu'investiguée. Avec le temps, cela entraîne l'équipe à cesser
+de faire confiance au signal CI du tout — exactement au moment où une vraie régression a
+le plus de chances de passer inaperçue. Voir [Déterminisme et
+Flakiness](/automation-foundations/determinism-and-flakiness) pour la correction
+(diagnostiquer, mettre en quarantaine délibérément, ou corriger — jamais simplement
+ignorer).
+
+## Erreurs courantes
+
+- **Supposer que ces patterns ne s'appliquent qu'aux équipes « immatures ».** Les
+  équipes bien établies accumulent ces anti-patterns graduellement, souvent comme effet
+  secondaire de la croissance ou de la pression temporelle — les reconnaître est une
+  pratique continue, pas une vérification de maturité ponctuelle.
+- **Corriger le symptôme plutôt que l'incitation sous-jacente.** La plupart de ces
+  patterns persistent à cause de ce qu'une équipe récompense réellement (livrer vite,
+  fermer des tickets) plutôt que par manque de conscience — une correction qui n'adresse
+  pas l'incitation tend à régresser.
+
+## Points clés
+
+- Ce sont des anti-patterns au niveau processus ; pour ceux au niveau du code
+  d'automatisation, voir le [catalogue d'anti-patterns
+  Playwright](/playwright/level-4-professional-practice/anti-patterns-catalogue).
+- Presque tous remontent à une seule cause racine : le test traité comme une phase
+  séparée et tardive possédée par un seul rôle, au lieu d'une pratique partagée et
+  continue.

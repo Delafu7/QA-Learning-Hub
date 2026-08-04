@@ -1,13 +1,125 @@
 ---
 title: 'Catálogo de anti-patrones de QA'
+sidebar_position: 5
+description: Anti-patrones de proceso y estrategia — distintos del catálogo a nivel de código de automatización en el track de Playwright.
 ---
 
 # Catálogo de anti-patrones de QA
 
-Anti-patrones a nivel de proceso y estrategia, distintos del catálogo específico de código de automatización en la ruta de Playwright.
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={20} />
 
-<Callout type="warning" title="Traducción en curso">
-  Esta página todavía no está traducida por completo al español. El resumen de arriba sí lo está;
-  para el contenido completo, cambia el idioma a inglés con el selector de idioma en la barra de
-  navegación.
-</Callout>
+Este catálogo cubre anti-patrones de **proceso y estrategia** — cómo se organiza y
+practica el testing en un equipo. Para anti-patrones específicos del _código_ de pruebas
+automatizadas (sleeps, selectores frágiles, sobre-abstracción), ver el [catálogo de
+anti-patrones de Playwright](/playwright/level-4-professional-practice/anti-patterns-catalogue).
+
+## QA como guardián, no como colaborador
+
+El testing ocurre solo al final, como una fase separada después de que el desarrollo está
+"terminado", con QA como el último punto de control antes del lanzamiento. Esto maximiza
+el costo de cada defecto encontrado (ver [el costo de los defectos y el shift-
+left](/testing-fundamentals/quality-qa-qc-testing)) y coloca a QA en una posición
+antagónica respecto al resto del equipo. **Solución:** involucrar a los testers en el
+refinamiento y el diseño, según la práctica de [los tres
+amigos](/qa-process/collaboration-agile-three-amigos) — la calidad se convierte en una
+responsabilidad de todo el equipo, no en una fase.
+
+## Testing solo en producción
+
+"Lo detectaremos si algo se rompe" como estrategia de testing de facto, sin ninguna
+verificación previa al lanzamiento más allá de una comprobación puntual del propio
+desarrollador. Esto cambia un proceso controlado y repetible por lo que los usuarios
+reales resulten notar y reportar — a menudo los bugs más graves, descubiertos por las
+personas que más querías proteger de ellos. **Solución:** un enfoque de [testing basado en
+riesgo](/testing-fundamentals/risk-based-testing) que al menos cubra las áreas de alto
+impacto antes del lanzamiento, incluso si los recursos no permiten una cobertura
+exhaustiva.
+
+## Sin estrategia de pruebas, solo planes de prueba ad-hoc
+
+Cada funcionalidad se prueba según lo que al tester asignado le parezca esa semana, sin un
+enfoque compartido y duradero para niveles, tipos, o herramientas en todo el equipo. Esto
+produce una cobertura enormemente inconsistente y hace que incorporar nuevos testers sea
+mucho más difícil de lo necesario. **Solución:** una [estrategia de pruebas
+escrita](/qa-process/test-plan-strategy), aunque sea corta, sobre la que los planes de
+prueba individuales puedan construir consistentemente.
+
+## El cono de helado
+
+Esfuerzo de testing concentrado casi por completo en pruebas manuales y E2E, con poco o
+ningún testing unitario o de integración. Cubierto en profundidad, incluyendo su causa
+raíz habitual (testing aislado en QA en vez de compartido con los desarrolladores), en
+[Pirámide, Trofeo, y Cono de
+Helado](/testing-fundamentals/test-pyramid-trophy-icecream).
+
+## Suites de regresión obsoletas (la paradoja del pesticida)
+
+Una suite de regresión que no se ha revisado de forma significativa durante mucho tiempo,
+ejecutada repetidamente contra una base de código que ha cambiado sustancialmente. Sigue
+pasando, y todos lo interpretan como "todavía sólida", cuando en realidad solo está
+comprobando una clase fija y envejecida de bug. Ver [la paradoja del
+pesticida](/testing-fundamentals/seven-principles). **Solución:** tratar la suite como un
+artefacto vivo — revisarla y extenderla a medida que el producto cambia, no solo
+ejecutarla.
+
+## Reportes de bugs vagos y de bajo esfuerzo
+
+Reportes tipo "está roto, arréglalo" que obligan al desarrollador a hacer el trabajo de
+investigación del tester antes de poder siquiera empezar a corregir algo. Cubierto en
+profundidad, con un ejemplo resuelto, en [Reporte de Bugs](/qa-process/bug-reporting) y
+practicado de forma práctica en el [Hito M02](/milestones/m02-excellent-bug-report).
+
+## La cobertura como métrica de vanidad
+
+Perseguir un objetivo de porcentaje de cobertura como si fuera el objetivo en sí mismo, en
+vez de una señal que apunta a código genuinamente no probado. Produce pruebas escritas
+para alcanzar un número, no pruebas que verifican comportamiento significativo. Ver
+[Métricas que Ayudan y Métricas que
+Engañan](/qa-process/metrics).
+
+## "Escribiremos pruebas después"
+
+Lanzar una funcionalidad con la intención declarada de añadir cobertura de pruebas
+después, lo cual en la práctica compite con la siguiente funcionalidad por atención y
+fiablemente pierde. **Solución:** hacer del testing parte de la [Definición de
+Terminado](/qa-process/requirements-acceptance-criteria) del ticket original, no un
+seguimiento separado y despriorizable.
+
+## Una persona (o rol) posee toda la calidad
+
+Un único líder de QA (o un único equipo de QA) es tratado como personalmente responsable
+de la calidad general del producto, mientras desarrolladores, producto, y diseño tratan su
+propia contribución a los defectos como el problema de otro a detectar. Esto es tanto una
+carga injusta como estructuralmente garantizado para producir brechas — ningún rol
+individual tiene visibilidad sobre todo. **Solución:** el modelo de [colaboración y tres
+amigos](/qa-process/collaboration-agile-three-amigos), donde la calidad es explícitamente
+una responsabilidad compartida entre roles.
+
+## Ignorar pruebas inestables en vez de corregirlas
+
+Una ejecución de CI en rojo que "probablemente solo es inestable" se vuelve a ejecutar
+hasta que está en verde, en vez de investigarse. Con el tiempo esto entrena al equipo a
+dejar de confiar en la señal del CI por completo — exactamente cuando una regresión real
+tiene más probabilidad de pasar desapercibida. Ver [Determinismo e
+Inestabilidad](/automation-foundations/determinism-and-flakiness) para la solución
+(diagnosticar, poner en cuarentena deliberadamente, o corregir — nunca simplemente
+ignorar).
+
+## Errores comunes
+
+- **Asumir que estos patrones solo aplican a equipos "inmaduros".** Los equipos bien
+  establecidos acumulan estos anti-patrones gradualmente, a menudo como efecto secundario
+  del crecimiento o la presión de tiempo — reconocerlos es una práctica continua, no una
+  comprobación de madurez única.
+- **Corregir el síntoma en vez del incentivo subyacente.** La mayoría de estos patrones
+  persisten por lo que un equipo realmente recompensa (lanzar rápido, cerrar tickets) en
+  vez de por falta de conciencia — una corrección que no aborda el incentivo tiende a
+  regresar.
+
+## Puntos clave
+
+- Estos son anti-patrones a nivel de proceso; para los de nivel de código de
+  automatización, ver el [catálogo de anti-patrones de
+  Playwright](/playwright/level-4-professional-practice/anti-patterns-catalogue).
+- Casi todos se remontan a una causa raíz: el testing tratado como una fase separada y
+  tardía propiedad de un solo rol, en vez de una práctica compartida y continua.

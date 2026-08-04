@@ -1,13 +1,80 @@
 ---
 title: 'Lista de lecturas seleccionadas'
+sidebar_position: 4
+description: Libros, documentación oficial, y artículos que valen tu tiempo más allá de este sitio.
 ---
 
 # Lista de lecturas seleccionadas
 
-Libros, documentación oficial y artículos que profundizan más allá de lo que cubre este sitio.
+<LevelBadge level="beginner" /> <TimeEstimate minutes={10} />
 
-<Callout type="warning" title="Traducción en curso">
-  Esta página todavía no está traducida por completo al español. El resumen de arriba sí lo está;
-  para el contenido completo, cambia el idioma a inglés con el selector de idioma en la barra de
-  navegación.
-</Callout>
+Este sitio busca ser una base sólida y práctica — no la última palabra. Estos son recursos
+que profundizan en temas específicos, de fuentes con una trayectoria genuina en el campo.
+
+## Libros
+
+- **_Agile Testing: A Practical Guide for Testers and Agile Teams_** y **_More Agile
+  Testing_**, de Lisa Crispin y Janet Gregory. Las referencias estándar sobre cómo el
+  testing encaja en equipos ágiles — directamente relevante para el contenido de
+  colaboración del track de [Proceso y Práctica de QA](/qa-process).
+- **_Explore It!_**, de Elisabeth Hendrickson. El mejor libro individual sobre testing
+  exploratorio — cartas, toma de notas, y convertir la intuición del tester en una
+  práctica repetible, cubierto a alto nivel en [Adivinación de Errores y Cartas
+  Exploratorias](/testing-fundamentals/test-design-techniques/error-guessing-exploratory-charters).
+- **_Lessons Learned in Software Testing_**, de Cem Kaner, James Bach, y Bret
+  Pettichord. Una colección densa y con criterio propio de lecciones de testing — más
+  antigua pero todavía ampliamente referenciada en la comunidad de testing dirigido por
+  contexto.
+- **_A Practitioner's Guide to Software Test Design_**, de Lee Copeland. Un tratamiento
+  exhaustivo y práctico de las técnicas de diseño de pruebas cubiertas en [Fundamentos de
+  Testing](/testing-fundamentals/test-design-techniques) — vale la pena si quieres más
+  ejemplos resueltos de los que cada página puede contener.
+- **_xUnit Test Patterns_**, de Gerard Meszaros. El tratamiento original y profundo de los
+  dobles de prueba (mocks, stubs, fakes) referenciado a lo largo de [Dobles de Prueba y
+  Entornos](/automation-foundations/test-doubles-and-environments) — denso, pero la fuente
+  canónica.
+- **_Continuous Delivery_**, de Jez Humble y David Farley. No específico de testing, pero
+  el texto fundacional sobre las prácticas de CI/CD sobre las que se construye
+  [Automatización en CI](/automation-foundations/automation-in-ci).
+
+## Documentación oficial
+
+- **[playwright.dev](https://playwright.dev)** — la fuente primaria de verdad para
+  Playwright. Este sitio enseña conceptos y criterio; cuando necesites la API exacta y
+  actual para algo no cubierto aquí, ahí es donde ir.
+- **[axe-core](https://github.com/dequelabs/axe-core)** — el motor de reglas de
+  accesibilidad detrás de `@axe-core/playwright`, útil si quieres entender exactamente qué
+  comprueba una regla específica.
+- **[ISTQB Foundation Level syllabus](https://www.istqb.org/)** — la fuente con la que el
+  glosario y el track de fundamentos de este sitio están libremente alineados, si quieres
+  la versión formal, orientada a certificación.
+
+## Artículos y charlas
+
+- **["TestPyramid"](https://martinfowler.com/bliki/TestPyramid.html)**, Martin Fowler — la
+  articulación original de la forma de pirámide cubierta en [Pirámide, Trofeo, y Cono de
+  Helado](/testing-fundamentals/test-pyramid-trophy-icecream).
+- **["Mocks Aren't Stubs"](https://martinfowler.com/articles/mocksArentStubs.html)**,
+  Martin Fowler — una inmersión más profunda en las distinciones cubiertas en [Dobles de
+  Prueba y Entornos](/automation-foundations/test-doubles-and-environments).
+- **["Write tests. Not too many. Mostly integration."](https://kentcdodds.com/blog/write-tests)**,
+  Kent C. Dodds — el artículo detrás de la forma del trofeo de testing, también cubierto en
+  [Pirámide, Trofeo, y Cono de Helado](/testing-fundamentals/test-pyramid-trophy-icecream).
+- **[Ministry of Testing](https://www.ministryoftesting.com/)** — una comunidad grande y
+  activa con artículos, charlas (muchas gratuitas), y discusión específicamente para
+  testers de software.
+- **[The Google Testing Blog](https://testing.googleblog.com/)** — perspectivas de
+  equipos de ingeniería sobre el testing a escala, útil una vez que operas una suite más
+  allá del tamaño que una sola persona puede tener en mente (ver [Rendimiento de la
+  suite](/playwright/level-4-professional-practice/suite-performance) y [Mantenibilidad y
+  Revisión de PR](/playwright/level-4-professional-practice/maintainability-and-pr-review)).
+
+## Errores comunes
+
+- **Leer ampliamente antes de aplicar nada.** Elige un recurso relevante para lo que
+  realmente estás trabajando ahora mismo, en vez de intentar consumir toda esta lista
+  antes de escribir otra prueba.
+- **Tratar los textos más antiguos y fundacionales como obsoletos.** Libros como el de
+  Meszaros son anteriores a mucho del tooling moderno pero los conceptos subyacentes (qué
+  es realmente un mock, por qué importa el aislamiento) no han cambiado — las herramientas
+  que los implementan sí.
