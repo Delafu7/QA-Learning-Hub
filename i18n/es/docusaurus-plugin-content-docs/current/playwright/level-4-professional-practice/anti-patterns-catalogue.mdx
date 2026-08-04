@@ -1,13 +1,181 @@
 ---
 title: 'Catálogo de anti-patrones de Playwright'
+sidebar_position: 6
+description: Un catálogo completo de anti-patrones de automatización, en un solo lugar, para consulta rápida durante la revisión de PRs.
 ---
 
 # Catálogo de anti-patrones de Playwright
 
-Un catálogo completo de anti-patrones de automatización en un solo lugar, para consultar rápidamente durante una revisión de código.
+<LevelBadge level="advanced" /> <TimeEstimate minutes={25} />
 
-<Callout type="warning" title="Traducción en curso">
-  Esta página todavía no está traducida por completo al español. El resumen de arriba sí lo está;
-  para el contenido completo, cambia el idioma a inglés con el selector de idioma en la barra de
-  navegación.
-</Callout>
+## Por qué importa en el trabajo real de QA
+
+La mayoría de estos ya se han cubierto individualmente a lo largo de este track — esta
+página los reúne en un solo lugar como referencia rápida para la [revisión de
+PR](/playwright/level-4-professional-practice/maintainability-and-pr-review), para que
+puedas escanear una lista en vez de recordar qué página cubrió qué problema.
+
+## Lógica condicional en las pruebas
+
+```ts
+// Anti-pattern
+test('checkout works', async ({ page }) => {
+  await page.goto('/checkout');
+  if (await page.getByText('Sign in').isVisible()) {
+    await login(page);
+  }
+  // ...
+});
+```
+
+Una prueba con lógica de ramificación está probando implícitamente múltiples escenarios
+(con sesión iniciada vs. sin ella) bajo un solo nombre, sin garantía de que alguna de las
+ramas se ejerza realmente en una ejecución dada. En su lugar, divide en dos pruebas
+separadas y explícitas — cada una determinista, cada una nombrada por el escenario
+específico que cubre.
+
+## Orden de pruebas dependiente
+
+```ts
+// Anti-pattern: test 2 only works if test 1 ran first and created the user
+test('creates a user', async ({ page }) => {
+  /* ... */
+});
+test('logs in as that user', async ({ page }) => {
+  /* relies on the previous test */
+});
+```
+
+Viola la [independencia de pruebas](/qa-process/writing-good-test-cases) — se rompe bajo
+paralelización, bajo `--shard`, o si alguien ejecuta una sola prueba de forma aislada. Cada
+prueba debería crear los datos que necesita por sí misma (ver [estrategia de datos de
+prueba](/automation-foundations/test-data-strategy)).
+
+## Sleeps
+
+```ts
+// Anti-pattern
+await page.waitForTimeout(3000);
+```
+
+Cubierto en profundidad en [Auto-espera y
+Accionabilidad](/playwright/level-1-core-mechanics/auto-waiting-and-actionability) — siempre
+demasiado lento o demasiado rápido, nunca realmente correcto. En su lugar, espera a la
+condición específica.
+
+## Pruebas sin aserción
+
+```ts
+// Anti-pattern: this "test" can never fail, no matter what the app does
+test('user can navigate to settings', async ({ page }) => {
+  await page.goto('/settings');
+  await page.screenshot({ path: 'settings.png' });
+});
+```
+
+Una prueba sin ninguna llamada a `expect(...)` no verifica nada — solo puede fallar si una
+acción en sí misma lanza un error (por ejemplo, un locator no encontrado), lo que pasa por
+alto el espacio mucho mayor de "la página cargó pero mostró algo incorrecto". Cada prueba
+necesita al menos una aserción real del resultado que dice verificar.
+
+## Sopa de XPath
+
+```ts
+// Anti-pattern
+await page.click('//div[@class="app"]/div[2]/section/div[3]/button[1]');
+```
+
+Cubierto en [Locators](/playwright/level-1-core-mechanics/locators) — atado a la estructura
+exacta del DOM, se rompe con cualquier cambio de markup no relacionado con el comportamiento
+real, y es casi ilegible para un futuro mantenedor. Prefiere locators basados en
+rol/etiqueta/texto.
+
+## Sobre-abstracción
+
+```ts
+// Anti-pattern: a "SuperPage" base class every page object extends,
+// with a dozen generic helper methods most pages never use
+class SuperPage {
+  async doAction(type: string, options: Record<string, unknown>) {
+    /* ... */
+  }
+}
+```
+
+Cubierto en [Mantenibilidad y Revisión de
+PR](/playwright/level-4-professional-practice/maintainability-and-pr-review) — jerarquías
+de herencia profundas y helpers demasiado genéricos hacen más difícil, no más fácil,
+entender qué hace realmente una prueba específica. Prefiere varios objetos de
+página/componente y fixtures pequeños y enfocados en vez de una única capa de framework
+grande y genérica.
+
+## Datos codificados
+
+```ts
+// Anti-pattern
+await page.getByLabel('Email').fill('test@example.com'); // shared by every test in the suite
+```
+
+Cubierto en [Estrategia de Datos de Prueba](/automation-foundations/test-data-strategy) —
+los valores compartidos y codificados son la fuente más común de contención entre pruebas
+bajo ejecución paralela. Genera datos únicos por prueba.
+
+## Probar detalles de implementación
+
+```ts
+// Anti-pattern: asserting on an internal CSS class instead of user-visible behavior
+await expect(page.locator('.is-active')).toHaveCount(1);
+```
+
+Ata la prueba a _cómo_ se implementa algo en vez de a _qué_ hace desde la perspectiva de un
+usuario — se rompe con refactorizaciones que no cambian ningún comportamiento real.
+Prefiere afirmar sobre lo que un usuario realmente percibiría: `await
+expect(page.getByRole('tab', {name: 'Settings'})).toHaveAttribute('aria-selected', 'true')`
+verifica lo mismo a través de un contrato mucho menos propenso a cambiar incidentalmente.
+
+## Ignorar fallos
+
+```yaml
+# Anti-pattern
+- run: npx playwright test || true
+```
+
+Continuar tras un fallo derrota todo el propósito de una [puerta de
+calidad](/automation-foundations/automation-in-ci) — si una ejecución en rojo no bloquea
+nada, la suite ha dejado de funcionar como red de seguridad sin importar cuán bien escritas
+estén las pruebas individuales. Si una prueba específica se sabe inestable y no se puede
+arreglar de inmediato, [ponla en cuarentena
+explícitamente](/automation-foundations/determinism-and-flakiness) en vez de suprimir
+fallos en toda la suite.
+
+## Tabla de referencia rápida
+
+| Anti-patrón                       | Problema raíz                                        | Cubierto en profundidad                                                                                    |
+| --------------------------------- | ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Lógica condicional en las pruebas | Cobertura de escenarios no determinista              | Esta página                                                                                                |
+| Orden de pruebas dependiente      | Independencia de pruebas rota                        | [Escribir Buenos Casos de Prueba](/qa-process/writing-good-test-cases)                                     |
+| Sleeps                            | Herramienta equivocada para el timing                | [Auto-espera y Accionabilidad](/playwright/level-1-core-mechanics/auto-waiting-and-actionability)          |
+| Pruebas sin aserción              | No verifica nada                                     | Esta página                                                                                                |
+| Sopa de XPath/CSS                 | Locators frágiles, atados a la implementación        | [Locators](/playwright/level-1-core-mechanics/locators)                                                    |
+| Sobre-abstracción                 | Más difícil de entender que el problema que resuelve | [Mantenibilidad y Revisión de PR](/playwright/level-4-professional-practice/maintainability-and-pr-review) |
+| Datos codificados                 | Contención entre pruebas bajo paralelismo            | [Estrategia de Datos de Prueba](/automation-foundations/test-data-strategy)                                |
+| Probar detalles de implementación | Se rompe con refactorizaciones, no regresiones       | Esta página                                                                                                |
+| Ignorar fallos                    | La puerta de calidad deja de funcionar               | [Automatización en CI](/automation-foundations/automation-in-ci)                                           |
+
+## Errores comunes
+
+- **Conocer esta lista pero no aplicarla durante tu propia autorrevisión de PR antes de
+  pedir revisión a otra persona.** El lugar más rápido para detectar estos problemas es
+  antes de que un revisor siquiera vea el código.
+- **Tratar esto como una lista de reglas para seguir ciegamente en vez de entender el
+  _razonamiento_ detrás de cada una.** Entender _por qué_ cada una es un problema es lo que
+  te permite reconocer una variante que no está literalmente en esta lista.
+
+## Puntos clave
+
+- Cada anti-patrón aquí se remonta a uno de un pequeño número de problemas raíz: no
+  determinismo, independencia rota, acoplamiento frágil a la implementación, o una puerta
+  que en realidad no bloquea nada.
+- Esta página está pensada como referencia rápida durante la revisión, no como una primera
+  introducción — cada elemento enlaza de vuelta a donde el razonamiento subyacente está
+  cubierto por completo.

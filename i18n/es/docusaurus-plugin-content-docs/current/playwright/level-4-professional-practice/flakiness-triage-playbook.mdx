@@ -1,13 +1,129 @@
 ---
 title: 'El manual de triaje de flakiness'
+sidebar_position: 3
+description: Cómo reproducir, diagnosticar con trazas, corregir y prevenir regresiones — un proceso repetible, no adivinanza.
 ---
 
 # El manual de triaje de flakiness
 
-Cómo reproducir, diagnosticar con trazas, corregir y prevenir la reaparición de un test inestable, como un proceso repetible.
+<LevelBadge level="advanced" /> <TimeEstimate minutes={30} />
 
-<Callout type="warning" title="Traducción en curso">
-  Esta página todavía no está traducida por completo al español. El resumen de arriba sí lo está;
-  para el contenido completo, cambia el idioma a inglés con el selector de idioma en la barra de
-  navegación.
+## Por qué importa en el trabajo real de QA
+
+[Determinismo e Inestabilidad](/automation-foundations/determinism-and-flakiness) cubre
+_por qué_ la inestabilidad importa y sus causas raíz; esta página es el proceso concreto y
+repetible para realmente arreglar una prueba inestable específica que tienes delante.
+Tener un manual — en vez de reinventar un enfoque cada vez — es lo que hace que el triaje
+sea lo suficientemente rápido como para que realmente ocurra, en vez de quedar
+permanentemente despriorizado. El [Hito M12](/milestones/m12-diagnose-flaky-trace-viewer)
+es este manual aplicado a un ejemplo real.
+
+## Paso 1: confirma que realmente es inestable
+
+Antes de investigar, descarta una regresión real y consistente disfrazada de
+inestabilidad:
+
+```bash
+# Run the specific test repeatedly, in isolation
+npx playwright test tests/checkout.spec.ts --repeat-each=20
+```
+
+Si falla de forma consistente, no es inestable — es un bug real, y la corrección es una
+corrección de bug normal, no una investigación de inestabilidad. Si falla de forma
+intermitente en este bucle ajustado, has confirmado inestabilidad genuina y descartado
+"solo inestable cuando se ejecuta con el resto de la suite", acotando ya la búsqueda.
+
+## Paso 2: reproduce con una traza
+
+Si no falló de forma aislada pero sí falla como parte de la suite completa, eso en sí
+mismo es una señal fuerte (ver paso 4). De cualquier forma, obtén una traza de un fallo
+real — ya sea ejecutando con `--trace on` localmente hasta que se reproduzca, o extrayendo
+el artefacto de traza de una ejecución de CI que ya falló:
+
+```bash
+npx playwright test --trace on --repeat-each=10
+npx playwright show-trace test-results/*/trace.zip
+```
+
+## Paso 3: diagnostica usando la traza
+
+En el Trace Viewer, trabaja hacia atrás desde el punto de fallo:
+
+- **Revisa la línea de tiempo inmediatamente antes del fallo.** ¿Estaba el elemento con el
+  que la prueba intentó interactuar realmente en el estado que la prueba esperaba? Un
+  hallazgo común: la prueba hizo clic en un botón que era visible pero aún no
+  completamente interactivo, o afirmó sobre texto que aún no se había actualizado —
+  señalando un problema genuino de timing/carrera no cubierto completamente por la
+  auto-espera de Playwright (por ejemplo, una aserción sobre un valor que no es web-first,
+  según [Aserciones](/playwright/level-1-core-mechanics/assertions)).
+- **Revisa la pestaña de red.** ¿Falló una petición de la que dependía la prueba, se agotó
+  el tiempo, o devolvió algo inesperado? Esto apunta a un problema de entorno o de
+  dependencia de backend en vez de un problema en el código de la prueba en sí.
+- **Revisa la pestaña de consola.** Un error de JavaScript en la aplicación en el momento
+  del fallo puede indicar un bug real e intermitente en la aplicación — en cuyo caso la
+  "prueba inestable" en realidad ha encontrado un problema real y no determinista en el
+  producto.
+- **Compara con la traza de una ejecución exitosa**, si tienes una, para detectar
+  exactamente dónde divergen las dos.
+
+## Paso 4: verifica causas de estado compartido y orden
+
+Si la prueba solo falla como parte de la suite completa (no de forma aislada), la causa
+más probable es contención sobre datos compartidos o una dependencia de orden — ver
+[estrategia de datos de prueba](/automation-foundations/test-data-strategy). Confírmalo
+ejecutando la prueba sospechosa junto con solo una o dos otras pruebas específicas con las
+que sospechas que interactúa, acotando cuál otra prueba es la fuente real de la
+contención.
+
+## Paso 5: corrige en la capa correcta
+
+| Causa raíz encontrada                                  | Corrección                                                                                                   |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
+| Timing/carrera no cubierto por la auto-espera          | Añade un `waitForResponse`/aserción web-first específico para la condición real, no un sleep                 |
+| Datos de prueba compartidos/en contención              | Haz los datos únicos/aislados por prueba — ver estrategia de datos de prueba                                 |
+| Bug real e intermitente de la aplicación               | Regístralo como un defecto real — la "prueba inestable" tenía razón                                          |
+| Dependencia de entorno/externa                         | Simula la dependencia, o acepta y documenta la limitación                                                    |
+| Genuinamente no se puede reproducir o diagnosticar aún | Ponla en cuarentena explícitamente, con un responsable y una fecha límite — ver Determinismo e Inestabilidad |
+
+## Paso 6: previene la regresión
+
+Después de corregir, vuelve a ejecutar el mismo bucle ajustado del paso 1 para confirmar
+que la corrección realmente se sostiene antes de considerarla resuelta:
+
+```bash
+npx playwright test tests/checkout.spec.ts --repeat-each=30
+```
+
+Una sola ejecución exitosa después de una corrección no prueba nada — los fallos
+inestables son, por definición, intermitentes, así que la verificación necesita el mismo
+rigor de ejecuciones repetidas que la reproducción original.
+
+<Callout type="qa-insight">
+  Una prueba que "generalmente está bien" después de una corrección pero que sigue fallando 1 de
+  cada 30 ejecuciones no ha sido corregida — se ha vuelto *menos* inestable, lo cual es una
+  afirmación diferente y más débil. Sé honesto sobre esta distinción al reportar una corrección,
+  especialmente si la causa subyacente (por ejemplo, un comportamiento de aplicación genuinamente
+  con condiciones de carrera) no se puede eliminar por completo desde el lado de la prueba.
 </Callout>
+
+## Errores comunes
+
+- **Añadir un reintento o un sleep y llamarlo "corregido".** Esto no aborda la causa raíz —
+  solo hace que la inestabilidad ocurra con menos frecuencia y sea más difícil de notar,
+  exactamente el peligro cubierto en [Determinismo e
+  Inestabilidad](/automation-foundations/determinism-and-flakiness).
+- **Saltar directamente a "la herramienta es inestable" sin revisar la traza.** La
+  inestabilidad real a nivel de Playwright es rara; las causas originadas en la prueba o a
+  nivel de aplicación son mucho más comunes — descártalas primero.
+- **Declarar victoria después de una ejecución exitosa.** Los fallos inestables son
+  intermitentes por definición; la verificación necesita ejecuciones repetidas, no una sola
+  marca verde.
+
+## Puntos clave
+
+- Confirma la inestabilidad genuina con un bucle ajustado de ejecuciones repetidas antes de
+  investigar — un fallo consistente es un problema diferente con una corrección diferente.
+- El Trace Viewer es la herramienta de diagnóstico principal — trabaja hacia atrás desde el
+  fallo a través de la línea de tiempo, la red, y la consola.
+- Corrige en la capa real de causa raíz (timing, estado compartido, un bug real de la app,
+  o una dependencia externa) y verifica con ejecuciones repetidas, no un solo pase.

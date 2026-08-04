@@ -1,12 +1,106 @@
 ---
-title: 'Performance de la suite'
+title: 'Performance de la Suite'
+sidebar_position: 4
+description: Budgets de temps d'exécution, parallélisme, et éviter de trop tester via l'interface.
 ---
 
-# Performance de la suite
+# Performance de la Suite
 
-Budgets de temps d'exécution, parallélisme, et comment éviter de trop tester via l'interface.
+<LevelBadge level="advanced" /> <TimeEstimate minutes={20} />
 
-<Callout type="warning" title="Traduction en cours">
-  Cette page n'est pas encore entièrement traduite en français. Le résumé ci-dessus l'est ; pour le
-  contenu complet, passez à l'anglais avec le sélecteur de langue dans la barre de navigation.
+## Pourquoi c'est important dans le travail QA réel
+
+Une suite qui prend 45 minutes à s'exécuter est lancée moins souvent, bloque les merges
+plus longtemps, et crée une pression pour la sauter « juste cette fois » — ce qui est
+exactement comment un filet de sécurité cesse d'être utilisé. La performance de la suite
+n'est pas une optimisation agréable à avoir ; passé un certain seuil de lenteur, elle sape
+directement tout le but de la suite.
+
+## Fixez un budget de temps d'exécution
+
+Décidez, délibérément, combien de temps la suite (ou un sous-ensemble bloquant spécifique
+de celle-ci) est autorisée à prendre, et traitez le dépassement comme quelque chose à
+corriger activement — pas une dérive lente et invisible que personne ne possède. Un motif
+courant : un sous-ensemble rapide [étiqueté
+smoke](/playwright/level-2-structuring-a-suite/test-organisation) avec un budget serré
+(moins de 5 minutes) bloque chaque PR ; la suite complète s'exécute avec un budget plus
+long (peut-être 15-20 minutes avec sharding) au merge vers main ou selon un calendrier.
+
+## Parallélisme : workers et sharding
+
+Deux leviers indépendants, tous deux couverts plus en profondeur ailleurs :
+
+- **`workers`** ([configuration](/playwright/level-2-structuring-a-suite/playwright-config))
+  — exécution parallèle de tests _au sein_ d'une machine/job CI.
+- **Sharding** ([CI](/playwright/level-4-professional-practice/playwright-in-ci)) — diviser
+  la suite _entre_ plusieurs machines/jobs CI.
+
+Les deux sont des multiplicateurs de la qualité d'isolation déjà présente dans vos tests
+(voir [Automatisation en CI](/automation-foundations/automation-in-ci)) — augmenter l'un
+ou l'autre sans une solide [isolation des données de
+test](/automation-foundations/test-data-strategy) fait juste que tout flakiness latent
+d'état partagé se produit plus souvent, plus vite.
+
+## Éviter de trop tester via l'interface
+
+Le levier le plus important sur la vitesse de la suite n'est pas le parallélisme — c'est
+la proportion de vos tests qui se passe au niveau (lent) E2E/UI du tout, par rapport à des
+niveaux plus rapides. Réexaminez régulièrement la forme de la [pyramide/trophée de
+test](/testing-fundamentals/test-pyramid-trophy-icecream) à mesure que la suite grandit :
+
+- Un test E2E donné vérifie-t-il réellement quelque chose atteignable seulement via
+  l'interface complète, ou un [test au niveau API](/api-testing) plus rapide ou un test
+  unitaire au niveau du code pourrait-il vérifier la même chose ?
+- La préparation se passe-t-elle via l'interface alors qu'une [préparation amorcée via
+  l'API](/playwright/level-3-advanced/api-testing-with-playwright) serait plus rapide et
+  tout aussi valide ?
+- Y a-t-il des tests E2E quasi-doublons couvrant le même chemin d'interaction avec
+  seulement des variations mineures de données, où un seul test
+  [paramétré](https://playwright.dev/docs/test-parameterize) (ou, mieux, une couverture à
+  un niveau plus bas et plus rapide) suffirait ?
+
+<Callout type="qa-insight">
+  Une suite lente est fréquemment un symptôme d'une distribution de tests en forme de cône de glace
+  (voir [pyramide vs. trophée vs. cône de
+  glace](/testing-fundamentals/test-pyramid-trophy-icecream)), pas un problème de parallélisme.
+  Avant de recourir à plus de workers ou plus de shards, demandez-vous si une partie de ce qui
+  s'exécute au niveau E2E appartient en réalité à un niveau moins coûteux — cette correction se
+  compose, alors qu'ajouter des workers a des rendements décroissants et un vrai coût
+  d'infrastructure.
 </Callout>
+
+## Techniques pratiques de vitesse au sein des tests E2E eux-mêmes
+
+- **Amorcez via l'API, pas l'interface** (voir [Test d'API avec la fixture
+  request](/playwright/level-3-advanced/api-testing-with-playwright)) pour tout ce qui
+  n'est pas le comportement réel testé.
+- **Réutilisez l'authentification** via `storageState` au lieu de vous connecter via
+  l'interface à chaque test (voir [Authentification](/playwright/level-2-structuring-a-suite/authentication)).
+- **Évitez les rechargements de page complets inutiles** — naviguez directement vers
+  l'état dont vous avez besoin quand c'est possible, plutôt que de toujours partir de la
+  page d'accueil et cliquer à travers.
+- **Limitez `trace`/`video` aux échecs uniquement** (voir [Rapporteurs Personnalisés,
+  Traces, et Vidéo](/playwright/level-3-advanced/reporters-tracing-video)) — enregistrer
+  tout pour chaque test réussi ajoute un vrai surcoût à travers une grande suite.
+
+## Erreurs courantes
+
+- **Recourir à plus de parallélisme comme première correction pour une suite lente**, sans
+  vérifier si la forme de la suite (trop au niveau E2E) est la vraie cause racine.
+- **Traiter la vitesse de la suite comme purement un problème d'infrastructure CI**, en
+  ignorant que les choix individuels d'écriture de test (préparation basée sur l'UI,
+  navigations complètes inutiles) sont généralement un levier plus important.
+- **Aucun budget de temps d'exécution du tout**, de sorte que la lenteur s'accumule
+  graduellement et invisiblement jusqu'à devenir une crise, au lieu d'être détectée et
+  traitée de façon incrémentale.
+
+## Points clés
+
+- Le parallélisme (workers, sharding) est un vrai levier, mais c'est un multiplicateur de
+  la qualité d'isolation et de forme déjà présente dans vos tests — il ne peut pas corriger
+  une suite qui teste fondamentalement trop au niveau le plus lent.
+- Fixez un budget de temps d'exécution explicite et traitez son dépassement comme un
+  problème à corriger, pas du bruit de fond.
+- Au sein des tests individuels, la préparation basée sur l'API, l'authentification
+  réutilisée, et le traçage/vidéo limité sont les gains de vitesse à plus fort effet de
+  levier et moindre effort.

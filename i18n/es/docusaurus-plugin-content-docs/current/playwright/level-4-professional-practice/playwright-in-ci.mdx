@@ -1,13 +1,176 @@
 ---
 title: 'Ejecutar Playwright en CI'
+sidebar_position: 2
+description: GitHub Actions, la imagen Docker, el cacheo de navegadores, el sharding, y la fusión de reportes.
 ---
 
 # Ejecutar Playwright en CI
 
-GitHub Actions, la imagen Docker oficial, el cacheo de navegadores, el sharding y la fusión de reportes.
+<LevelBadge level="advanced" /> <TimeEstimate minutes={30} />
 
-<Callout type="warning" title="Traducción en curso">
-  Esta página todavía no está traducida por completo al español. El resumen de arriba sí lo está;
-  para el contenido completo, cambia el idioma a inglés con el selector de idioma en la barra de
-  navegación.
+## Por qué importa en el trabajo real de QA
+
+Una suite que solo funciona bien en el portátil de un desarrollador no proporciona la red
+de seguridad que un equipo realmente necesita. Hacer esto bien en CI — instalación
+correcta de navegadores, cacheo sensato, sharding para velocidad, reportes fusionados — es
+lo que convierte "ejecuté las pruebas antes de hacer push" en "las pruebas se ejecutaron,
+para todos, en cada cambio". El [Hito M11](/milestones/m11-ci-sharding-and-reporting) es la
+versión práctica de toda esta página.
+
+## Un flujo de trabajo básico de GitHub Actions
+
+```yaml
+name: E2E tests
+on: [push, pull_request]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps
+      - run: npx playwright test
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 14
+```
+
+`playwright install --with-deps` instala tanto los binarios del navegador como las
+bibliotecas a nivel de sistema operativo que necesitan para ejecutarse sin interfaz gráfica
+en un runner de Linux recién creado — omitir `--with-deps` es una causa común de errores
+crípticos de "el navegador no pudo iniciarse" en CI que no se reproducen localmente en la
+máquina ya configurada de un desarrollador.
+
+## La imagen Docker
+
+Playwright publica una imagen Docker oficial con los navegadores y dependencias de sistema
+operativo preinstalados, alineada con una versión específica de Playwright — útil para
+entornos de CI totalmente reproducibles (y para el [testing de regresión
+visual](/playwright/level-3-advanced/visual-regression), donde la consistencia del entorno
+afecta directamente si los screenshots coinciden):
+
+```dockerfile
+FROM mcr.microsoft.com/playwright:v1.62.1-noble
+```
+
+<Callout type="tip">
+  Fija siempre la etiqueta de la imagen a la versión exacta de Playwright que usa tu proyecto
+  (revisa `package.json`), y verifica el sufijo actual de la etiqueta del sistema operativo base
+  (por ejemplo, `-noble`) contra la propia documentación de Docker de Playwright — la imagen base de
+  Ubuntu subyacente cambia con el tiempo a medida que se adoptan nuevos lanzamientos LTS. Una
+  versión desalineada entre navegador e imagen es una fuente sutil de fallos "funciona en un job de
+  CI, no en otro".
 </Callout>
+
+## Cacheo de binarios de navegador
+
+Los binarios de navegador son grandes y lentos de descargar en cada ejecución. Cachéalos
+con clave según la versión exacta de Playwright, para que un cambio de versión invalide
+correctamente el caché en vez de reutilizar silenciosamente binarios obsoletos:
+
+```yaml
+- name: Get installed Playwright version
+  id: playwright-version
+  run: echo "version=$(node -e "console.log(require('@playwright/test/package.json').version)")" >> $GITHUB_OUTPUT
+
+- uses: actions/cache@v4
+  id: playwright-cache
+  with:
+    path: ~/.cache/ms-playwright
+    key: playwright-${{ steps.playwright-version.outputs.version }}
+
+- run: npx playwright install --with-deps
+  if: steps.playwright-cache.outputs.cache-hit != 'true'
+- run: npx playwright install-deps
+  if: steps.playwright-cache.outputs.cache-hit == 'true'
+```
+
+El segundo paso de instalación (solo `install-deps`, sin navegadores) importa porque un
+acierto de caché restaura los binarios del navegador pero no necesariamente las
+dependencias a nivel de sistema operativo del runner en una imagen de runner completamente
+nueva.
+
+## Sharding entre jobs
+
+Para una suite grande, divídela entre jobs de CI paralelos usando una matriz y `--shard`:
+
+```yaml
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      # ...checkout, install, etc...
+      - run: npx playwright test --shard=${{ matrix.shard }}/4
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: blob-report-${{ matrix.shard }}
+          path: blob-report/
+          retention-days: 1
+```
+
+`fail-fast: false` importa — sin él, GitHub Actions cancela los shards restantes en el
+momento en que uno falla, lo que significa que solo te enteras de los fallos de un shard
+por cada push en vez de la imagen completa.
+
+## Fusionar reportes divididos
+
+Cada shard produce su propio reporte; fusiónalos en uno solo antes de publicarlos, para que
+nadie tenga que revisar cuatro logs de job separados para entender qué falló:
+
+```yaml
+merge-reports:
+  needs: test
+  if: always()
+  runs-on: ubuntu-latest
+  steps:
+    - uses: actions/checkout@v4
+    - uses: actions/setup-node@v4
+      with: { node-version: 20, cache: npm }
+    - run: npm ci
+    - uses: actions/download-artifact@v4
+      with: { pattern: blob-report-*, path: all-blob-reports, merge-multiple: true }
+    - run: npx playwright merge-reports --reporter html ./all-blob-reports
+    - uses: actions/upload-artifact@v4
+      with: { name: html-report, path: playwright-report/, retention-days: 14 }
+```
+
+Usa el reportero `blob` (`reporter: [['blob']]` específicamente para los jobs con
+sharding) — está diseñado específicamente para ser fusionado después por `playwright
+merge-reports`, a diferencia del reportero `html` normal que cada shard produciría de
+forma independiente e imposible de fusionar.
+
+## Errores comunes
+
+- **Omitir `--with-deps` y obtener un fallo de lanzamiento de navegador que solo se
+  reproduce en CI.** Instala siempre con las dependencias de sistema operativo en un
+  runner nuevo.
+- **Cachear binarios de navegador sin usar la versión de Playwright como clave del caché.**
+  Un cambio de versión con una clave de caché obsoleta ejecuta silenciosamente binarios de
+  navegador antiguos contra código de Playwright nuevo — una fuente de fallos confusos y
+  difíciles de rastrear.
+- **Hacer sharding sin `fail-fast: false`**, lo que oculta todos los fallos excepto los del
+  primer shard en cada push — lo opuesto a la visibilidad que el sharding se supone que
+  preserva.
+
+## Puntos clave
+
+- `playwright install --with-deps` en CI, cachea los navegadores con clave según la versión
+  exacta de Playwright, y fija la etiqueta de la imagen Docker para que coincida si la
+  usas.
+- El sharding con una matriz y `--shard=N/total` acelera suites grandes; `fail-fast: false`
+  y el reportero `blob` + `merge-reports` son lo que mantiene las ejecuciones con sharding
+  visibles y unificadas.
+- Esta es infraestructura genuinamente crítica — una suite que no se opera correctamente en
+  CI proporciona mucho menos valor real que la misma suite bien ejecutada.

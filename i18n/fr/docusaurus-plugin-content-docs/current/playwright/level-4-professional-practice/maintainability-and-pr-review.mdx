@@ -1,12 +1,107 @@
 ---
-title: 'Maintenabilité et revue de PR'
+title: 'Maintenabilité et Revue de PR'
+sidebar_position: 5
+description: Une checklist de revue pour les PR d'automatisation, la nomenclature, le compromis DRY vs. lisibilité, et quand supprimer un test.
 ---
 
-# Maintenabilité et revue de PR
+# Maintenabilité et Revue de PR
 
-Une liste de contrôle pour la revue des PR d'automatisation, l'équilibre entre DRY et lisibilité, et quand supprimer un test.
+<LevelBadge level="advanced" /> <TimeEstimate minutes={20} />
 
-<Callout type="warning" title="Traduction en cours">
-  Cette page n'est pas encore entièrement traduite en français. Le résumé ci-dessus l'est ; pour le
-  contenu complet, passez à l'anglais avec le sélecteur de langue dans la barre de navigation.
+## Pourquoi c'est important dans le travail QA réel
+
+Le code de test est lu bien plus souvent qu'il n'est écrit — à chaque échec, à chaque fois
+que quelqu'un l'étend, à chaque fois que quelqu'un essaie de comprendre ce qui est
+réellement couvert. Revoir les PR d'automatisation avec la même rigueur que le code
+d'application (ne pas approuver machinalement avec « les tests passent, LGTM ») est ce qui
+garde une suite maintenable à mesure qu'elle dépasse la taille qu'une seule personne peut
+garder en tête. Le [Jalon M13](/milestones/m13-review-automation-pr) vous fait revoir une
+PR véritablement problématique.
+
+## Une checklist de revue pour les PR d'automatisation
+
+<Checklist
+  id="automation-pr-review-checklist"
+  items={[
+    'Does the test name describe the behavior and expected outcome, not just the feature area?',
+    'Is the test atomic — one behavior per test — or does it bundle several unrelated assertions?',
+    'Are locators role/label/text-based, with data-testid used only where nothing semantic exists?',
+    'Is there any waitForTimeout or hard sleep that should be a web-first assertion or a specific wait instead?',
+    'Is test data unique/isolated per test, or could this test collide with another running in parallel?',
+    "Does setup use the API/fixtures for anything that isn't the actual behavior under test?",
+    'Is authentication handled via storageState/fixtures, not a UI login inside this test?',
+    "Are there any conditional branches (if/else) inside the test body that suggest it's actually testing two different scenarios?",
+    "If this test depends on another test's side effects, is that dependency intentional and documented, or accidental?",
+  ]}
+/>
+
+## Nomenclature
+
+Le nom d'un test est souvent la seule chose que quelqu'un lit avant de décider d'investiguer
+un échec — voir [rédiger de bons cas de test](/qa-process/writing-good-test-cases) pour le
+principe général. Dans Playwright spécifiquement, cela s'étend à la nomenclature de
+fichiers et de `describe` : `checkout.spec.ts` avec un bloc `describe('checkout')`
+contenant des tests comme `'applies a valid discount code'` se lit clairement dans le
+rapport HTML comme `checkout > applies a valid discount code` — investissez dans cette
+hiérarchie, pas seulement dans les noms de test individuels.
+
+## DRY vs. lisibilité
+
+La configuration partagée (fixtures, page objects, fonctions helper) réduit la duplication,
+mais poussée trop loin elle peut rendre un test individuel plus difficile à comprendre
+isolément, parce que comprendre ce qu'il fait réellement nécessite de sauter à travers
+plusieurs couches d'abstraction.
+
+<Callout type="qa-insight">
+  Une heuristique utile : la duplication *au sein de la propre logique d'un test* (répéter les mêmes
+  4 lignes de configuration dans chaque test d'un fichier) mérite d'être extraite. La duplication
+  *d'un scénario complet à travers des fichiers de test* (deux tests dans des fichiers différents
+  qui se ressemblent) peut souvent être laissée telle quelle — l'extraction prématurée basée sur une
+  similitude superficielle tend à produire une abstraction partagée qui doit ensuite croître avec
+  des branches conditionnelles maladroites dès que les deux cas divergent réellement.
 </Callout>
+
+## Quand supprimer un test
+
+Tout test ne mérite pas son maintien pour toujours. Raisons de supprimer, pas seulement
+d'ignorer ou de mettre en quarantaine :
+
+- **La fonctionnalité qu'il teste n'existe plus** — un test orphelin pour une
+  fonctionnalité retirée est du bruit pur.
+- **C'est un vrai doublon** — un autre test couvre déjà exactement le même comportement au
+  même niveau ou mieux, et celui-ci n'ajoute aucune information nouvelle.
+- **Il est en quarantaine depuis des mois sans chemin vers une correction** — selon
+  [Déterminisme et Flakiness](/automation-foundations/determinism-and-flakiness), la
+  quarantaine indéfinie est fonctionnellement une suppression avec une pire comptabilité ;
+  rendre la suppression explicite et délibérée est plus honnête.
+- **Il teste des détails d'implémentation devenus depuis non pertinents** — voir le
+  [catalogue d'anti-patterns](/playwright/level-4-professional-practice/anti-patterns-catalogue).
+
+Supprimer un test est une vraie décision avec un vrai coût (perdre quelle que soit la
+couverture qu'il fournissait) — cela devrait être un choix délibéré, pris et justifié dans
+une PR, pas quelque chose qui arrive silencieusement ou par accident.
+
+## Erreurs courantes
+
+- **Approuver une PR d'automatisation en se basant uniquement sur « le CI est vert ».** Un
+  CI vert confirme que le test passe ; cela ne dit rien sur si le test est bien nommé,
+  atomique, ou réellement résilient aux futurs changements sans rapport — cela nécessite
+  une vraie lecture.
+- **Extraire un helper partagé la première fois que deux tests se ressemblent**, avant
+  qu'il soit clair s'ils resteront réellement similaires à mesure que la fonctionnalité
+  évolue.
+- **Traiter la suppression de test comme toujours mauvaise.** Un test qui n'apporte aucune
+  valeur unique et coûte une maintenance continue est un passif, pas un actif — l'objectif
+  est une suite en laquelle les gens ont confiance, pas le plus grand nombre de tests
+  possible.
+
+## Points clés
+
+- Revoyez les PR d'automatisation avec la même rigueur que le code d'application — une
+  exécution CI réussie ne vous dit pas si le test est bien construit.
+- Extrayez la configuration partagée quand la duplication est _au sein_ de la propre
+  logique d'un fichier de test ; soyez plus prudent en extrayant des abstractions
+  partagées à travers des scénarios qui se ressemblent simplement aujourd'hui.
+- Supprimer un test qui ne mérite plus son maintien est une décision légitime et saine —
+  prenez-la délibérément et visiblement, pas en la laissant pourrir en quarantaine
+  permanente.

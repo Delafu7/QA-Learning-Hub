@@ -1,12 +1,132 @@
 ---
-title: 'Le guide de triage du flakiness'
+title: 'Le Guide de Triage du Flakiness'
+sidebar_position: 3
+description: Comment reproduire, diagnostiquer avec des traces, corriger, et prévenir les régressions — un processus répétable, pas de l'improvisation.
 ---
 
-# Le guide de triage du flakiness
+# Le Guide de Triage du Flakiness
 
-Comment reproduire, diagnostiquer avec des traces, corriger et prévenir la réapparition d'un test instable, sous forme de processus répétable.
+<LevelBadge level="advanced" /> <TimeEstimate minutes={30} />
 
-<Callout type="warning" title="Traduction en cours">
-  Cette page n'est pas encore entièrement traduite en français. Le résumé ci-dessus l'est ; pour le
-  contenu complet, passez à l'anglais avec le sélecteur de langue dans la barre de navigation.
+## Pourquoi c'est important dans le travail QA réel
+
+[Déterminisme et Flakiness](/automation-foundations/determinism-and-flakiness) couvre
+_pourquoi_ le flakiness compte et ses causes profondes ; cette page est le processus
+concret et répétable pour réellement corriger un test instable spécifique devant vous.
+Avoir un guide — plutôt que de redériver une approche à chaque fois — est ce qui rend le
+triage assez rapide pour qu'il se produise réellement, plutôt que d'être perpétuellement
+déprioritisé. Le [Jalon M12](/milestones/m12-diagnose-flaky-trace-viewer) applique ce
+guide à un exemple réel.
+
+## Étape 1 : confirmer que c'est réellement instable
+
+Avant d'investiguer, éliminez la possibilité d'une vraie régression consistante déguisée
+en flakiness :
+
+```bash
+# Run the specific test repeatedly, in isolation
+npx playwright test tests/checkout.spec.ts --repeat-each=20
+```
+
+S'il échoue de façon consistante, ce n'est pas instable — c'est un vrai bug, et la
+correction est une correction de bug normale, pas une investigation de flakiness. S'il
+échoue de façon intermittente dans cette boucle serrée, vous avez confirmé un flakiness
+authentique et éliminé « instable seulement quand exécuté avec le reste de la suite »,
+réduisant déjà la recherche.
+
+## Étape 2 : reproduire avec une trace
+
+S'il n'a pas échoué isolément mais échoue dans le cadre de la suite complète, c'est en soi
+un signal fort (voir étape 4). Dans les deux cas, obtenez une trace d'un échec réel — soit
+en exécutant avec `--trace on` localement jusqu'à ce que ça se reproduise, soit en
+récupérant l'artefact de trace d'une exécution CI qui a déjà échoué :
+
+```bash
+npx playwright test --trace on --repeat-each=10
+npx playwright show-trace test-results/*/trace.zip
+```
+
+## Étape 3 : diagnostiquer à l'aide de la trace
+
+Dans le Trace Viewer, travaillez à rebours depuis le point d'échec :
+
+- **Vérifiez la chronologie immédiatement avant l'échec.** L'élément avec lequel le test
+  essayait d'interagir était-il réellement dans l'état attendu par le test ? Une
+  découverte courante : le test a cliqué sur un bouton qui était visible mais pas encore
+  pleinement interactif, ou a asserté sur un texte qui n'avait pas encore été mis à jour —
+  pointant vers un vrai problème de timing/course pas entièrement couvert par l'attente
+  automatique de Playwright (par exemple, une assertion sur une valeur non web-first,
+  selon [Assertions](/playwright/level-1-core-mechanics/assertions)).
+- **Vérifiez l'onglet réseau.** Une requête dont dépendait le test a-t-elle échoué,
+  expiré, ou renvoyé quelque chose d'inattendu ? Cela pointe vers un problème
+  d'environnement ou de dépendance backend plutôt qu'un problème dans le code du test
+  lui-même.
+- **Vérifiez l'onglet console.** Une erreur JavaScript dans l'application au moment de
+  l'échec peut indiquer un vrai bug intermittent de l'application — auquel cas le « test
+  instable » a en fait trouvé un vrai problème non déterministe dans le produit.
+- **Comparez avec la trace d'une exécution réussie**, si vous en avez une, pour repérer
+  exactement où les deux divergent.
+
+## Étape 4 : vérifier les causes d'état partagé et d'ordre
+
+Si le test n'échoue que dans le cadre de la suite complète (pas isolément), la cause la
+plus probable est une contention sur des données partagées ou une dépendance d'ordre —
+voir [stratégie de données de test](/automation-foundations/test-data-strategy).
+Confirmez en exécutant le test suspect aux côtés d'un ou deux autres tests spécifiques
+avec lesquels vous soupçonnez une interaction, en réduisant quel autre test est la vraie
+source de contention.
+
+## Étape 5 : corriger à la bonne couche
+
+| Cause racine trouvée                                     | Correction                                                                                                 |
+| -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Timing/course non couvert par l'attente automatique      | Ajoutez un `waitForResponse`/une assertion web-first spécifique pour la condition réelle, pas un sleep     |
+| Données de test partagées/en contention                  | Rendez les données uniques/isolées par test — voir stratégie de données de test                            |
+| Vrai bug intermittent de l'application                   | Déposez-le comme un vrai défaut — le « test instable » avait raison                                        |
+| Dépendance d'environnement/externe                       | Simulez la dépendance, ou acceptez et documentez la limitation                                             |
+| Impossible de reproduire ou diagnostiquer pour l'instant | Mettez en quarantaine explicitement, avec un propriétaire et une échéance — voir Déterminisme et Flakiness |
+
+## Étape 6 : prévenir la régression
+
+Après correction, relancez la même boucle serrée de l'étape 1 pour confirmer que la
+correction tient réellement avant de la considérer résolue :
+
+```bash
+npx playwright test tests/checkout.spec.ts --repeat-each=30
+```
+
+Une seule exécution réussie après une correction ne prouve rien — les échecs instables
+sont, par définition, intermittents, donc la vérification nécessite la même rigueur
+d'exécutions répétées que la reproduction originale.
+
+<Callout type="qa-insight">
+  Un test qui est « généralement bien » après une correction mais échoue encore 1 fois sur 30 n'a
+  pas été corrigé — il a été rendu *moins* instable, ce qui est une affirmation différente et plus
+  faible. Soyez honnête sur cette distinction en rapportant une correction, surtout si la cause
+  sous-jacente (par exemple, un comportement d'application authentiquement sujet aux conditions de
+  course) ne peut pas être entièrement éliminée du côté du test.
 </Callout>
+
+## Erreurs courantes
+
+- **Ajouter un réessai ou un sleep et l'appeler « corrigé ».** Cela n'adresse pas la cause
+  racine — cela rend juste le flakiness moins fréquent et plus difficile à remarquer,
+  exactement le danger couvert dans [Déterminisme et
+  Flakiness](/automation-foundations/determinism-and-flakiness).
+- **Sauter directement à « l'outil est instable » sans vérifier la trace.** Le vrai
+  flakiness au niveau de Playwright est rare ; les causes issues du test ou de
+  l'application sont bien plus courantes — éliminez-les d'abord.
+- **Déclarer victoire après une exécution réussie.** Les échecs instables sont
+  intermittents par définition ; la vérification nécessite des exécutions répétées, pas une
+  seule coche verte.
+
+## Points clés
+
+- Confirmez le flakiness authentique avec une boucle serrée d'exécutions répétées avant
+  d'investiguer — un échec consistant est un problème différent avec une correction
+  différente.
+- Le Trace Viewer est l'outil de diagnostic principal — travaillez à rebours depuis
+  l'échec à travers la chronologie, le réseau, et la console.
+- Corrigez à la vraie couche de cause racine (timing, état partagé, un vrai bug
+  d'application, ou une dépendance externe) et vérifiez avec des exécutions répétées, pas
+  un seul passage.

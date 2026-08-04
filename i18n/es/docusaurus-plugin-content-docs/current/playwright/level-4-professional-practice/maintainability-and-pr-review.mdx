@@ -1,13 +1,106 @@
 ---
 title: 'Mantenibilidad y revisión de PR'
+sidebar_position: 5
+description: Una checklist de revisión para PRs de automatización, nomenclatura, el equilibrio DRY vs. legibilidad, y cuándo eliminar una prueba.
 ---
 
 # Mantenibilidad y revisión de PR
 
-Una lista de verificación para revisar PRs de automatización, el equilibrio entre DRY y legibilidad, y cuándo eliminar una prueba.
+<LevelBadge level="advanced" /> <TimeEstimate minutes={20} />
 
-<Callout type="warning" title="Traducción en curso">
-  Esta página todavía no está traducida por completo al español. El resumen de arriba sí lo está;
-  para el contenido completo, cambia el idioma a inglés con el selector de idioma en la barra de
-  navegación.
+## Por qué importa en el trabajo real de QA
+
+El código de pruebas se lee mucho más a menudo de lo que se escribe — cada vez que falla,
+cada vez que alguien lo extiende, cada vez que alguien intenta entender qué se cubre
+realmente. Revisar PRs de automatización con el mismo rigor que el código de aplicación (no
+aprobar automáticamente con "las pruebas pasan, LGTM") es lo que mantiene una suite
+mantenible a medida que crece más allá del tamaño que una sola persona puede tener en
+mente. El [Hito M13](/milestones/m13-review-automation-pr) te hace revisar un PR
+genuinamente problemático.
+
+## Una checklist de revisión para PRs de automatización
+
+<Checklist
+  id="automation-pr-review-checklist"
+  items={[
+    'Does the test name describe the behavior and expected outcome, not just the feature area?',
+    'Is the test atomic — one behavior per test — or does it bundle several unrelated assertions?',
+    'Are locators role/label/text-based, with data-testid used only where nothing semantic exists?',
+    'Is there any waitForTimeout or hard sleep that should be a web-first assertion or a specific wait instead?',
+    'Is test data unique/isolated per test, or could this test collide with another running in parallel?',
+    "Does setup use the API/fixtures for anything that isn't the actual behavior under test?",
+    'Is authentication handled via storageState/fixtures, not a UI login inside this test?',
+    "Are there any conditional branches (if/else) inside the test body that suggest it's actually testing two different scenarios?",
+    "If this test depends on another test's side effects, is that dependency intentional and documented, or accidental?",
+  ]}
+/>
+
+## Nomenclatura
+
+El nombre de una prueba suele ser lo único que alguien lee antes de decidir si investigar
+un fallo — ver [escribir buenos casos de prueba](/qa-process/writing-good-test-cases) para
+el principio general. En Playwright específicamente, esto se extiende a la nomenclatura de
+archivos y `describe`: `checkout.spec.ts` con un bloque `describe('checkout')` que contiene
+pruebas como `'applies a valid discount code'` se lee claramente en el reporte HTML como
+`checkout > applies a valid discount code` — invierte en esa jerarquía, no solo en nombres
+de prueba individuales.
+
+## DRY vs. legibilidad
+
+La configuración compartida (fixtures, page objects, funciones helper) reduce la
+duplicación, pero llevada demasiado lejos puede hacer que una prueba individual sea más
+difícil de entender de forma aislada, porque entender qué hace realmente requiere saltar a
+través de varias capas de abstracción.
+
+<Callout type="qa-insight">
+  Una heurística útil: la duplicación *dentro de la propia lógica de una prueba* (repetir las mismas
+  4 líneas de configuración en cada prueba de un archivo) vale la pena extraerla. La duplicación *de
+  un escenario completo entre archivos de prueba* (dos pruebas en archivos diferentes que resultan
+  parecerse) a menudo está bien dejarla como está — la extracción prematura basada en similitud
+  superficial tiende a producir una abstracción compartida que tiene que crecer con ramas
+  condicionales incómodas en el momento en que los dos casos realmente divergen.
 </Callout>
+
+## Cuándo eliminar una prueba
+
+No toda prueba se gana su lugar para siempre. Razones para eliminar, no solo excluir o
+poner en cuarentena:
+
+- **La funcionalidad que prueba ya no existe** — una prueba huérfana para funcionalidad
+  eliminada es puro ruido.
+- **Es un duplicado verdadero** — otra prueba ya cubre exactamente el mismo comportamiento
+  al mismo nivel o mejor, y esta no añade información nueva.
+- **Ha estado en cuarentena durante meses sin un camino hacia una corrección** — según
+  [Determinismo e Inestabilidad](/automation-foundations/determinism-and-flakiness), la
+  cuarentena indefinida es funcionalmente una eliminación con peor contabilidad; hacer la
+  eliminación explícita y deliberada es más honesto.
+- **Está probando detalles de implementación que desde entonces se han vuelto
+  irrelevantes** — ver el [catálogo de
+  anti-patrones](/playwright/level-4-professional-practice/anti-patterns-catalogue).
+
+Eliminar una prueba es una decisión real con un costo real (perder la cobertura que
+proporcionaba) — debería ser una decisión deliberada, tomada y justificada en un PR, no
+algo que ocurra en silencio o por accidente.
+
+## Errores comunes
+
+- **Aprobar un PR de automatización basándose solo en "el CI está en verde".** Un CI en
+  verde confirma que la prueba pasa; no dice nada sobre si la prueba está bien nombrada,
+  es atómica, o realmente resiliente a cambios futuros no relacionados — eso necesita una
+  lectura real.
+- **Extraer un helper compartido la primera vez que dos pruebas se ven parecidas**, antes
+  de que esté claro si realmente seguirán siendo parecidas a medida que la funcionalidad
+  evoluciona.
+- **Tratar la eliminación de pruebas como siempre mala.** Una prueba que no aporta ningún
+  valor único y cuesta mantenimiento continuo es un pasivo, no un activo — el objetivo es
+  una suite en la que la gente confíe, no el mayor número posible de pruebas.
+
+## Puntos clave
+
+- Revisa los PRs de automatización con el mismo rigor que el código de aplicación — una
+  ejecución de CI en verde no te dice si la prueba está bien construida.
+- Extrae configuración compartida cuando la duplicación está _dentro_ de la propia lógica
+  de un archivo de prueba; sé más cauteloso al extraer abstracciones compartidas entre
+  escenarios que hoy simplemente se ven parecidos.
+- Eliminar una prueba que ya no se gana su lugar es una decisión legítima y saludable —
+  tómala de forma deliberada y visible, no dejándola pudrirse en cuarentena permanente.

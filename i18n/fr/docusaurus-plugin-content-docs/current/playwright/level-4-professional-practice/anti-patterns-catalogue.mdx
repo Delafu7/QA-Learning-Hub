@@ -1,12 +1,182 @@
 ---
-title: "Catalogue d'anti-patterns Playwright"
+title: "Catalogue d'Anti-Patterns Playwright"
+sidebar_position: 6
+description: Un catalogue complet des anti-patterns d'automatisation, en un seul endroit, pour une référence rapide lors de la revue de PR.
 ---
 
-# Catalogue d'anti-patterns Playwright
+# Catalogue d'Anti-Patterns Playwright
 
-Un catalogue complet des anti-patterns d'automatisation en un seul endroit, pour une référence rapide lors d'une revue de code.
+<LevelBadge level="advanced" /> <TimeEstimate minutes={25} />
 
-<Callout type="warning" title="Traduction en cours">
-  Cette page n'est pas encore entièrement traduite en français. Le résumé ci-dessus l'est ; pour le
-  contenu complet, passez à l'anglais avec le sélecteur de langue dans la barre de navigation.
-</Callout>
+## Pourquoi c'est important dans le travail QA réel
+
+La plupart de ceux-ci ont déjà été couverts individuellement à travers ce parcours — cette
+page les rassemble en un seul endroit comme référence rapide pour la [revue de
+PR](/playwright/level-4-professional-practice/maintainability-and-pr-review), afin que vous
+puissiez parcourir une liste au lieu de vous souvenir de quelle page couvrait quel
+problème.
+
+## Logique conditionnelle dans les tests
+
+```ts
+// Anti-pattern
+test('checkout works', async ({ page }) => {
+  await page.goto('/checkout');
+  if (await page.getByText('Sign in').isVisible()) {
+    await login(page);
+  }
+  // ...
+});
+```
+
+Un test avec une logique de branchement teste implicitement plusieurs scénarios (connecté
+vs. non connecté) sous un seul nom, sans garantie qu'une branche ou l'autre soit réellement
+exercée lors d'une exécution donnée. Divisez plutôt en deux tests séparés et explicites —
+chacun déterministe, chacun nommé pour le scénario spécifique qu'il couvre.
+
+## Ordre de tests dépendant
+
+```ts
+// Anti-pattern: test 2 only works if test 1 ran first and created the user
+test('creates a user', async ({ page }) => {
+  /* ... */
+});
+test('logs in as that user', async ({ page }) => {
+  /* relies on the previous test */
+});
+```
+
+Viole l'[indépendance des tests](/qa-process/writing-good-test-cases) — casse sous
+parallélisation, sous `--shard`, ou si quelqu'un exécute un seul test isolément. Chaque
+test devrait créer lui-même les données dont il a besoin (voir [stratégie de données de
+test](/automation-foundations/test-data-strategy)).
+
+## Sleeps
+
+```ts
+// Anti-pattern
+await page.waitForTimeout(3000);
+```
+
+Couvert en profondeur dans [Attente Automatique et
+Actionnabilité](/playwright/level-1-core-mechanics/auto-waiting-and-actionability) —
+toujours trop lent ou trop rapide, jamais réellement correct. Attendez plutôt la condition
+spécifique.
+
+## Tests sans assertion
+
+```ts
+// Anti-pattern: this "test" can never fail, no matter what the app does
+test('user can navigate to settings', async ({ page }) => {
+  await page.goto('/settings');
+  await page.screenshot({ path: 'settings.png' });
+});
+```
+
+Un test sans aucun appel `expect(...)` ne vérifie rien — il ne peut échouer que si une
+action elle-même lève une erreur (par exemple, un locator introuvable), ce qui manque
+l'espace bien plus large de « la page s'est chargée mais a montré la mauvaise chose ».
+Chaque test a besoin d'au moins une véritable assertion du résultat qu'il prétend vérifier.
+
+## Soupe de XPath
+
+```ts
+// Anti-pattern
+await page.click('//div[@class="app"]/div[2]/section/div[3]/button[1]');
+```
+
+Couvert dans [Locators](/playwright/level-1-core-mechanics/locators) — lié à la structure
+DOM exacte, casse à tout changement de markup sans rapport avec le comportement réel, et
+est presque illisible pour un futur mainteneur. Préférez les locators basés sur le
+rôle/l'étiquette/le texte.
+
+## Sur-abstraction
+
+```ts
+// Anti-pattern: a "SuperPage" base class every page object extends,
+// with a dozen generic helper methods most pages never use
+class SuperPage {
+  async doAction(type: string, options: Record<string, unknown>) {
+    /* ... */
+  }
+}
+```
+
+Couvert dans [Maintenabilité et Revue de
+PR](/playwright/level-4-professional-practice/maintainability-and-pr-review) — des
+hiérarchies d'héritage profondes et des helpers trop génériques rendent plus difficile, pas
+plus facile, de comprendre ce qu'un test spécifique fait réellement. Préférez plusieurs
+objets de page/composant et fixtures petits et ciblés à une seule grande couche de
+framework générique.
+
+## Données codées en dur
+
+```ts
+// Anti-pattern
+await page.getByLabel('Email').fill('test@example.com'); // shared by every test in the suite
+```
+
+Couvert dans [Stratégie de Données de Test](/automation-foundations/test-data-strategy) —
+les valeurs partagées et codées en dur sont la source la plus courante de contention entre
+tests sous exécution parallèle. Générez des données uniques par test.
+
+## Tester des détails d'implémentation
+
+```ts
+// Anti-pattern: asserting on an internal CSS class instead of user-visible behavior
+await expect(page.locator('.is-active')).toHaveCount(1);
+```
+
+Lie le test à _comment_ quelque chose est implémenté plutôt qu'à _ce qu'il fait_ du point
+de vue d'un utilisateur — casse lors de refactorisations qui ne changent aucun
+comportement réel. Préférez asserter sur ce qu'un utilisateur percevrait réellement : `await
+expect(page.getByRole('tab', {name: 'Settings'})).toHaveAttribute('aria-selected', 'true')`
+vérifie la même chose à travers un contrat bien moins susceptible de changer
+incidemment.
+
+## Ignorer les échecs
+
+```yaml
+# Anti-pattern
+- run: npx playwright test || true
+```
+
+Continuer après un échec défait tout le but d'une [porte de
+qualité](/automation-foundations/automation-in-ci) — si une exécution en rouge ne bloque
+rien, la suite a cessé de fonctionner comme filet de sécurité, peu importe la qualité
+d'écriture des tests individuels. Si un test spécifique est connu comme instable et ne
+peut pas être corrigé immédiatement, [mettez-le en quarantaine
+explicitement](/automation-foundations/determinism-and-flakiness) au lieu de supprimer les
+échecs à l'échelle de la suite.
+
+## Tableau de référence rapide
+
+| Anti-pattern                          | Problème racine                                    | Couvert en profondeur                                                                                      |
+| ------------------------------------- | -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Logique conditionnelle dans les tests | Couverture de scénario non déterministe            | Cette page                                                                                                 |
+| Ordre de tests dépendant              | Indépendance des tests cassée                      | [Rédiger de Bons Cas de Test](/qa-process/writing-good-test-cases)                                         |
+| Sleeps                                | Mauvais outil pour le timing                       | [Attente Automatique et Actionnabilité](/playwright/level-1-core-mechanics/auto-waiting-and-actionability) |
+| Tests sans assertion                  | Ne vérifie rien                                    | Cette page                                                                                                 |
+| Soupe de XPath/CSS                    | Locators fragiles, liés à l'implémentation         | [Locators](/playwright/level-1-core-mechanics/locators)                                                    |
+| Sur-abstraction                       | Plus difficile à comprendre que le problème résolu | [Maintenabilité et Revue de PR](/playwright/level-4-professional-practice/maintainability-and-pr-review)   |
+| Données codées en dur                 | Contention entre tests sous parallélisme           | [Stratégie de Données de Test](/automation-foundations/test-data-strategy)                                 |
+| Tester des détails d'implémentation   | Casse aux refactorisations, pas aux régressions    | Cette page                                                                                                 |
+| Ignorer les échecs                    | La porte de qualité cesse de fonctionner           | [Automatisation en CI](/automation-foundations/automation-in-ci)                                           |
+
+## Erreurs courantes
+
+- **Connaître cette liste mais ne pas l'appliquer lors de votre propre auto-relecture de PR
+  avant de demander une revue à quelqu'un d'autre.** L'endroit le plus rapide pour
+  détecter ces problèmes est avant qu'un relecteur ne voie jamais le code.
+- **Traiter ceci comme une liste de règles à suivre aveuglément plutôt que comprendre le
+  _raisonnement_ derrière chacune.** Comprendre _pourquoi_ chacune est un problème est ce
+  qui vous permet de reconnaître une variante qui n'est pas littéralement sur cette liste.
+
+## Points clés
+
+- Chaque anti-pattern ici remonte à l'un d'un petit nombre de problèmes racines :
+  non-déterminisme, indépendance cassée, couplage fragile à l'implémentation, ou une porte
+  qui ne bloque en réalité rien.
+- Cette page est conçue comme référence rapide pendant la revue, pas comme première
+  introduction — chaque élément renvoie vers l'endroit où le raisonnement sous-jacent est
+  couvert en entier.

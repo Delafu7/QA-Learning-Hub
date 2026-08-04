@@ -1,13 +1,107 @@
 ---
 title: 'Rendimiento de la suite'
+sidebar_position: 4
+description: Presupuestos de tiempo de ejecución, paralelismo, y evitar probar de más a través de la interfaz.
 ---
 
 # Rendimiento de la suite
 
-Presupuestos de tiempo de ejecución, paralelismo, y cómo evitar probar de más a través de la interfaz.
+<LevelBadge level="advanced" /> <TimeEstimate minutes={20} />
 
-<Callout type="warning" title="Traducción en curso">
-  Esta página todavía no está traducida por completo al español. El resumen de arriba sí lo está;
-  para el contenido completo, cambia el idioma a inglés con el selector de idioma en la barra de
-  navegación.
+## Por qué importa en el trabajo real de QA
+
+Una suite que tarda 45 minutos en ejecutarse se ejecuta con menos frecuencia, bloquea los
+merges por más tiempo, y crea presión para saltársela "solo esta vez" — que es exactamente
+cómo una red de seguridad deja de usarse. El rendimiento de la suite no es una optimización
+agradable de tener; pasado cierto punto de lentitud, socava directamente todo el propósito
+de la suite.
+
+## Establece un presupuesto de tiempo de ejecución
+
+Decide, deliberadamente, cuánto tiempo se le permite tardar a la suite (o a un subconjunto
+específico de bloqueo de ella), y trata excederlo como algo que hay que corregir
+activamente — no como una deriva lenta e invisible que nadie posee. Un patrón común: un
+subconjunto rápido [etiquetado como
+smoke](/playwright/level-2-structuring-a-suite/test-organisation) con un presupuesto
+ajustado (menos de 5 minutos) bloquea cada PR; la suite completa se ejecuta con un
+presupuesto más largo (quizás 15-20 minutos con sharding) al hacer merge a main o según un
+calendario.
+
+## Paralelismo: workers y sharding
+
+Dos palancas independientes, ambas cubiertas con más profundidad en otro lugar:
+
+- **`workers`** ([configuración](/playwright/level-2-structuring-a-suite/playwright-config))
+  — ejecución paralela de pruebas _dentro_ de una máquina/job de CI.
+- **Sharding** ([CI](/playwright/level-4-professional-practice/playwright-in-ci)) — dividir
+  la suite _entre_ múltiples máquinas/jobs de CI.
+
+Ambas son multiplicadores de qué tan bien aisladas ya están tus pruebas (ver
+[Automatización en CI](/automation-foundations/automation-in-ci)) — aumentar cualquiera de
+las dos sin una sólida [aislación de datos de
+prueba](/automation-foundations/test-data-strategy) simplemente hace que cualquier
+inestabilidad latente de estado compartido ocurra con más frecuencia, más rápido.
+
+## Evitar probar de más a través de la interfaz
+
+La palanca más grande sobre la velocidad de la suite no es el paralelismo — es cuánto de tu
+testing ocurre en absoluto al nivel (lento) de E2E/UI, en vez de niveles más rápidos.
+Revisa la forma de la [pirámide/trofeo de
+pruebas](/testing-fundamentals/test-pyramid-trophy-icecream) regularmente a medida que la
+suite crece:
+
+- ¿Una prueba E2E dada está verificando realmente algo alcanzable solo a través de la
+  interfaz completa, o podría una [prueba a nivel de API](/api-testing) más rápida o una
+  prueba unitaria a nivel de código verificar lo mismo?
+- ¿Está ocurriendo la preparación a través de la interfaz cuando una [preparación sembrada
+  vía API](/playwright/level-3-advanced/api-testing-with-playwright) sería más rápida e
+  igual de válida?
+- ¿Hay pruebas E2E casi duplicadas que cubren la misma ruta de interacción con solo
+  variaciones menores de datos, donde una única prueba
+  [parametrizada](https://playwright.dev/docs/test-parameterize) (o, mejor aún, cobertura
+  a un nivel más bajo y rápido) bastaría?
+
+<Callout type="qa-insight">
+  Una suite lenta es frecuentemente un síntoma de una distribución de pruebas en forma de cono de
+  helado (ver [pirámide vs. trofeo vs. cono de
+  helado](/testing-fundamentals/test-pyramid-trophy-icecream)), no un problema de paralelismo. Antes
+  de recurrir a más workers o más shards, pregúntate si algo de lo que se ejecuta a nivel E2E en
+  realidad pertenece a un nivel más barato — esa corrección se acumula, mientras que añadir workers
+  tiene rendimientos decrecientes y un costo real de infraestructura.
 </Callout>
+
+## Técnicas prácticas de velocidad dentro de las propias pruebas E2E
+
+- **Siembra vía API, no la interfaz** (ver [Testing de API con la fixture
+  request](/playwright/level-3-advanced/api-testing-with-playwright)) para cualquier cosa
+  que no sea el comportamiento real bajo prueba.
+- **Reutiliza la autenticación** vía `storageState` en vez de iniciar sesión a través de la
+  interfaz en cada prueba (ver [Autenticación](/playwright/level-2-structuring-a-suite/authentication)).
+- **Evita recargas de página completas innecesarias** — navega directamente al estado que
+  necesitas cuando sea posible, en vez de siempre empezar desde la página de inicio y hacer
+  clic a través de ella.
+- **Limita `trace`/`video` solo a fallos** (ver [Reporteros Personalizados, Trazas, y
+  Video](/playwright/level-3-advanced/reporters-tracing-video)) — grabar todo para cada
+  prueba exitosa añade una sobrecarga real a lo largo de una suite grande.
+
+## Errores comunes
+
+- **Recurrir a más paralelismo como primera corrección para una suite lenta**, sin
+  verificar si la forma de la suite (demasiado a nivel E2E) es la causa raíz real.
+- **Tratar la velocidad de la suite como puramente un problema de infraestructura de CI**,
+  ignorando que las decisiones de autoría de pruebas individuales (preparación basada en
+  UI, navegaciones completas innecesarias) suelen ser una palanca mayor.
+- **No tener ningún presupuesto de tiempo de ejecución**, de modo que la lentitud se
+  acumula gradual e invisiblemente hasta convertirse en una crisis, en vez de ser detectada
+  y abordada de forma incremental.
+
+## Puntos clave
+
+- El paralelismo (workers, sharding) es una palanca real, pero es un multiplicador de qué
+  tan aisladas y bien formadas ya están tus pruebas — no puede arreglar una suite que
+  fundamentalmente prueba demasiado al nivel más lento.
+- Establece un presupuesto de tiempo de ejecución explícito y trata excederlo como un
+  problema a corregir, no como ruido de fondo.
+- Dentro de las pruebas individuales, la preparación basada en API, la autenticación
+  reutilizada, y el trazado/video limitado son las mejoras de velocidad de mayor impacto y
+  menor esfuerzo.
