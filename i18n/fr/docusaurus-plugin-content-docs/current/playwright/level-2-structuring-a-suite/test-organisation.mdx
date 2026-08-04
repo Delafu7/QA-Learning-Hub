@@ -1,12 +1,165 @@
 ---
 title: 'Organisation des tests'
+sidebar_position: 4
+description: Tags, annotations, test.step, regroupement, exclusion conditionnelle, et test.describe.configure.
 ---
 
 # Organisation des tests
 
-Tags, annotations, test.step, regroupement et exclusion conditionnelle pour garder une grande suite lisible et gérable.
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={20} />
 
-<Callout type="warning" title="Traduction en cours">
-  Cette page n'est pas encore entièrement traduite en français. Le résumé ci-dessus l'est ; pour le
-  contenu complet, passez à l'anglais avec le sélecteur de langue dans la barre de navigation.
+## Pourquoi c'est important dans le travail QA réel
+
+Une suite avec quelques dizaines de tests peut être exécutée et lue comme une liste plate.
+Une suite avec quelques milliers a besoin d'un moyen d'exécuter un sous-ensemble
+significatif (« juste les tests smoke », « juste les tests de cette fonctionnalité ») et
+d'un moyen de faire en sorte que la sortie d'un échec vous dise _où_ dans un long test il a
+cassé, pas juste _qu'_ il a cassé. C'est à cela que servent les tags, `test.step`, et le
+regroupement.
+
+## Tags
+
+Marquez les tests avec des tags, puis exécutez seulement un sous-ensemble par tag en CI ou
+localement :
+
+```ts
+test('login succeeds with valid credentials', { tag: '@smoke' }, async ({ page }) => {
+  // ...
+});
+
+test(
+  'checkout applies a valid discount code',
+  { tag: ['@regression', '@checkout'] },
+  async ({ page }) => {
+    // ...
+  },
+);
+```
+
+```bash
+npx playwright test --grep @smoke        # only smoke-tagged tests
+npx playwright test --grep-invert @slow  # everything except slow-tagged tests
+```
+
+Les tags sont comment une équipe exécute un sous-ensemble smoke rapide à chaque commit et
+la suite de régression complète sur un planning ou avant une release, à partir des mêmes
+fichiers de test exactement — voir [test smoke vs.
+régression](/testing-fundamentals/test-types) pour pourquoi cette distinction compte.
+
+## `test.step`
+
+Découpez un test en étapes nommées, affichées individuellement dans le rapport HTML et le
+Trace Viewer :
+
+```ts
+test('checkout completes with a valid card', async ({ page }) => {
+  await test.step('add item to cart', async () => {
+    await page.getByRole('button', { name: 'Add to cart' }).click();
+  });
+
+  await test.step('fill shipping details', async () => {
+    await page.getByLabel('Address').fill('123 Main St');
+  });
+
+  await test.step('submit payment', async () => {
+    await page.getByLabel('Card number').fill('4242 4242 4242 4242');
+    await page.getByRole('button', { name: 'Pay' }).click();
+  });
+
+  await expect(page.getByText('Order confirmed')).toBeVisible();
+});
+```
+
+Quand ce test échoue, le rapport montre exactement quelle étape a échoué (« submit
+payment » ✗) au lieu de vous forcer à lire tout le corps du test pour comprendre jusqu'où
+il est allé. Pour un test plus long, cela seul peut économiser plusieurs minutes
+d'investigation par échec.
+
+## Regroupement avec `describe`
+
+```ts
+test.describe('checkout', () => {
+  test.describe('with a valid card', () => {
+    test('completes the order', async ({ page }) => {
+      /* ... */
+    });
+  });
+
+  test.describe('with an invalid card', () => {
+    test('shows a decline message', async ({ page }) => {
+      /* ... */
+    });
+  });
+});
+```
+
+Imbriquer des blocs `describe` regroupe les tests liés dans le rapport et vous permet de
+cadrer des surcharges de config `test.use(...)` ou des hooks à juste ce groupe — mais ne
+les imbriquez pas purement pour l'organisation visuelle ; chaque niveau devrait
+représenter un contexte partagé authentique (configuration partagée, config partagée), pas
+juste une étiquette de type dossier.
+
+## `test.describe.configure`
+
+Contrôle le mode d'exécution et les options par groupe :
+
+```ts
+test.describe.configure({ mode: 'serial' }); // tests in this file must run in this
+// declared order, and stop after the
+// first failure - use sparingly, since
+// it reintroduces the ordering
+// dependency independence normally avoids
+
+test.describe.configure({ mode: 'parallel' }); // run this group's tests in parallel
+// with each other, even within one file
+
+test.describe.configure({ retries: 0 }); // override the suite-wide retry count for
+// just this group (e.g. tests where a retry
+// masking a real bug would be worse than a
+// clear single failure)
+```
+
+<Callout type="pitfall">
+  `mode: 'serial'` devrait être une exception délibérée et rare, pas une habitude. Il existe pour
+  des cas authentiques (un assistant à plusieurs étapes où les étapes ultérieures n'ont de sens
+  qu'après que les précédentes se soient exécutées dans le même fichier de test) — y recourir pour «
+  corriger » des tests qui dépendent d'un état partagé revient à traiter le symptôme plutôt que le
+  vrai problème de [stratégie de données de test](/automation-foundations/test-data-strategy).
 </Callout>
+
+## Exclusion conditionnelle
+
+```ts
+test('feature only available on Chromium', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'feature not implemented on this engine yet');
+  // ...
+});
+
+test.skip(process.env.FEATURE_FLAG !== 'enabled', 'behind a feature flag');
+```
+
+Passez toujours une chaîne de raison en second argument — un test exclu sans explication
+est facile à oublier et difficile à auditer plus tard (« pourquoi ceci est-il exclu, et est-ce
+toujours censé l'être ? »).
+
+## Erreurs courantes
+
+- **Imbriquer des blocs `describe` purement pour un regroupement visuel**, sans
+  configuration/config partagée réelle — cela ajoute de la structure sans ajouter de
+  clarté, et peut obscurcir quels tests partagent réellement un comportement.
+- **Exclure des tests sans chaîne de raison.** Un `test.skip(condition)` nu sans
+  explication s'accumule comme de la dette silencieuse et non auditée.
+- **Utiliser `mode: 'serial'` pour maquiller des tests qui ne sont pas réellement
+  indépendants**, au lieu de corriger la dépendance de données/état sous-jacente — voir
+  [rédiger de bons cas de test](/qa-process/writing-good-test-cases) sur pourquoi
+  l'indépendance compte.
+
+## Points clés
+
+- Les tags vous permettent d'exécuter des sous-ensembles significatifs (smoke vs.
+  régression complète) de la même suite depuis les mêmes fichiers.
+- `test.step` rend les échecs dans des tests plus longs instantanément diagnosticables
+  depuis le rapport, sans lire tout le corps du test.
+- `test.describe.configure({mode: 'serial'})` est pour des exigences d'ordre authentiques
+  et rares — pas une correction pour des tests qui auraient dû être rendus indépendants
+  dès le départ.

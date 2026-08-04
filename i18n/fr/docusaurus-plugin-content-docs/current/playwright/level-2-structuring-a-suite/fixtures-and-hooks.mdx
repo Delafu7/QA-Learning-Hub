@@ -1,12 +1,206 @@
 ---
 title: 'Hooks et fixtures'
+sidebar_position: 3
+description: Fixtures intégrées, fixtures personnalisées, portée worker vs. test, composition de fixtures, et pourquoi les fixtures battent généralement les chaînes de beforeEach.
 ---
 
 # Hooks et fixtures
 
-Fixtures intégrées, fixtures personnalisées, portée worker vs test, composition de fixtures, et pourquoi elles sont généralement supérieures aux chaînes de beforeEach.
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={30} />
 
-<Callout type="warning" title="Traduction en cours">
-  Cette page n'est pas encore entièrement traduite en français. Le résumé ci-dessus l'est ; pour le
-  contenu complet, passez à l'anglais avec le sélecteur de langue dans la barre de navigation.
+## Pourquoi c'est important dans le travail QA réel
+
+À mesure qu'une suite grandit, la logique de configuration (se connecter, amorcer des
+données, ouvrir une page spécifique) est nécessaire à de nombreux tests. La façon dont vous
+partagez cette logique détermine si la suite reste lisible ou se transforme en un
+enchevêtrement de hooks `beforeEach` s'exécutant dans un ordre que personne ne peut prédire
+juste en lisant un fichier de test. Les fixtures sont la réponse de Playwright, et bien
+les comprendre est l'une des choses à plus fort levier de tout ce parcours.
+
+## Fixtures intégrées
+
+Chaque fonction de test reçoit déjà des fixtures — `page`, `context`, `browser`,
+`request`, et plus — injectées automatiquement selon celles que vous nommez dans l'objet
+de paramètres du test :
+
+```ts
+test('adding an item updates the count', async ({ page }) => {
+  // `page` is a built-in fixture: a fresh, isolated page for this test
+});
+
+test('the API returns the seeded products', async ({ request }) => {
+  // `request` is a built-in fixture: an API request context, no browser needed
+});
+```
+
+Playwright crée celles-ci automatiquement, avec une portée et un nettoyage par test (une
+`page`/`context` neuve et isolée à chaque fois), ce qui est _pourquoi_ les tests sont
+isolés les uns des autres par défaut sans aucune configuration manuelle.
+
+## Hooks : `beforeEach`/`afterEach`
+
+Le motif traditionnel, familier de la plupart des frameworks de test :
+
+```ts
+test.describe('cart', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto('/cart');
+  });
+
+  test('shows the item count', async ({ page }) => {
+    await expect(page.getByTestId('cart-count')).toBeVisible();
+  });
+});
+```
+
+Cela fonctionne et est parfaitement raisonnable pour une configuration simple et à but
+unique. Cela commence à forcer une fois que vous avez besoin d'une configuration dont
+d'autres tests _n'ont pas_ besoin (exécuter des hooks supplémentaires conditionnellement),
+une configuration qui dépend de paramètres, ou une configuration dont le nettoyage doit se
+produire dans un ordre garanti par rapport à un autre nettoyage — rien de tout cela n'est
+géré proprement par `beforeEach`.
+
+## Fixtures personnalisées
+
+Une fixture est un élément réutilisable de configuration **et** de nettoyage, défini une
+fois et injecté par nom dans tout test qui le demande :
+
+```ts
+// fixtures.ts
+import { test as base } from '@playwright/test';
+import { TodoPage } from './pages/TodoPage';
+
+type Fixtures = {
+  todoPage: TodoPage;
+};
+
+export const test = base.extend<Fixtures>({
+  todoPage: async ({ page }, use) => {
+    const todoPage = new TodoPage(page);
+    await todoPage.goto();
+    // Everything before `use()` is setup; everything after is teardown,
+    // and teardown still runs even if the test fails.
+    await use(todoPage);
+    await todoPage.clearAllItems();
+  },
+});
+
+export { expect } from '@playwright/test';
+```
+
+```ts
+// tests/todo.spec.ts
+import { test, expect } from '../fixtures';
+
+test('adding an item shows it in the list', async ({ todoPage }) => {
+  await todoPage.addItem('Buy milk');
+  await expect(todoPage.items).toHaveText(['Buy milk']);
+});
+```
+
+Le test ne demande que `todoPage` — il n'a pas besoin de savoir qu'une `page` est
+impliquée du tout, ni que la navigation et le nettoyage se produisent automatiquement.
+C'est la valeur centrale : **les tests déclarent ce dont ils ont besoin, pas comment le
+configurer.**
+
+## Fixtures à portée worker vs. à portée test
+
+Par défaut, les fixtures sont à **portée test** — créées fraîches pour chaque test. Pour
+une configuration véritablement coûteuse qu'il est sûr de partager (qui n'est pas mutée
+d'une façon qui fuirait entre les tests), une fixture peut être à **portée worker** à la
+place — créée une fois par processus worker et réutilisée à travers chaque test que ce
+worker exécute :
+
+```ts
+type WorkerFixtures = {
+  apiToken: string;
+};
+
+export const test = base.extend<{}, WorkerFixtures>({
+  apiToken: [
+    async ({}, use) => {
+      const token = await fetchServiceAccountToken(); // expensive, do it once
+      await use(token);
+    },
+    { scope: 'worker' },
+  ],
+});
+```
+
+<Callout type="warning">
+  La portée worker est un vrai gain de performance pour une configuration véritablement en lecture
+  seule et coûteuse (un client API authentifié, un instantané de données de test compilé) — mais
+  partager quoi que ce soit de mutable à la portée worker réintroduit le problème d'état mutable
+  partagé de la [stratégie de données de test](/automation-foundations/test-data-strategy). Si deux
+  tests dans le même worker mutaient une fixture à portée worker d'une façon qui s'affecterait
+  mutuellement, elle doit être à portée test à la place, même au prix d'un peu de vitesse.
 </Callout>
+
+## Composition de fixtures
+
+Les fixtures peuvent dépendre d'autres fixtures, y compris les vôtres personnalisées —
+c'est ainsi qu'une configuration complexe reste lisible au lieu de devenir une fixture
+géante qui fait tout :
+
+```ts
+export const test = base.extend<{ todoPage: TodoPage; seededTodoPage: TodoPage }>({
+  todoPage: async ({ page }, use) => {
+    const todoPage = new TodoPage(page);
+    await todoPage.goto();
+    await use(todoPage);
+  },
+  seededTodoPage: async ({ todoPage, request }, use) => {
+    await request.post('/api/todos/seed'); // fixture depending on another fixture
+    await todoPage.reload();
+    await use(todoPage);
+  },
+});
+```
+
+Playwright résout le graphe de dépendances automatiquement — vous n'ordonnez jamais
+manuellement la configuration des fixtures ; vous déclarez simplement ce dont chaque
+fixture a besoin, de la même façon qu'un test déclare ce dont il a besoin.
+
+## Pourquoi les fixtures sont généralement supérieures aux chaînes de `beforeEach`
+
+- **Nettoyage automatique et garanti** — `use()` exécute votre nettoyage même si le test
+  échoue, sans `try/finally` manuel.
+- **Composabilité** — des fixtures dépendant d'autres fixtures forment un graphe de
+  dépendances propre ; des hooks `beforeEach` imbriqués à travers plusieurs blocs
+  `describe` deviennent vite difficiles à suivre.
+- **Opt-in, par test** — un test ne paie (et ne reçoit) que les fixtures qu'il nomme
+  réellement ; un `beforeEach` dans un bloc `describe` s'exécute pour _chaque_ test de ce
+  bloc, qu'il en ait besoin ou non.
+- **Contrôle de portée** — le choix entre portée worker et portée test n'a pas
+  d'équivalent propre dans un modèle `beforeEach`.
+
+`beforeEach` n'est pas mauvais pour une configuration simple et universellement
+nécessaire (comme l'exemple du panier ci-dessus) — mais à mesure que les besoins de
+configuration divergent entre les tests d'un même fichier, les fixtures passent mieux à
+l'échelle.
+
+## Erreurs courantes
+
+- **Construire une seule fixture monolithique qui fait tout (login, amorçage de données,
+  navigation, configuration de feature flags).** Composez plusieurs fixtures petites et
+  ciblées à la place — c'est plus facile de réutiliser un sous-ensemble d'entre elles dans
+  un test qui n'a pas besoin de tout le lot.
+- **Rendre une fixture à portée worker pour un « gain rapide » sans vérifier si elle est
+  mutée par les tests.** C'est la façon la plus courante dont les fixtures à portée
+  worker introduisent une contamination inter-tests.
+- **Oublier que le code après `use()` est du nettoyage et doit toujours gérer le fait que
+  le test ait échoué.** Le code de nettoyage devrait être défensif — une fixture dont le
+  nettoyage lui-même lance une erreur quand la ressource est dans un état inattendu peut
+  masquer le vrai échec du test.
+
+## Points clés
+
+- Les fixtures regroupent configuration et nettoyage, injectées par nom, résolues
+  automatiquement comme un graphe de dépendances — les tests déclarent ce dont ils ont
+  besoin, pas comment le construire.
+- La portée worker est un vrai gain de performance pour une configuration coûteuse et
+  partageable en toute sécurité, mais seulement quand rien ne la mute d'une façon qui
+  fuirait entre les tests.
+- Préférez plusieurs petites fixtures composables à une seule grande, et préférez les
+  fixtures aux chaînes de `beforeEach` dès que les besoins de configuration commencent à
+  diverger entre les tests d'un même fichier.

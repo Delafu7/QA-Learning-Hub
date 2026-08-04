@@ -1,13 +1,187 @@
 ---
 title: 'Autenticación'
+sidebar_position: 5
+description: storageState, proyectos de configuración, y estados de auth por rol — evitando iniciar sesión por la interfaz en cada prueba.
 ---
 
 # Autenticación
 
-storageState, proyectos de configuración y estados de autenticación por rol, para evitar iniciar sesión por la interfaz en cada prueba.
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={25} />
 
-<Callout type="warning" title="Traducción en curso">
-  Esta página todavía no está traducida por completo al español. El resumen de arriba sí lo está;
-  para el contenido completo, cambia el idioma a inglés con el selector de idioma en la barra de
-  navegación.
+## Por qué importa en el trabajo real de QA
+
+Si cada prueba inicia sesión por la interfaz primero, estás pagando el costo (tiempo, y una
+probabilidad de fallo) del flujo de login en cada prueba individual, y un bug en el login
+bloquea _toda_ tu suite, no solo las pruebas que realmente tratan sobre el login.
+Autenticarse una vez y reutilizar el resultado es a la vez más rápido y más resiliente. El
+[Hito M07](/milestones/m07-fixture-based-auth) es la versión práctica de todo lo que hay
+en esta página.
+
+## `storageState`: el mecanismo
+
+Playwright puede guardar las cookies y el almacenamiento local de un contexto de
+navegador en un archivo, y luego hacer que un contexto nuevo empiece precargado con ese
+estado — esto es lo que permite que una prueba empiece ya con la sesión iniciada, sin
+ninguna interacción con el formulario de login en absoluto:
+
+```ts
+// Save state after logging in once
+await page.context().storageState({ path: 'playwright/.auth/user.json' });
+```
+
+```ts
+// A project (or a test) that reuses it
+use: {
+  storageState: 'playwright/.auth/user.json',
+}
+```
+
+## El patrón recomendado: un proyecto de configuración
+
+En vez de iniciar sesión dentro de cada archivo de prueba, usa un **proyecto de
+configuración** dedicado que se ejecuta una vez, inicia sesión, y guarda `storageState` —
+luego haz que tus proyectos de prueba reales dependan de él:
+
+```ts
+// tests/auth.setup.ts
+import { test as setup } from '@playwright/test';
+
+const authFile = 'playwright/.auth/user.json';
+
+setup('authenticate', async ({ page }) => {
+  await page.goto('/login');
+  await page.getByLabel('Email').fill('user@example.com');
+  await page.getByLabel('Password').fill('correct-password');
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await page.waitForURL('/dashboard');
+
+  await page.context().storageState({ path: authFile });
+});
+```
+
+```ts
+// playwright.config.ts
+export default defineConfig({
+  projects: [
+    { name: 'setup', testMatch: /auth\.setup\.ts/ },
+    {
+      name: 'chromium',
+      use: { ...devices['Desktop Chrome'], storageState: 'playwright/.auth/user.json' },
+      dependencies: ['setup'],
+    },
+  ],
+});
+```
+
+Ahora cada prueba en el proyecto `chromium` empieza ya autenticada — el proyecto de
+configuración se ejecutó una vez (el login ocurre exactamente una vez por ejecución
+completa de la suite, no una vez por prueba), y cada otra prueba simplemente hereda el
+estado guardado.
+
+## Estados de auth por rol
+
+La mayoría de las aplicaciones reales tienen más de un rol. Guarda un archivo de estado
+separado por rol y referencia el que necesita cada prueba:
+
+```ts
+// tests/auth.setup.ts
+setup('authenticate as admin', async ({ page }) => {
+  await loginAs(page, 'admin@example.com', 'admin-password');
+  await page.context().storageState({ path: 'playwright/.auth/admin.json' });
+});
+
+setup('authenticate as member', async ({ page }) => {
+  await loginAs(page, 'member@example.com', 'member-password');
+  await page.context().storageState({ path: 'playwright/.auth/member.json' });
+});
+```
+
+```ts
+test.use({ storageState: 'playwright/.auth/admin.json' });
+
+test('admin can access the billing settings page', async ({ page }) => {
+  await page.goto('/settings/billing');
+  await expect(page.getByRole('heading', { name: 'Billing' })).toBeVisible();
+});
+```
+
+`test.use({storageState: ...})` al principio de un archivo (o dentro de un bloque
+`describe`) acota ese estado de auth a solo esas pruebas, para que una suite que prueba
+varios roles no necesite proyectos separados para cada uno — solo archivos de estado
+guardados separados, seleccionados por archivo o grupo de pruebas.
+
+## Evitar el login por interfaz como opción por defecto
+
+<GoodBad>
+<GoodExample title="Autentícate una vez vía un proyecto de configuración">
+
+```ts
+// auth happens once per full run, in the dedicated setup project
+test.use({ storageState: 'playwright/.auth/user.json' });
+
+test('user can update their profile', async ({ page }) => {
+  await page.goto('/profile'); // already logged in
+  await page.getByLabel('Display name').fill('Ada');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByText('Profile updated')).toBeVisible();
+});
+```
+
+</GoodExample>
+<BadExample title="Inicia sesión por la interfaz en cada prueba">
+
+```ts
+test('user can update their profile', async ({ page }) => {
+  await page.goto('/login');
+  await page.getByLabel('Email').fill('user@example.com');
+  await page.getByLabel('Password').fill('correct-password');
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await page.waitForURL('/dashboard'); // 4 extra lines, every single test
+
+  await page.goto('/profile');
+  await page.getByLabel('Display name').fill('Ada');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByText('Profile updated')).toBeVisible();
+});
+```
+
+</BadExample>
+</GoodBad>
+
+El ejemplo malo no es solo más lento — significa que un bug en el formulario de login (no
+relacionado con la funcionalidad de perfil de la que realmente trata esta prueba) rompe
+cada prueba de la suite simultáneamente, lo que hace el triaje mucho más difícil: ¿es este
+un fallo, o son cien?
+
+<Callout type="qa-insight">
+  Esto no significa que nunca deberías probar el propio formulario de login por la interfaz —
+  absolutamente deberías, en un conjunto dedicado de pruebas específicamente sobre el login
+  (incluyendo sus rutas infelices). El punto es que cada *otra* prueba no debería reverificar el
+  login como un efecto secundario no intencionado de su propia configuración.
 </Callout>
+
+## Errores comunes
+
+- **Dejar que los archivos `storageState` queden desactualizados silenciosamente.** Si una
+  sesión/token tiene una expiración corta, una ejecución de suite que tarda lo suficiente
+  puede terminar con pruebas fallando porque su estado de auth guardado expiró a mitad de
+  la ejecución — regenera el estado por ejecución (el patrón de proyecto de configuración
+  hace esto automáticamente) en vez de confirmar en el repo un archivo de estado de larga
+  duración.
+- **Confirmar archivos JSON de `storageState` en el control de versiones.** Contienen
+  cookies/tokens de sesión — trátalos como secretos: genéralos en el momento de la
+  ejecución de pruebas y añade el directorio de salida a gitignore.
+- **Un estado de auth compartido para cada rol**, y luego intentar probar permisos
+  específicos de rol contra él — necesitas estado genuinamente separado por rol para
+  verificar realmente el control de acceso basado en roles.
+
+## Puntos clave
+
+- `storageState` captura las cookies/almacenamiento local de un contexto autenticado para
+  que futuros contextos puedan empezar ya con la sesión iniciada — este es el mecanismo
+  detrás de las pruebas autenticadas rápidas y confiables.
+- El patrón de proyecto de configuración con dependencias autentica una vez por ejecución
+  de suite en vez de una vez por prueba, y los archivos de estado por rol permiten que una
+  suite cubra varios roles limpiamente.
+- Nunca confirmes archivos `storageState` en git — contienen credenciales de sesión en
+  vivo.

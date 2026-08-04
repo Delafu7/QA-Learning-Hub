@@ -1,13 +1,163 @@
 ---
 title: 'Organización de las pruebas'
+sidebar_position: 4
+description: Etiquetas, anotaciones, test.step, agrupación, omisión condicional, y test.describe.configure.
 ---
 
 # Organización de las pruebas
 
-Etiquetas, anotaciones, test.step, agrupación y omisión condicional para mantener una suite grande legible y manejable.
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={20} />
 
-<Callout type="warning" title="Traducción en curso">
-  Esta página todavía no está traducida por completo al español. El resumen de arriba sí lo está;
-  para el contenido completo, cambia el idioma a inglés con el selector de idioma en la barra de
-  navegación.
+## Por qué importa en el trabajo real de QA
+
+Una suite con unas pocas docenas de pruebas se puede ejecutar y leer como una lista plana.
+Una suite con unos pocos miles necesita una forma de ejecutar un subconjunto significativo
+("solo las pruebas de humo", "solo las pruebas de esta funcionalidad") y una forma de hacer
+que la salida de un fallo te diga _dónde_ en una prueba larga se rompió, no solo _que_ se
+rompió. Para esto sirven las etiquetas, `test.step`, y la agrupación.
+
+## Etiquetas
+
+Marca las pruebas con etiquetas, luego ejecuta solo un subconjunto por etiqueta en CI o
+localmente:
+
+```ts
+test('login succeeds with valid credentials', { tag: '@smoke' }, async ({ page }) => {
+  // ...
+});
+
+test(
+  'checkout applies a valid discount code',
+  { tag: ['@regression', '@checkout'] },
+  async ({ page }) => {
+    // ...
+  },
+);
+```
+
+```bash
+npx playwright test --grep @smoke        # only smoke-tagged tests
+npx playwright test --grep-invert @slow  # everything except slow-tagged tests
+```
+
+Las etiquetas son cómo un equipo ejecuta un subconjunto rápido de pruebas de humo en cada
+commit y la suite completa de regresión en un horario o antes del release, desde
+exactamente los mismos archivos de prueba — ver [testing de humo frente a
+regresión](/testing-fundamentals/test-types) para por qué importa esa distinción.
+
+## `test.step`
+
+Divide una prueba en pasos nombrados, mostrados individualmente en el reporte HTML y el
+Trace Viewer:
+
+```ts
+test('checkout completes with a valid card', async ({ page }) => {
+  await test.step('add item to cart', async () => {
+    await page.getByRole('button', { name: 'Add to cart' }).click();
+  });
+
+  await test.step('fill shipping details', async () => {
+    await page.getByLabel('Address').fill('123 Main St');
+  });
+
+  await test.step('submit payment', async () => {
+    await page.getByLabel('Card number').fill('4242 4242 4242 4242');
+    await page.getByRole('button', { name: 'Pay' }).click();
+  });
+
+  await expect(page.getByText('Order confirmed')).toBeVisible();
+});
+```
+
+Cuando esta prueba falla, el reporte muestra exactamente qué paso falló ("submit payment"
+✗) en vez de obligarte a leer todo el cuerpo de la prueba para averiguar hasta dónde
+llegó. Para una prueba más larga, esto por sí solo puede ahorrar varios minutos de
+investigación por fallo.
+
+## Agrupación con `describe`
+
+```ts
+test.describe('checkout', () => {
+  test.describe('with a valid card', () => {
+    test('completes the order', async ({ page }) => {
+      /* ... */
+    });
+  });
+
+  test.describe('with an invalid card', () => {
+    test('shows a decline message', async ({ page }) => {
+      /* ... */
+    });
+  });
+});
+```
+
+Anidar bloques `describe` agrupa pruebas relacionadas en el reporte y te permite acotar
+sobrescrituras de configuración `test.use(...)` o hooks a solo ese grupo — pero no anides
+solo por organización visual; cada nivel debería representar un contexto compartido
+genuino (configuración compartida, config compartida), no solo una etiqueta tipo carpeta.
+
+## `test.describe.configure`
+
+Controla el modo de ejecución y opciones por grupo:
+
+```ts
+test.describe.configure({ mode: 'serial' }); // tests in this file must run in this
+// declared order, and stop after the
+// first failure - use sparingly, since
+// it reintroduces the ordering
+// dependency independence normally avoids
+
+test.describe.configure({ mode: 'parallel' }); // run this group's tests in parallel
+// with each other, even within one file
+
+test.describe.configure({ retries: 0 }); // override the suite-wide retry count for
+// just this group (e.g. tests where a retry
+// masking a real bug would be worse than a
+// clear single failure)
+```
+
+<Callout type="pitfall">
+  `mode: 'serial'` debería ser una excepción deliberada y rara, no un hábito. Existe para casos
+  genuinos (un asistente de varios pasos donde los pasos posteriores solo tienen sentido después de
+  que los anteriores se ejecutaron en el mismo archivo de prueba) — recurrir a él para "arreglar"
+  pruebas que dependen de estado compartido es tratar el síntoma en vez del problema real de
+  [estrategia de datos de prueba](/automation-foundations/test-data-strategy).
 </Callout>
+
+## Omisión condicional
+
+```ts
+test('feature only available on Chromium', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'feature not implemented on this engine yet');
+  // ...
+});
+
+test.skip(process.env.FEATURE_FLAG !== 'enabled', 'behind a feature flag');
+```
+
+Siempre pasa una cadena de razón como segundo argumento — una prueba omitida sin
+explicación es fácil de olvidar y difícil de auditar después ("¿por qué está omitida esto,
+y se supone que todavía lo esté?").
+
+## Errores comunes
+
+- **Anidar bloques `describe` puramente por agrupación visual**, sin configuración/setup
+  compartido real — añade estructura sin añadir claridad, y puede oscurecer qué pruebas
+  realmente comparten comportamiento.
+- **Omitir pruebas sin una cadena de razón.** Un `test.skip(condition)` desnudo sin
+  explicación se acumula como deuda silenciosa y no auditada.
+- **Usar `mode: 'serial'` para tapar pruebas que en realidad no son independientes**, en
+  vez de arreglar la dependencia subyacente de datos/estado — ver [cómo escribir buenos
+  casos de prueba](/qa-process/writing-good-test-cases) sobre por qué importa la
+  independencia.
+
+## Puntos clave
+
+- Las etiquetas te permiten ejecutar subconjuntos significativos (humo frente a regresión
+  completa) de la misma suite desde los mismos archivos.
+- `test.step` hace que los fallos en pruebas más largas sean instantáneamente
+  diagnosticables desde el reporte, sin leer todo el cuerpo de la prueba.
+- `test.describe.configure({mode: 'serial'})` es para requisitos de orden genuinos y
+  raros — no una solución para pruebas que deberían haberse hecho independientes desde el
+  principio.

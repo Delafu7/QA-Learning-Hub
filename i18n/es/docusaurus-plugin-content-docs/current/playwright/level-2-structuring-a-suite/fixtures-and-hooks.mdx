@@ -1,13 +1,203 @@
 ---
 title: 'Hooks y fixtures'
+sidebar_position: 3
+description: Fixtures integradas, fixtures personalizadas, alcance de worker frente a test, composición de fixtures, y por qué las fixtures suelen ganarle a las cadenas de beforeEach.
 ---
 
 # Hooks y fixtures
 
-Fixtures integradas, fixtures personalizadas, alcance de worker frente a test, composición de fixtures, y por qué suelen ser mejores que las cadenas de beforeEach.
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={30} />
 
-<Callout type="warning" title="Traducción en curso">
-  Esta página todavía no está traducida por completo al español. El resumen de arriba sí lo está;
-  para el contenido completo, cambia el idioma a inglés con el selector de idioma en la barra de
-  navegación.
+## Por qué importa en el trabajo real de QA
+
+A medida que crece una suite, muchas pruebas necesitan la misma lógica de configuración
+(iniciar sesión, sembrar datos, abrir una página específica). Cómo compartes esa lógica
+determina si la suite se mantiene legible o se convierte en un enredo de hooks
+`beforeEach` que se ejecutan en un orden que nadie puede predecir con solo leer un archivo
+de prueba. Las fixtures son la respuesta de Playwright, y entenderlas bien es una de las
+cosas de mayor impacto en toda esta ruta.
+
+## Fixtures integradas
+
+Cada función de prueba ya recibe fixtures — `page`, `context`, `browser`, `request`, y
+más — inyectadas automáticamente según cuáles nombres en el objeto de parámetros de la
+prueba:
+
+```ts
+test('adding an item updates the count', async ({ page }) => {
+  // `page` is a built-in fixture: a fresh, isolated page for this test
+});
+
+test('the API returns the seeded products', async ({ request }) => {
+  // `request` is a built-in fixture: an API request context, no browser needed
+});
+```
+
+Playwright crea estas automáticamente, con alcance y limpieza por prueba (una `page`/
+`context` nueva y aislada cada vez), que es _por qué_ las pruebas están aisladas entre sí
+por defecto sin ninguna configuración manual.
+
+## Hooks: `beforeEach`/`afterEach`
+
+El patrón tradicional, familiar de la mayoría de los frameworks de pruebas:
+
+```ts
+test.describe('cart', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto('/cart');
+  });
+
+  test('shows the item count', async ({ page }) => {
+    await expect(page.getByTestId('cart-count')).toBeVisible();
+  });
+});
+```
+
+Esto funciona y es perfectamente razonable para configuración simple y de un solo
+propósito. Empieza a forzarse una vez que necesitas configuración que otras pruebas _no_
+necesitan (ejecutar hooks adicionales condicionalmente), configuración que depende de
+parámetros, o configuración cuya limpieza necesita ocurrir en un orden garantizado
+relativo a otra limpieza — nada de lo cual `beforeEach` maneja limpiamente.
+
+## Fixtures personalizadas
+
+Una fixture es una pieza reutilizable de configuración **y** limpieza, definida una vez e
+inyectada por nombre en cualquier prueba que la solicite:
+
+```ts
+// fixtures.ts
+import { test as base } from '@playwright/test';
+import { TodoPage } from './pages/TodoPage';
+
+type Fixtures = {
+  todoPage: TodoPage;
+};
+
+export const test = base.extend<Fixtures>({
+  todoPage: async ({ page }, use) => {
+    const todoPage = new TodoPage(page);
+    await todoPage.goto();
+    // Everything before `use()` is setup; everything after is teardown,
+    // and teardown still runs even if the test fails.
+    await use(todoPage);
+    await todoPage.clearAllItems();
+  },
+});
+
+export { expect } from '@playwright/test';
+```
+
+```ts
+// tests/todo.spec.ts
+import { test, expect } from '../fixtures';
+
+test('adding an item shows it in the list', async ({ todoPage }) => {
+  await todoPage.addItem('Buy milk');
+  await expect(todoPage.items).toHaveText(['Buy milk']);
+});
+```
+
+La prueba solo pide `todoPage` — no necesita saber en absoluto que hay una `page`
+involucrada, o que la navegación y la limpieza ocurren automáticamente. Ese es el valor
+central: **las pruebas declaran lo que necesitan, no cómo configurarlo.**
+
+## Fixtures con alcance de worker frente a alcance de prueba
+
+Por defecto, las fixtures tienen **alcance de prueba** — se crean nuevas para cada prueba.
+Para configuración genuinamente costosa que es segura de compartir (que no se muta de una
+forma que se filtraría entre pruebas), una fixture puede tener **alcance de worker** en su
+lugar — creada una vez por proceso worker y reutilizada en cada prueba que ejecuta ese
+worker:
+
+```ts
+type WorkerFixtures = {
+  apiToken: string;
+};
+
+export const test = base.extend<{}, WorkerFixtures>({
+  apiToken: [
+    async ({}, use) => {
+      const token = await fetchServiceAccountToken(); // expensive, do it once
+      await use(token);
+    },
+    { scope: 'worker' },
+  ],
+});
+```
+
+<Callout type="warning">
+  El alcance de worker es una ganancia real de rendimiento para configuración genuinamente de solo
+  lectura y costosa (un cliente de API autenticado, una instantánea de datos de prueba compilada) —
+  pero compartir algo mutable a nivel de worker reintroduce el problema de estado mutable compartido
+  de [estrategia de datos de prueba](/automation-foundations/test-data-strategy). Si dos pruebas en
+  el mismo worker mutaran una fixture con alcance de worker de una forma que se afecten entre sí,
+  necesita tener alcance de prueba en su lugar, incluso a costa de algo de velocidad.
 </Callout>
+
+## Composición de fixtures
+
+Las fixtures pueden depender de otras fixtures, incluyendo las tuyas personalizadas — así
+es como la configuración compleja se mantiene legible en vez de convertirse en una fixture
+gigante que hace todo:
+
+```ts
+export const test = base.extend<{ todoPage: TodoPage; seededTodoPage: TodoPage }>({
+  todoPage: async ({ page }, use) => {
+    const todoPage = new TodoPage(page);
+    await todoPage.goto();
+    await use(todoPage);
+  },
+  seededTodoPage: async ({ todoPage, request }, use) => {
+    await request.post('/api/todos/seed'); // fixture depending on another fixture
+    await todoPage.reload();
+    await use(todoPage);
+  },
+});
+```
+
+Playwright resuelve el grafo de dependencias automáticamente — nunca ordenas manualmente
+la configuración de fixtures; simplemente declaras qué necesita cada fixture, de la misma
+forma que una prueba declara lo que necesita.
+
+## Por qué las fixtures suelen ser superiores a las cadenas de `beforeEach`
+
+- **Limpieza automática y garantizada** — `use()` ejecuta tu limpieza incluso si la prueba
+  falla, sin un `try/finally` manual.
+- **Composabilidad** — las fixtures que dependen de otras fixtures forman un grafo de
+  dependencias limpio; los hooks `beforeEach` anidados a través de múltiples bloques
+  `describe` rápidamente se vuelven difíciles de rastrear.
+- **Opcional, por prueba** — una prueba solo paga por (y solo recibe) las fixtures que
+  realmente nombra; un `beforeEach` dentro de un bloque `describe` se ejecuta para _cada_
+  prueba en ese bloque la necesite o no.
+- **Control de alcance** — la elección entre alcance de worker y de prueba no tiene un
+  equivalente limpio en un modelo `beforeEach`.
+
+`beforeEach` no está mal para configuración simple y universalmente necesaria (como el
+ejemplo del carrito de arriba) — pero a medida que las necesidades de configuración
+divergen entre pruebas en el mismo archivo, las fixtures escalan mejor.
+
+## Errores comunes
+
+- **Construir una única fixture monolítica que hace todo (login, sembrar datos, navegar,
+  configurar feature flags).** Compón varias fixtures pequeñas y enfocadas en su
+  lugar — es más fácil reutilizar un subconjunto de ellas en una prueba que no necesita
+  todo el paquete.
+- **Hacer una fixture con alcance de worker para una "ganancia rápida" sin comprobar si las
+  pruebas la mutan.** Esta es la forma más común en que las fixtures con alcance de
+  worker introducen contaminación entre pruebas.
+- **Olvidar que el código después de `use()` es limpieza y todavía necesita manejar que la
+  prueba haya fallado.** El código de limpieza debería ser defensivo — una fixture cuya
+  propia limpieza lanza un error cuando el recurso está en un estado inesperado puede
+  enmascarar el fallo real de la prueba.
+
+## Puntos clave
+
+- Las fixtures agrupan configuración y limpieza, inyectadas por nombre, resueltas
+  automáticamente como un grafo de dependencias — las pruebas declaran lo que necesitan,
+  no cómo construirlo.
+- El alcance de worker es una ganancia real de rendimiento para configuración costosa y
+  compartible de forma segura, pero solo cuando nada la muta de una forma que se filtre
+  entre pruebas.
+- Prefiere varias fixtures pequeñas y componibles en vez de una grande, y prefiere las
+  fixtures sobre las cadenas de `beforeEach` en cuanto las necesidades de configuración
+  empiecen a divergir entre pruebas en el mismo archivo.

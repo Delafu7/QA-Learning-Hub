@@ -1,13 +1,145 @@
 ---
 title: 'playwright.config.ts en profundidad'
+sidebar_position: 2
+description: Proyectos, navegadores, dispositivos, URL base, timeouts, reporteros, reintentos, workers, y testMatch.
 ---
 
 # playwright.config.ts en profundidad
 
-Proyectos, navegadores, dispositivos, URL base, tiempos de espera, reporteros, reintentos, workers y testMatch, explicados en detalle.
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={25} />
 
-<Callout type="warning" title="Traducción en curso">
-  Esta página todavía no está traducida por completo al español. El resumen de arriba sí lo está;
-  para el contenido completo, cambia el idioma a inglés con el selector de idioma en la barra de
-  navegación.
-</Callout>
+## Por qué importa en el trabajo real de QA
+
+La configuración por defecto generada por el scaffolder funciona, pero dejarla sin
+examinar significa pasar por alto decisiones que afectan directamente la velocidad, la
+confiabilidad, y el costo de CI de la suite — contra cuántos navegadores realmente pruebas,
+cómo se configuran los reintentos, qué se graba en un fallo. Este es un solo archivo de
+configuración; entenderlo completamente es media hora de alto impacto.
+
+## Una configuración realista y anotada
+
+```ts
+import { defineConfig, devices } from '@playwright/test';
+
+export default defineConfig({
+  testDir: './tests',
+
+  // Fail the build if someone accidentally left a `test.only` in the code —
+  // catches an easy mistake that would otherwise silently skip the rest of
+  // the suite in CI.
+  forbidOnly: !!process.env.CI,
+
+  // Retry failed tests only in CI, not locally — locally you want to see a
+  // failure immediately; in CI, a small retry budget absorbs rare
+  // environmental noise (see Determinism and Flakiness for the trade-offs).
+  retries: process.env.CI ? 2 : 0,
+
+  // Cap parallelism in CI to a fixed number of workers (unpredictable runner
+  // CPU counts); let it use most local cores during development.
+  workers: process.env.CI ? 4 : undefined,
+
+  reporter: [
+    ['html', { open: 'never' }],
+    ['list'],
+    ...(process.env.CI ? [['github'] as const] : []),
+  ],
+
+  use: {
+    baseURL: 'http://localhost:3000',
+    trace: 'on-first-retry',
+    screenshot: 'only-on-failure',
+    video: 'retain-on-failure',
+  },
+
+  projects: [
+    { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
+    { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
+    { name: 'webkit', use: { ...devices['Desktop Safari'] } },
+    { name: 'mobile-chrome', use: { ...devices['Pixel 5'] } },
+  ],
+
+  webServer: {
+    command: 'npm run start',
+    url: 'http://localhost:3000',
+    reuseExistingServer: !process.env.CI,
+  },
+});
+```
+
+## Opciones clave explicadas
+
+**`projects`** — ejecuta los mismos archivos de prueba contra varias configuraciones de
+navegador/dispositivo. `devices['Desktop Chrome']` etc. son los descriptores de
+dispositivo integrados de Playwright (viewport, user agent, y más), cubriendo también
+perfiles de dispositivo reales para emulación móvil — ver [Testing de Componentes,
+Emulación Móvil, y Múltiples
+Contextos](/playwright/level-3-advanced/component-mobile-multi-context). Ejecuta un
+subconjunto con `npx playwright test --project=chromium`.
+
+**`use.baseURL`** — permite que las pruebas llamen a `page.goto('/checkout')` en vez de
+hardcodear la URL completa en todas partes, y hace que cambiar de entorno (local, staging)
+sea un cambio de configuración de una línea en vez de un buscar-y-reemplazar en toda la
+suite.
+
+**Timeouts** — tres timeouts distintos, fáciles de confundir:
+
+- `timeout` (nivel superior) — tiempo máximo para una prueba completa, 30s por defecto.
+- `use.actionTimeout` — tiempo máximo para que una sola acción (click, fill) se vuelva
+  accionable.
+- `expect.timeout` — tiempo máximo que una aserción web-first reintenta antes de fallar,
+  5s por defecto.
+
+**`retries`** y **`workers`** — ver [Automatización en
+CI](/automation-foundations/automation-in-ci) para el razonamiento; el patrón de "0
+reintentos localmente, un pequeño presupuesto en CI" es estándar, no específico de
+Playwright.
+
+**`reporter`** — un array para que puedas combinar varios reporteros (uno legible por
+humanos más uno legible por máquina para que CI lo analice). El reportero `github` anota
+los fallos directamente en el diff del PR cuando se ejecuta en GitHub Actions.
+
+**`testMatch`** — sobrescribe qué archivos trata Playwright como archivos de prueba (por
+defecto: cualquier cosa que coincida con `*.spec.ts`/`*.test.ts`). Comúnmente usado por
+proyecto para ejecutar un archivo específico como configuración en vez de una prueba
+normal:
+
+```ts
+projects: [
+  {name: 'setup', testMatch: /global\.setup\.ts/},
+  {
+    name: 'chromium',
+    use: {...devices['Desktop Chrome']},
+    dependencies: ['setup'], // runs the setup project first
+  },
+],
+```
+
+Este patrón de `dependencies` (un proyecto que depende de que un proyecto de configuración
+se ejecute primero) es el mecanismo detrás de la configuración de autenticación cubierta en
+la [siguiente
+página](/playwright/level-2-structuring-a-suite/fixtures-and-hooks) y en
+[Autenticación](/playwright/level-2-structuring-a-suite/authentication).
+
+## Errores comunes
+
+- **Dejar `retries` y `workers` en los valores por defecto del scaffolder sin considerar
+  la distinción local frente a CI.** Reintentar localmente oculta fallos que quieres ver
+  inmediatamente; no reintentar en CI desperdicia la capacidad del presupuesto de
+  reintentos para absorber ruido raro.
+- **Confundir `timeout`, `actionTimeout`, y `expect.timeout`.** Una prueba que falla con un
+  error de timeout confuso a menudo está fallando en la capa equivocada — comprueba cuál de
+  los tres es realmente responsable antes de aumentar cualquiera de ellos a ciegas.
+- **Probar solo un proyecto de navegador "para ahorrar tiempo de CI".** Este es un
+  compromiso real, no gratis — los bugs entre navegadores (una propiedad CSS que WebKit no
+  soporta de la misma forma, una peculiaridad de timing específica de Firefox) solo salen
+  a la luz si realmente ejecutas contra esos motores.
+
+## Puntos clave
+
+- `projects` es cómo una suite de pruebas se ejecuta contra varios navegadores/
+  dispositivos; `dependencies` entre proyectos es cómo la configuración (como la
+  autenticación) se ejecuta una vez antes de las pruebas que la necesitan.
+- Existen tres timeouts distintos en tres alcances distintos (prueba, acción, aserción) —
+  sabe cuál se está disparando realmente antes de ajustar cualquiera de ellos.
+- Una división local frente a CI en `retries` y `workers` es un valor por defecto común y
+  sensato, no una peculiaridad específica de Playwright.
