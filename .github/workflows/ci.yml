@@ -39,5 +39,12 @@ jobs:
       - name: Spell check
         run: npm run spellcheck
 
+      - name: Check for incomplete translations
+        run: |
+          if grep -rl "translation in progress\|Traducción en curso\|Traduction en cours" i18n/; then
+            echo "::error::Found untranslated stub page(s) above — every page under i18n/ must be fully translated."
+            exit 1
+          fi
+
       - name: Build all locales
         run: npm run build
