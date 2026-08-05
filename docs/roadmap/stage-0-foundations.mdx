@@ -1,0 +1,101 @@
+---
+title: 'Stage 0 — Foundations'
+sidebar_position: 1
+description: Testing theory and QA process fundamentals — the vocabulary and judgment everything later depends on.
+---
+
+import { milestones } from '@site/src/data/milestones';
+
+# Stage 0 — Foundations
+
+<LevelBadge level="beginner" /> <TimeEstimate minutes={15} />
+
+**Goal.** Build the vocabulary and judgment that every later stage assumes: what a good
+test case looks like, why testing exists as a discipline, how QA fits into a real team, and
+how to communicate a defect so someone can act on it.
+
+**Typical duration.** 2–4 weeks at a sustainable pace (see [study plans](/roadmap/study-plans)
+for concrete weekly schedules) — this stage is reading- and exercise-heavy rather than
+tool-heavy, so duration depends more on how much you practice writing test cases and bug
+reports than on any technical setup.
+
+**Prerequisites.** None. This is the starting point for someone with little to no formal QA
+background — if you already have real testing experience, skim rather than skip, since gaps
+in fundamentals tend to resurface as confusing problems much later, in a context where
+they're harder to diagnose.
+
+## What you'll learn
+
+- The [seven testing principles](/testing-fundamentals/seven-principles) and why "testing
+  shows the presence of defects, not their absence" changes how you think about coverage.
+- [Test levels and types](/testing-fundamentals/test-levels), and the difference between
+  quality, QA, and QC (see [Quality, QA, QC &
+  Testing](/testing-fundamentals/quality-qa-qc-testing)).
+- Core [test design techniques](/testing-fundamentals/test-design-techniques): boundary
+  value analysis, equivalence partitioning, decision tables, state transition testing,
+  pairwise/combinatorial testing, and error guessing/exploratory charters.
+- How to write [requirements and acceptance
+  criteria](/qa-process/requirements-acceptance-criteria) that are actually testable.
+- How to [write a good test case](/qa-process/writing-good-test-cases) and a [good bug
+  report](/qa-process/bug-reporting) — two of the most immediately practical skills on this
+  entire site.
+- How QA collaborates with the rest of a team (the [three amigos
+  practice](/qa-process/collaboration-agile-three-amigos)) and how a [test plan and
+  strategy](/qa-process/test-plan-strategy) differ.
+- Which [metrics actually help](/qa-process/metrics), and which ones mislead.
+
+## Tools introduced
+
+None yet, deliberately. This stage is about thinking clearly before automating anything —
+see [When to Automate](/automation-foundations/when-to-automate) in Stage 1 for exactly why
+that ordering matters. The only "tool" here is a text editor and, ideally, a real
+application (a personal project, an open-source tool, or a demo app) to practice writing
+test cases and bug reports against.
+
+## Milestones
+
+<ProgressTracker milestones={milestones.filter((m) => m.roadmapStage === 'stage-0')} />
+
+<MilestoneGrid>
+  {milestones
+    .filter((m) => m.roadmapStage === 'stage-0')
+    .map((milestone) => (
+      <MilestoneCard key={milestone.id} milestone={milestone} />
+    ))}
+</MilestoneGrid>
+
+## Portfolio deliverable
+
+A written test plan for a small, real feature (from [Milestone
+M03](/milestones/m03-build-a-test-plan)), plus one excellently-written bug report ([Milestone
+M02](/milestones/m02-excellent-bug-report)) — together these demonstrate the two most
+concrete, evaluable artifacts a QA candidate can show early in a portfolio, well before any
+automation code exists.
+
+## Readiness signals — you're ready for Stage 1 when
+
+<Checklist
+  id="stage-0-readiness"
+  items={[
+    'I can design a boundary-value and equivalence-partition test set for a new input field without looking up the technique',
+    'I can write a bug report a developer could act on without asking a single clarifying question',
+    'I can explain the difference between severity and priority, and between a test plan and a test strategy',
+    'I understand why 100% test coverage is not a meaningful goal by itself',
+  ]}
+/>
+
+## Common traps at this stage
+
+- **Rushing to automation before the fundamentals are solid.** Automation amplifies
+  whatever judgment you already have — bad test design produces bad automated tests just as
+  easily as bad manual ones, just faster and with more code to maintain.
+- **Treating this stage as "the easy part" to skim through.** The vocabulary and judgment
+  built here is what separates someone who can write a Playwright script from someone who
+  knows _what_ to actually test — the latter is the harder, more valuable skill.
+- **Only ever practicing on toy examples.** Apply these techniques to a real application (a
+  side project, an open-source tool, anything with real complexity) as early as possible —
+  contrived textbook examples don't expose the genuine ambiguity real requirements have.
+
+## Next stage
+
+[Stage 1 — Automation Foundations](/roadmap/stage-1-automation-foundations)

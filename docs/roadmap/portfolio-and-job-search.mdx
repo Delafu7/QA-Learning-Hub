@@ -1,0 +1,99 @@
+---
+title: Portfolio & Job Search
+sidebar_position: 8
+description: Turning your milestone work into artifacts a hiring manager can actually evaluate, and how to talk about them in an interview.
+---
+
+# Portfolio & Job Search
+
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={15} />
+
+Working through this roadmap produces real artifacts — test plans, a Playwright suite, a
+CI pipeline, a load-test report — almost as a side effect. This page is about turning those
+into something a hiring manager can actually evaluate, and using them well in an interview.
+
+## What actually makes a QA/SDET portfolio credible
+
+<Callout type="qa-insight">
+  The single biggest differentiator between a credible portfolio and a weak one isn't polish — it's
+  whether the artifacts show *judgment*, not just output. A suite with 50 tests and no visible
+  reasoning about what's covered and why is less impressive than a suite with 10 tests, a clear
+  README explaining the scope decisions, and evidence of debugging a real flaky test.
+</Callout>
+
+A strong portfolio, built up naturally across the roadmap stages, includes:
+
+- **A public Playwright repository** (from [Stage 2](/roadmap/stage-2-playwright-core)
+  onward) with a README that explains _what's tested and why_, not just "a test suite" —
+  scope, structure, and any deliberate trade-offs.
+- **A working CI pipeline** (from [Milestone
+  M11](/milestones/m11-ci-sharding-and-reporting)) — a green checkmark on a real repo is a
+  concrete, verifiable signal that costs a hiring manager seconds to check.
+- **At least one written artifact showing process, not just code** — a test plan
+  ([Milestone M03](/milestones/m03-build-a-test-plan)), a flakiness diagnosis writeup
+  ([Milestone M12](/milestones/m12-diagnose-flaky-trace-viewer)), or your [Stage 5 capstone
+  strategy document](/milestones/m20-test-strategy-capstone). Code shows you can implement;
+  writing shows you can reason and communicate — real QA/SDET roles need both.
+- **Evidence of breadth beyond Playwright alone** — at least one of the [Tools &
+  Technology Landscape](/tools) milestones (M15–M19), demonstrating you understand the wider
+  ecosystem, not just one framework.
+
+## Turning a milestone into a portfolio piece
+
+Most milestones on this site are portfolio-ready with light editing — the acceptance
+criteria and reference solutions are deliberately realistic, not toy exercises. To turn one
+into a genuine portfolio artifact:
+
+1. **Don't just complete it — extend it slightly** beyond the stated acceptance criteria in
+   one way that shows initiative (an extra edge case, a stretch goal from the milestone
+   itself, a small refactor for clarity).
+2. **Write a short README or commit message explaining your reasoning**, not just what the
+   code does — the "why" is what a reference solution's callouts model throughout this
+   site; do the same for your own version.
+3. **Keep the commit history reasonably clean** — a reviewer skimming your repo's history
+   forms an impression of your working process, not just your final code.
+
+## Talking about your portfolio in an interview
+
+- **Lead with the reasoning, not the feature list.** "I built a Playwright suite with 12
+  tests" is weaker than "I identified which parts of this flow were worth automating versus
+  testing manually, and here's why" — the second answer demonstrates exactly the judgment
+  covered throughout [Stage 1](/roadmap/stage-1-automation-foundations).
+- **Be ready to discuss a mistake or a limitation honestly.** "Here's a flaky test I
+  diagnosed and what I learned" is a stronger interview answer than pretending your suite
+  is flawless — it's also more credible, since every real suite has rough edges.
+- **Connect your specialisation choice (from [Stage
+  5](/roadmap/stage-5-specialisation)) to the specific role you're interviewing for.** A
+  generic "I know Playwright" is weaker than "I focused on performance testing because I'm
+  interested in [specific reason], and here's a load test I built with a real SLO."
+
+## Reading a job posting realistically
+
+See [What the Industry Actually Asks
+For](/tools/what-the-industry-actually-asks-for) for the full breakdown, but the short
+version: a small set of skills (a modern framework, API testing basics, Git/CI, a
+programming language, agile fluency) is close to universal — prioritize having those
+solidly represented in your portfolio before trying to cover every situational category a
+specific posting happens to list.
+
+## Common mistakes
+
+- **Waiting until "I know everything" to start applying or networking.** A portfolio at the
+  end of [Stage 2](/roadmap/stage-2-playwright-core) or [Stage
+  3](/roadmap/stage-3-advanced-and-api-testing) is often already strong enough for
+  junior-to-mid roles — don't gate your job search entirely behind finishing Stage 5.
+- **Padding a portfolio with many shallow, near-identical projects** instead of one or two
+  genuinely well-reasoned ones. A hiring manager skimming a portfolio notices depth faster
+  than volume.
+- **Treating the capstone or portfolio pieces as private study exercises never actually
+  published or shared.** An artifact nobody can see doesn't function as a portfolio piece,
+  regardless of its quality.
+
+## Key takeaways
+
+- Judgment and reasoning, made visible through writing and README context, differentiate a
+  credible portfolio far more than raw test count.
+- Most roadmap milestones are portfolio-ready with light extension and a written
+  explanation of your reasoning — you don't need separate, from-scratch portfolio projects.
+- You don't need to finish the entire roadmap before your portfolio is strong enough to
+  start applying — reassess after each stage rather than waiting for a mythical "complete."

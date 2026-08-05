@@ -11,6 +11,7 @@ import TimeEstimate from '@site/src/components/TimeEstimate';
 import MilestoneCard from '@site/src/components/MilestoneCard';
 import MilestoneGrid from '@site/src/components/MilestoneGrid';
 import ProgressTracker from '@site/src/components/ProgressTracker';
+import RoadmapStageProgress from '@site/src/components/RoadmapStageProgress';
 
 export default {
   ...MDXComponents,
@@ -27,4 +28,5 @@ export default {
   MilestoneCard,
   MilestoneGrid,
   ProgressTracker,
+  RoadmapStageProgress,
 };

@@ -1,6 +1,6 @@
 ---
 title: Jalons et défis
-description: Quatorze défis pratiques qui transforment ce que vous lisez en ce que vous savez faire.
+description: Vingt défis pratiques qui transforment ce que vous lisez en ce que vous savez faire.
 ---
 
 import { milestones } from '@site/src/data/milestones';
@@ -14,7 +14,10 @@ solution de référence avec des commentaires expliquant _pourquoi_ elle est con
 
 Ils sont classés par difficulté, pas par parcours — passez à celui qui correspond à ce que
 vous apprenez en ce moment, ou travaillez dans l'ordre pour un parcours structuré du
-débutant à l'avancé.
+débutant à l'avancé. Si vous préférez suivre une séquence structurée liée à un parcours
+d'apprentissage complet plutôt que de parcourir la liste plate ci-dessous, voir la [Feuille
+de Route d'Apprentissage](/roadmap) — chacune de ses étapes renvoie vers les jalons
+spécifiques qui lui appartiennent.
 
 <ProgressTracker milestones={milestones} />
 
@@ -23,6 +26,15 @@ débutant à l'avancé.
     <MilestoneCard key={milestone.id} milestone={milestone} />
   ))}
 </MilestoneGrid>
+
+## Progression par étape de la feuille de route
+
+Les mêmes 20 jalons, regroupés selon l'étape de la [Feuille de Route
+d'Apprentissage](/roadmap) à laquelle ils appartiennent — utile pour voir en un coup d'œil
+votre avancement dans une étape spécifique, plutôt que seulement le décompte global
+ci-dessus.
+
+<RoadmapStageProgress milestones={milestones} />
 
 ## Comment utiliser une page de jalon
 

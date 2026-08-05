@@ -1,0 +1,180 @@
+---
+title: 'M16 — Publish Playwright results to a test management tool'
+description: Wire a CI pipeline to push automated test results into a test management tool via API.
+---
+
+# M16 — Publish Playwright results to a test management tool
+
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={45} />
+
+**Track:** [Tools & Technology Landscape](/tools/publishing-automated-results)
+
+## Learning objectives
+
+- Configure Playwright to emit structured (JUnit) results instead of only human-readable
+  output.
+- Build the ID-mapping convention that connects an automated test to a test management
+  system's case ID.
+- Write a CI step that publishes results via a (simulated) API call, regardless of pass or
+  fail outcome.
+
+## Prerequisites
+
+- [Publishing Automated Results to a Test Management Tool](/tools/publishing-automated-results)
+- [Running Playwright in CI](/playwright/level-4-professional-practice/playwright-in-ci)
+
+## Scenario
+
+You don't need a real test management account for this milestone — you'll build the full
+integration mechanics against a stand-in local script that behaves like an API endpoint,
+which is the transferable skill (the specific vendor API is a detail you look up when you
+actually need it).
+
+Use [demo.playwright.dev/todomvc](https://demo.playwright.dev/todomvc) as the app under
+test — the same public demo app used elsewhere on this site.
+
+## Tasks
+
+1. Write two small Playwright tests against the TodoMVC demo (e.g. "adding an item shows it
+   in the list" and "completing an item marks it done"). Give each test a title that embeds
+   a fake case ID, following the convention from [Publishing Automated
+   Results](/tools/publishing-automated-results): `test('C1001: adding an item shows it in
+the list', ...)`.
+2. Configure `playwright.config.ts` to emit a JUnit XML report to `results/junit.xml`
+   alongside the existing `list` reporter.
+3. Write a small Node.js script (`publish-results.js`) that:
+   - Reads and parses `results/junit.xml`.
+   - Extracts the case ID (`C1001`, etc.) from each test name.
+   - Logs a structured summary to the console, one line per test, in the shape
+     `<case-id>: <pass|fail>` — standing in for the real API call a production version
+     would make.
+4. Add an npm script (`"publish-results": "node publish-results.js"`) and confirm running
+   `npm test && npm run publish-results` (or your local equivalent) produces the summary,
+   including when you deliberately make one test fail.
+5. Write a short paragraph explaining what would need to change in this script to call a
+   real test management API instead of logging to the console.
+
+## Acceptance criteria
+
+- Both tests pass reliably when run normally, and both embed a parseable case ID in their
+  title.
+- `results/junit.xml` is generated and contains both test results with their full titles
+  (including the case IDs).
+- `publish-results.js` correctly extracts each case ID and prints a pass/fail summary line
+  for both tests.
+- Running the publish step after a deliberately-failed test still produces output for
+  **both** tests, not just the passing one.
+- The final paragraph identifies at least: the real endpoint URL, an auth header/token, and
+  the expected request payload shape as things that would need to be added.
+
+## Hints
+
+<details>
+<summary>Hint 1 — parsing JUnit XML without a heavy dependency</summary>
+
+For a script this small, a lightweight regex-based extraction of `<testcase name="..."
+... status="...">` (or checking for a nested `<failure>` element to determine fail vs.
+pass) is reasonable and avoids pulling in a full XML parsing library — production code
+would more likely use a proper XML parser, but understanding the raw structure first is
+worth doing once.
+
+</details>
+
+<details>
+<summary>Hint 2 — extracting the case ID from the title</summary>
+
+```js
+const match = testName.match(/^(C\d+):/);
+const caseId = match ? match[1] : null;
+```
+
+</details>
+
+## Solution
+
+<details>
+<summary>Reference solution</summary>
+
+```ts
+// playwright.config.ts (relevant excerpt)
+export default defineConfig({
+  reporter: [['list'], ['junit', { outputFile: 'results/junit.xml' }]],
+});
+```
+
+```ts
+// tests/todo.spec.ts
+import { test, expect } from '@playwright/test';
+
+test('C1001: adding an item shows it in the list', async ({ page }) => {
+  await page.goto('https://demo.playwright.dev/todomvc');
+  await page.getByPlaceholder('What needs to be done?').fill('Buy milk');
+  await page.getByPlaceholder('What needs to be done?').press('Enter');
+  await expect(page.getByTestId('todo-title')).toHaveText('Buy milk');
+});
+
+test('C1002: completing an item marks it done', async ({ page }) => {
+  await page.goto('https://demo.playwright.dev/todomvc');
+  await page.getByPlaceholder('What needs to be done?').fill('Buy milk');
+  await page.getByPlaceholder('What needs to be done?').press('Enter');
+  await page.getByRole('checkbox', { name: 'Toggle Todo' }).check();
+  await expect(page.getByTestId('todo-item')).toHaveClass(/completed/);
+});
+```
+
+```js
+// publish-results.js
+const fs = require('fs');
+
+const xml = fs.readFileSync('results/junit.xml', 'utf-8');
+const testcaseRegex =
+  /<testcase name="([^"]+)"[^>]*>([\s\S]*?)<\/testcase>|<testcase name="([^"]+)"[^>]*\/>/g;
+
+let match;
+while ((match = testcaseRegex.exec(xml)) !== null) {
+  const name = match[1] || match[3];
+  const body = match[2] || '';
+  const idMatch = name.match(/^(C\d+):/);
+  const caseId = idMatch ? idMatch[1] : 'UNKNOWN';
+  const status = body.includes('<failure') ? 'fail' : 'pass';
+  console.log(`${caseId}: ${status}`);
+}
+```
+
+<Callout type="qa-insight">
+  This script deliberately logs to the console instead of making a real HTTP call — the point of
+  this milestone is the *mechanics* (structured output → ID extraction → per-result reporting),
+  which transfer directly to a real API call. Swapping `console.log` for a `fetch()`/`axios` POST
+  with an `Authorization` header is a small, mechanical change once the extraction logic already
+  works correctly — see [Publishing Automated Results](/tools/publishing-automated-results) for the
+  real shape of that call.
+</Callout>
+
+**Answer to task 5:** A real integration would need: the test management tool's specific
+API endpoint (e.g. `POST /api/v2/runs/import`), an auth token read from an environment
+variable/CI secret rather than hardcoded, and a request body matching that tool's expected
+schema (which might be the raw JUnit XML itself, or a JSON payload built from the parsed
+results, depending on the specific tool).
+
+</details>
+
+## Stretch goals
+
+- Modify the script to also report a **run-level summary** (e.g. "2/2 passed") in addition
+  to per-test lines.
+- Add this as an actual step in a GitHub Actions workflow (see [Running Playwright in
+  CI](/playwright/level-4-professional-practice/playwright-in-ci)), using
+  `continue-on-error` on the test step so the publish step always runs.
+
+## Self-assessment checklist
+
+<Checklist
+  id="m16-self-assessment"
+  items={[
+    'Both tests embed a parseable case ID and pass reliably',
+    'JUnit XML output is correctly generated and contains both results',
+    'The publish script correctly extracts case IDs and pass/fail status for both tests',
+    'The publish step still runs and reports both results after a deliberate failure',
+    'I can explain what changes would be needed for a real API integration',
+  ]}
+/>

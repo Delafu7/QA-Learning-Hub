@@ -1,0 +1,249 @@
+---
+title: 'M20 — Capstone: diseña una estrategia de pruebas para un producto real'
+description: Combina todo lo de este sitio en una única estrategia de pruebas escrita para un producto que elijas.
+---
+
+# M20 — Capstone: diseña una estrategia de pruebas para un producto real
+
+<LevelBadge level="advanced" /> <TimeEstimate minutes={120} />
+
+**Track:** [Proceso y Oficio de QA](/qa-process/test-plan-strategy) (capstone)
+
+## Objetivos de aprendizaje
+
+- Sintetizar la teoría de testing, el proceso, el criterio de automatización, y el
+  conocimiento de herramientas de todo este sitio en un único artefacto escrito y
+  coherente.
+- Tomar y justificar compromisos estratégicos reales (qué automatizar, qué dejar manual,
+  qué herramientas adoptar, qué riesgo aceptar) en vez de listar cada práctica posible.
+- Producir un documento que genuinamente podría orientar a un equipo real, no solo
+  demostrar que leíste el material.
+
+## Prerrequisitos
+
+Este capstone se apoya deliberadamente en todo el sitio. Antes de intentarlo, deberías
+haber trabajado al menos en:
+
+- [Plan y Estrategia de Pruebas](/qa-process/test-plan-strategy)
+- [Testing Basado en Riesgo](/testing-fundamentals/risk-based-testing)
+- [Pirámide, Trofeo, y Cono de Helado](/testing-fundamentals/test-pyramid-trophy-icecream)
+- [Cuándo Automatizar](/automation-foundations/when-to-automate)
+- [Herramientas y Panorama Tecnológico](/tools) (al menos ojea las páginas de categoría
+  relevantes para tu producto elegido)
+- Idealmente, la mayoría de los otros hitos — este capstone está pensado para estar al
+  final de tu camino, no al principio.
+
+## Escenario
+
+Elige **un** producto real o realista para diseñarle una estrategia de pruebas. Está bien
+usar:
+
+- Un proyecto de código abierto real con el que estés familiarizado.
+- Una idea de producto que hayas inventado, siempre que sea lo suficientemente específica y
+  detallada como para razonar sobre ella (no "una app de redes sociales" — elige
+  funcionalidades centrales reales, suposiciones de escala reales, restricciones reales).
+- Una versión simplificada de un producto en el que realmente trabajes, si puedes hacerlo
+  sin revelar nada confidencial.
+
+Elijas lo que elijas, escribe, en unas pocas frases, qué hace el producto, aproximadamente
+cuántos usuarios/cuánta escala maneja, y una o dos cosas que lo hagan distintivo (una
+industria regulada, una audiencia mobile-first, un ritmo de lanzamiento ajustado, un equipo
+pequeño, etc.) — este contexto es lo que hace que el resto de la estrategia sea específica
+en vez de genérica.
+
+## Tareas
+
+1. **Contexto del producto** (como se describió arriba) — unas pocas frases estableciendo
+   para qué estás escribiendo una estrategia y por qué importa.
+2. **Evaluación de riesgo.** Usando el pensamiento de [testing basado en
+   riesgo](/testing-fundamentals/risk-based-testing), identifica las 3–5 áreas de mayor
+   riesgo de este producto (mayor combinación de probabilidad e impacto de fallo) y
+   justifica cada una brevemente.
+3. **Estrategia de nivel y tipo de prueba.** Describe, en términos de la forma de
+   [pirámide/trofeo/cono de
+   helado](/testing-fundamentals/test-pyramid-trophy-icecream) que estás eligiendo
+   deliberadamente, aproximadamente qué proporción del esfuerzo de testing va a cada nivel
+   (unitario/componente, API/integración, E2E/UI) y por qué esa forma encaja con este
+   producto específico — no recurras por defecto a "la pirámide" sin justificarla para este
+   caso.
+4. **Estrategia de automatización.** Usando [Cuándo
+   Automatizar](/automation-foundations/when-to-automate) y el [checklist de candidatos a
+   automatización](/automation-foundations/automation-candidate-checklist), identifica qué
+   se automatiza, qué permanece manual/exploratorio, y por qué — conectado de vuelta a las
+   áreas de riesgo de la tarea 2.
+5. **Elecciones de herramientas.** Elige categorías de herramientas específicas de
+   [Herramientas y Panorama Tecnológico](/tools) que la estrategia de este producto
+   realmente necesita (no una lista exhaustiva de cada categoría del sitio), y justifica
+   cada elección contra las restricciones específicas de este producto — tamaño de equipo,
+   presupuesto, stack existente, necesidades de cumplimiento, etc.
+6. **CI/puertas de calidad.** Describe qué realmente bloquea un lanzamiento (una puerta de
+   calidad específica, según [Automatización en CI](/automation-foundations/automation-in-ci))
+   frente a qué se rastrea pero no bloquea, y por qué.
+7. **Qué estás eligiendo deliberadamente NO hacer**, y por qué. Toda estrategia real implica
+   dejar algo fuera — nombra al menos dos cosas que conscientemente no estás priorizando,
+   con el razonamiento del compromiso, no solo un descuido.
+
+## Criterios de aceptación
+
+- El documento es específico para el producto elegido — un lector no debería poder
+  sustituir un producto diferente y no relacionado y que la estrategia siga teniendo
+  sentido sin cambios.
+- Cada afirmación importante (esto es de alto riesgo, esto se automatiza, esta herramienta
+  vale la pena adoptarla) tiene una razón indicada conectada al contexto del producto o la
+  evaluación de riesgo, no afirmada sin justificación.
+- Las proporciones de nivel/tipo de prueba son una elección deliberada explicada en
+  términos de la forma real de este producto, no un genérico "siempre haz 70/20/10."
+- Las elecciones de herramientas están acotadas a necesidades genuinas identificadas antes
+  en el documento, no una lista de verificación de cada categoría de herramienta que
+  existe.
+- La sección 7 nombra compromisos reales, no relleno ("no probaremos literalmente todo",
+  que es trivialmente cierto de cualquier estrategia) — las omisiones deberían ser cosas
+  con las que una persona razonable podría no estar de acuerdo, defendidas con razonamiento
+  real.
+- El documento completo es lo suficientemente coherente como para que un nuevo miembro del
+  equipo pudiera leerlo y entender tanto qué hacer como por qué, no solo una lista de
+  verificación de actividades.
+
+## Pistas
+
+<details>
+<summary>Pista 1 — una extensión general razonable</summary>
+
+Esto no está pensado para ser exhaustivo — un documento de estrategia genuinamente útil
+para un equipo real a menudo tiene entre 1.500 y 3.000 palabras, no un manual de
+instrucciones. Si una sección se está extendiendo mucho, a menudo es señal de que está
+derivando hacia un _plan_ de prueba demasiado detallado (ver [Plan y Estrategia de
+Pruebas](/qa-process/test-plan-strategy) para la distinción entre plan y estrategia) en vez
+de mantenerse en el nivel estratégico que pide este ejercicio.
+
+</details>
+
+<details>
+<summary>Pista 2 — una trampa común en la evaluación de riesgo</summary>
+
+Una evaluación de riesgo que lista "la página de login," "la página de checkout," y "la
+página de configuración" como tus principales riesgos, sin ninguna diferenciación,
+usualmente no ha razonado realmente sobre la _probabilidad_ y el _impacto_ por separado —
+solo ha listado funcionalidades que suenan importantes. Empuja cada elemento de riesgo a
+responder: ¿qué específicamente podría salir mal, qué tan probable es ese fallo específico,
+y qué costaría realmente si ocurriera (ingresos perdidos, seguridad, cumplimiento,
+reputación, tiempo de usuario desperdiciado)?
+
+</details>
+
+## Solución
+
+<details>
+<summary>Solución de referencia (ejemplo resuelto, condensado)</summary>
+
+Este es un ejemplo resuelto condensado para un producto hipotético — **úsalo para revisar
+la forma y el estilo de razonamiento de tu documento, no como una plantilla para copiar el
+contenido específico**, ya que el contexto de tu propio producto genuinamente diferirá.
+
+```text
+Producto: Una pequeña herramienta SaaS B2B para programar turnos de trabajadores, ~2.000
+empresas activas, equipo de ingeniería pequeño (6 personas), sin contratación dedicada de
+QA todavía — el testing es una responsabilidad compartida de ingeniería.
+
+Evaluación de riesgo:
+1. Lógica de detección de conflictos de turnos (alta probabilidad de bugs de casos
+   límite dada la lógica compleja de rangos de tiempo superpuestos; alto impacto — un
+   conflicto no detectado significa que un negocio literalmente no tiene a nadie
+   programado para un turno).
+2. Transiciones de estado de facturación/suscripción (menor probabilidad de bugs
+   frecuentes, pero muy alto impacto — los errores de facturación son un problema de
+   confianza e ingresos).
+3. Entrega de notificaciones (probabilidad moderada de fallos silenciosos; impacto
+   moderado-alto — un recordatorio de turno perdido tiene consecuencias reales para el
+   personal real del negocio).
+
+Estrategia de nivel/tipo de prueba:
+Con forma de trofeo, favoreciendo pruebas a nivel de integración: el valor central de
+este producto está en la lógica de negocio (reglas de conflicto de turnos, máquina de
+estados de facturación) que se verifica mejor a nivel de API/servicio, no de UI. Las
+pruebas E2E/UI se reservan para el puñado de flujos de usuario genuinamente críticos y
+de alto tráfico (crear un turno, ver el horario) — un equipo pequeño no puede sostener
+una suite E2E grande, y la mayor parte del riesgo real vive de todas formas debajo de
+la capa de UI.
+
+Estrategia de automatización:
+- Lógica de conflicto de turnos: fuertemente automatizada, a nivel de unidad +
+  integración — exactamente el tipo de lógica determinista, de alto valor y
+  frecuentemente cambiante que favorece el checklist de candidatos a automatización.
+- Transiciones de estado de facturación: automatizadas a nivel de integración contra
+  un modo de prueba sandboxed real de un proveedor de pagos, no simuladas — la
+  corrección real de la máquina de estados es el punto, y simularla la eliminaría
+  exactamente lo que necesita verificarse.
+- Entrega de notificaciones: una mezcla — comprobaciones automatizadas de que un
+  *trabajo* de notificación se disparó y encoló correctamente, pero la entrega/
+  renderizado real a través de clientes de correo permanece como una comprobación
+  manual periódica, ya que la automatización completa de entrega a través de cada
+  cliente de correo es desproporcionada para el tamaño de este equipo.
+
+Elecciones de herramientas:
+- GitHub Actions para CI (el equipo ya aloja en GitHub — costo de cambio cero).
+- Playwright para la suite E2E pequeña y curada.
+- Un enfoque ligero de código abierto para gestión de pruebas (simples incidencias de
+  GitHub + etiquetas, no una herramienta ALM dedicada de pago) — el equipo es
+  demasiado pequeño para justificar la sobrecarga de una herramienta ALM dedicada
+  ahora mismo; reconsiderar si el equipo o el volumen de casos de prueba crece
+  significativamente.
+- No se adopta ninguna herramienta de pruebas de carga dedicada todavía — la escala
+  actual no lo justifica; se añade un script simple de k6 solo una vez que datos
+  reales de crecimiento sugieran que se necesita.
+
+CI/puertas de calidad:
+- Bloqueante: todas las pruebas de unidad + integración, y la pequeña suite E2E de
+  camino crítico, en cada PR.
+- No bloqueante pero rastreado: resultados de comprobación manual periódica de
+  entrega de notificaciones, registrados en un documento compartido en vez de
+  bloquear ningún lanzamiento específico.
+
+Deliberadamente sin hacer todavía:
+- No construir una suite dedicada de regresión visual todavía — la UI del producto
+  es utilitaria y cambia con poca frecuencia; el costo actualmente no lo justifica, y
+  esto se reconsiderará si el equipo invierte más en diseño visual y empieza a
+  regresar más visiblemente.
+- No perseguir auditoría formal de accesibilidad más allá de escaneos automatizados
+  de axe-core en CI todavía, dado el tamaño actual del equipo y la base de clientes
+  actual del producto — este es un compromiso real y reconocido, no un descuido, y se
+  reconsideraría si cambiaran los requisitos de cumplimiento o las solicitudes de
+  clientes.
+```
+
+<Callout type="qa-insight">
+  Observa que este ejemplo toma decisiones reales y discutibles — alguien podría razonablemente
+  estar en desacuerdo con tratar la accesibilidad como de menor prioridad aquí, o con no adoptar una
+  herramienta dedicada de gestión de pruebas. Ese es el punto: una estrategia real toma una posición
+  y la defiende, en vez de cubrirse tratando de hacer un poco de todo. Tu propio documento debería
+  estar dispuesto de forma similar a comprometerse con elecciones específicas y defendibles para
+  *tu* producto elegido.
+</Callout>
+
+</details>
+
+## Objetivos adicionales
+
+- Haz que alguien más (un colega, un mentor, o incluso una relectura cuidadosa después de
+  un día de distancia) intente encontrar agujeros en tu evaluación de riesgo o en tu
+  sección de "deliberadamente sin hacer" — una estrategia que sobrevive a un cuestionamiento
+  real es una señal más fuerte de comprensión genuina que una que parece completa de forma
+  aislada.
+- Convierte este documento en una pieza de portafolio: muchos candidatos pueden describir
+  frameworks de testing; muchos menos pueden producir un documento de estrategia coherente
+  y justificado — este es exactamente el tipo de artefacto que vale la pena tener listo
+  para discutir en una entrevista.
+
+## Checklist de autoevaluación
+
+<Checklist
+  id="m20-self-assessment"
+  items={[
+    'La estrategia es específica para mi producto elegido, no lo suficientemente genérica como para aplicar a cualquier producto sin cambios',
+    'Cada afirmación importante tiene una justificación indicada y específica del producto',
+    'Mis proporciones de nivel/tipo de prueba son una elección deliberada y explicada, no un valor por defecto',
+    'Mis elecciones de herramientas están acotadas a necesidades genuinas, no una lista de verificación exhaustiva',
+    'Nombré compromisos reales y defendibles en lo que NO estoy priorizando',
+    'Un nuevo miembro del equipo podría leer esto y entender tanto qué hacer como por qué',
+  ]}
+/>

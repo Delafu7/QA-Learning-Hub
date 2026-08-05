@@ -9,7 +9,7 @@
     "message": "Cómo usar este sitio, elegir una ruta de aprendizaje y configurar tu entorno local."
   },
   "homepage.track.fundamentals.number": {
-    "message": "02"
+    "message": "03"
   },
   "homepage.track.fundamentals.title": {
     "message": "Fundamentos del testing"
@@ -18,7 +18,7 @@
     "message": "Calidad, los siete principios, niveles y tipos de pruebas, y técnicas esenciales de diseño de pruebas."
   },
   "homepage.track.qaProcess.number": {
-    "message": "03"
+    "message": "04"
   },
   "homepage.track.qaProcess.title": {
     "message": "Proceso y oficio de QA"
@@ -27,7 +27,7 @@
     "message": "Requisitos, planes de pruebas, cómo escribir buenos casos de prueba, reportes de bugs y métricas que importan."
   },
   "homepage.track.automationFoundations.number": {
-    "message": "04"
+    "message": "05"
   },
   "homepage.track.automationFoundations.title": {
     "message": "Fundamentos de automatización de pruebas"
@@ -36,7 +36,7 @@
     "message": "Cuándo automatizar, patrones de diseño, estrategia de datos de prueba, flakiness y pensamiento de CI."
   },
   "homepage.track.playwright.number": {
-    "message": "05"
+    "message": "06"
   },
   "homepage.track.playwright.title": {
     "message": "Playwright: de principiante a profesional"
@@ -45,7 +45,7 @@
     "message": "La ruta insignia: cinco niveles desde la orientación hasta la práctica profesional."
   },
   "homepage.track.apiTesting.number": {
-    "message": "06"
+    "message": "07"
   },
   "homepage.track.apiTesting.title": {
     "message": "Testing de APIs"
@@ -54,16 +54,16 @@
     "message": "Fundamentos de HTTP, validación de contratos y esquemas, y testing de APIs con Playwright."
   },
   "homepage.track.milestones.number": {
-    "message": "08"
+    "message": "09"
   },
   "homepage.track.milestones.title": {
     "message": "Hitos y desafíos"
   },
   "homepage.track.milestones.description": {
-    "message": "Catorce desafíos prácticos que convierten lo que lees en algo que sabes hacer."
+    "message": "Veinte desafíos prácticos que convierten lo que lees en algo que sabes hacer."
   },
   "homepage.track.reference.number": {
-    "message": "09"
+    "message": "10"
   },
   "homepage.track.reference.title": {
     "message": "Referencia"
@@ -500,12 +500,21 @@
     "description": "The title of the tag list page"
   },
   "homepage.track.tools.number": {
-    "message": "07"
+    "message": "08"
   },
   "homepage.track.tools.title": {
     "message": "Herramientas y panorama tecnológico"
   },
   "homepage.track.tools.description": {
     "message": "Un mapa orientado a la decisión del panorama de herramientas de QA — qué usar, y cuándo no."
+  },
+  "homepage.track.roadmap.number": {
+    "message": "02"
+  },
+  "homepage.track.roadmap.title": {
+    "message": "Hoja de Ruta de Aprendizaje"
+  },
+  "homepage.track.roadmap.description": {
+    "message": "Un camino completo, etapa por etapa, desde cero hasta una especialización elegida."
   }
 }

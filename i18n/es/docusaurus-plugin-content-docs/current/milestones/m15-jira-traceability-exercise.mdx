@@ -1,0 +1,183 @@
+---
+title: 'M15 — Traza una funcionalidad desde el requisito hasta el caso de prueba en Jira'
+description: Construye una cadena de trazabilidad de doble vía desde un requisito, pasando por casos de prueba, hasta los resultados de ejecución.
+---
+
+# M15 — Traza una funcionalidad desde el requisito hasta el caso de prueba en Jira
+
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={45} />
+
+**Track:** [Herramientas y Panorama Tecnológico](/tools/test-management-alm-traceability)
+
+## Objetivos de aprendizaje
+
+- Construir una cadena de trazabilidad genuina de doble vía: requisito → caso de prueba →
+  resultado de ejecución, no solo una lista unidireccional.
+- Practicar decidir qué nivel de detalle de trazabilidad realmente vale la pena mantener,
+  frente a qué es sobrecarga por sí misma.
+- Reconocer la diferencia entre una estructura de trazabilidad que sobreviviría a una
+  pregunta de auditoría y una que solo parece completa.
+
+## Prerrequisitos
+
+- [Gestión de pruebas, ALM y trazabilidad](/tools/test-management-alm-traceability)
+- [Requisitos y Criterios de Aceptación](/qa-process/requirements-acceptance-criteria)
+
+## Escenario
+
+No necesitas una instancia de Jira en vivo para este hito — modelarás la estructura de
+trazabilidad directamente, que es la habilidad real que se practica (la interfaz de la
+herramienta específica es una parte mucho más pequeña del trabajo que saber cómo se ve una
+buena cadena de trazabilidad).
+
+Toma este requisito con forma real:
+
+```text
+REQ-401: As a registered user, I can reset my password via email so that I can regain
+access to my account if I forget my password.
+
+Acceptance criteria:
+- AC1: Requesting a reset with a valid, registered email sends a reset link within 5 minutes.
+- AC2: Requesting a reset with an unregistered email shows a generic confirmation message
+  (not an error revealing whether the email exists — this is a deliberate security choice).
+- AC3: The reset link expires after 1 hour.
+- AC4: An expired or already-used reset link shows a clear, actionable error, not a silent
+  failure.
+- AC5: Setting a new password via the link enforces the same password policy as signup.
+```
+
+## Tareas
+
+1. Para cada criterio de aceptación (AC1–AC5), escribe **al menos un ID y título de caso de
+   prueba** que lo verificaría — siguiendo la guía de nomenclatura y estructura de [Escribir
+   Buenos Casos de Prueba](/qa-process/writing-good-test-cases). Algunos ACs pueden
+   razonablemente necesitar más de un caso de prueba; anota por qué si es así.
+2. Construye una tabla de trazabilidad con tres columnas: **Requisito/AC**, **ID(s) de Caso
+   de Prueba**, **Resultado de la Última Ejecución** (asume un estado plausible de
+   aprobado/fallido/aún-no-ejecutado para cada uno, como si una suite acabara de
+   ejecutarse).
+3. Identifica cuáles de tus casos de prueba, si los hay, son candidatos para automatización
+   (ver [Checklist de Candidatos a Automatización](/automation-foundations/automation-candidate-checklist))
+   frente a cuáles son más adecuados para permanecer manuales, y anota por qué en cada caso.
+4. Escribe un párrafo respondiendo: si AC2 falló en la última ejecución, ¿qué le permite
+   determinar tu tabla de trazabilidad a un lector en menos de 10 segundos? ¿Qué _no_ le
+   dice, que tendría que buscar en otro lugar?
+
+## Criterios de aceptación
+
+- Cada uno de los cinco ACs tiene al menos un caso de prueba mapeado — sin brechas.
+- La tabla de trazabilidad muestra claramente la cadena requisito/AC → caso de prueba →
+  resultado en ambas direcciones (podrías responder "¿qué cubre AC3?" y "¿qué verifica el
+  caso de prueba X?" con igual facilidad desde ella).
+- Las notas de candidatura a automatización dan una razón real por caso de prueba, no solo
+  "sí" o "no".
+- El párrafo final identifica honestamente una limitación real de la tabla tal como está
+  construida, no solo repite su contenido.
+
+## Pistas
+
+<details>
+<summary>Pista 1 — una forma razonable de tabla</summary>
+
+```text
+| Req/AC | Test Case         | Automated? | Last Result |
+|--------|--------------------|-----------|-------------|
+| AC1    | TC-401-01           | Yes        | Pass        |
+| AC2    | TC-401-02           | Yes        | Pass        |
+| AC3    | TC-401-03           | No (manual)| Not run yet |
+| AC4    | TC-401-04, TC-401-05| Partial    | Pass, Fail  |
+| AC5    | TC-401-06           | Yes        | Pass        |
+```
+
+</details>
+
+<details>
+<summary>Pista 2 — por qué AC3 (expiración del enlace) podría permanecer manual</summary>
+
+Probar una expiración real de 1 hora requiere manipular el tiempo/reloj del servidor
+(trabajo de infraestructura real, no siempre disponible) o esperar una hora completa en la
+propia prueba (poco práctico para CI) — este es un caso común y legítimo donde una prueba
+necesita soporte del backend para control de tiempo para automatizarse limpiamente, o
+permanece como una comprobación manual documentada hasta que ese soporte exista.
+
+</details>
+
+## Solución
+
+<details>
+<summary>Solución de referencia</summary>
+
+```text
+Test cases:
+
+TC-401-01: Password reset link is sent for a valid, registered email
+  Verifies: AC1
+TC-401-02: Password reset request for an unregistered email shows the generic
+  confirmation message (not an error)
+  Verifies: AC2
+TC-401-03: A password reset link expires after 1 hour
+  Verifies: AC3
+TC-401-04: An expired reset link shows a clear, actionable error
+  Verifies: AC4
+TC-401-05: An already-used reset link shows a clear, actionable error
+  Verifies: AC4
+TC-401-06: Setting a new password via a valid reset link enforces the signup password policy
+  Verifies: AC5
+
+Traceability table:
+
+| Req/AC | Test Case  | Automated?              | Last Result |
+|--------|------------|--------------------------|-------------|
+| AC1    | TC-401-01  | Yes                      | Pass        |
+| AC2    | TC-401-02  | Yes                      | Pass        |
+| AC3    | TC-401-03  | No — needs time control  | Not run yet |
+| AC4    | TC-401-04  | Yes                      | Pass        |
+| AC4    | TC-401-05  | Yes                      | Fail        |
+| AC5    | TC-401-06  | Yes                      | Pass        |
+
+Automation-candidacy notes:
+- TC-401-01, -02, -04, -05, -06: stable, deterministic, no time-dependent setup —
+  good automation candidates per the automation candidate checklist.
+- TC-401-03: automatable in principle, but only cleanly if the backend supports
+  injecting/mocking a shorter expiry window for tests; otherwise it stays a documented
+  manual check run periodically, not on every build.
+```
+
+<Callout type="qa-insight">
+  Observa que TC-401-05 está marcado como **Fallido** en este ejemplo — una tabla de trazabilidad
+  realista no es solo un plan estático, refleja el estado actual real. Esa única fila fallida es
+  exactamente lo que hace útil la tabla: un lector que la escanea sabe inmediatamente que AC4 tiene
+  una brecha real y actualmente sin resolver (el caso del "enlace ya usado"), sin necesitar buscar
+  primero en un rastreador de bugs separado.
+</Callout>
+
+**Respuesta a la tarea 4:** La tabla le dice inmediatamente a un lector _que_ AC2 falló y
+_qué_ caso de prueba específico lo detectó. **No** le dice _por qué_ falló, cuál fue el
+comportamiento observado real frente al esperado, o quién está investigando — ese detalle
+vive en el reporte de bug que el fallo debería haber generado (ver [Reporte de
+Bugs](/qa-process/bug-reporting)), al cual la tabla idealmente debería enlazar pero no
+reemplazar.
+
+</details>
+
+## Objetivos adicionales
+
+- Añade una cuarta columna, **Severidad**, y complétala según la guía de [Reporte de
+  Bugs](/qa-process/bug-reporting) para la fila que falló — practica la distinción entre
+  severidad y prioridad en un ejemplo concreto.
+- Si tienes acceso a una instancia gratuita de Jira (o una prueba), recrea esta estructura
+  usando incidencias de Jira y enlaces (o un plugin como Xray/Zephyr si está disponible) en
+  vez de una tabla plana, y anota qué añadió o quitó la herramienta respecto a tu versión
+  manual.
+
+## Checklist de autoevaluación
+
+<Checklist
+  id="m15-self-assessment"
+  items={[
+    'Cada criterio de aceptación tiene al menos un caso de prueba mapeado, sin brechas',
+    'La tabla soporta responder la pregunta de trazabilidad en ambas direcciones',
+    'Cada nota de candidatura a automatización da una razón real y específica',
+    'Puedo explicar qué le dice la tabla a un lector sobre un fallo y qué no',
+  ]}
+/>

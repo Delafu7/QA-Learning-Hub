@@ -1,0 +1,90 @@
+---
+title: 'Stage 1 — Automation Foundations'
+sidebar_position: 2
+description: When to automate, design patterns, test data strategy, and flakiness — the judgment layer underneath any automation tool.
+---
+
+import { milestones } from '@site/src/data/milestones';
+
+# Stage 1 — Automation Foundations
+
+<LevelBadge level="beginner" /> <TimeEstimate minutes={15} />
+
+**Goal.** Build the tool-agnostic judgment behind good automation — when it's actually
+worth it, how to structure tests so they stay maintainable, how to handle test data safely,
+and why flaky tests happen — before picking up any specific framework's syntax.
+
+**Typical duration.** 1–2 weeks — this stage is conceptually dense but syntax-light; most
+of the time goes into reading and thinking through trade-offs, not writing code.
+
+**Prerequisites.** [Stage 0 — Foundations](/roadmap/stage-0-foundations). Understanding
+_what_ good testing looks like has to come before _when to automate it_ — otherwise "when
+to automate" collapses into "automate everything," which this stage specifically argues
+against.
+
+## What you'll learn
+
+- [When to automate](/automation-foundations/when-to-automate) — and just as importantly,
+  when not to — using the [automation candidate
+  checklist](/automation-foundations/automation-candidate-checklist).
+- Core automation [design patterns](/automation-foundations/design-patterns) (page objects,
+  factories) that keep a growing suite maintainable.
+- [Determinism and flakiness](/automation-foundations/determinism-and-flakiness) — why
+  flaky tests happen and why "just add a retry" isn't a fix.
+- [Test data strategy](/automation-foundations/test-data-strategy) — isolation, uniqueness,
+  and avoiding cross-test contention.
+- [Test doubles and environments](/automation-foundations/test-doubles-and-environments) —
+  when a mock/stub/fake is the right call versus when it hides real risk.
+- The conceptual shape of [automation in CI](/automation-foundations/automation-in-ci) —
+  what a quality gate actually is, before you build one yourself in Stage 3–4.
+
+## Tools introduced
+
+Still none, deliberately — this track ([Test Automation
+Foundations](/automation-foundations)) is intentionally framework-agnostic, since these
+concepts apply whether you end up using Playwright, Cypress, Selenium, or anything else.
+Stage 2 is where a specific tool (Playwright) enters the picture, once this conceptual
+foundation is in place.
+
+## Milestones
+
+This stage doesn't have dedicated milestones of its own — its concepts get applied directly
+inside Stage 2's Playwright milestones (design patterns, test data isolation, and
+determinism all show up concretely once you're writing real Playwright tests). Treat Stage
+1 as required reading that pays off starting in the very next stage, not as a stage with
+nothing to show for it.
+
+## Portfolio deliverable
+
+None yet at this stage specifically — this stage's real deliverable is the judgment you'll
+demonstrate in Stage 2's portfolio piece, where design patterns and test data strategy
+become visible in actual code.
+
+## Readiness signals — you're ready for Stage 2 when
+
+<Checklist
+  id="stage-1-readiness"
+  items={[
+    'I can explain, for a specific test case, why it is or is not a good automation candidate',
+    'I can describe what a flaky test actually is and name at least two root causes beyond "the tool is unreliable"',
+    'I understand the trade-off between a real dependency and a test double, not just "mocking is good" or "mocking is bad"',
+    'I can explain what a quality gate is without yet having built one myself',
+  ]}
+/>
+
+## Common traps at this stage
+
+- **Trying to learn Playwright syntax before finishing this stage**, then retrofitting
+  design/data-strategy judgment onto a suite that's already grown without it — much harder
+  than building it in from the start.
+- **Treating "when to automate" as always "yes."** A disproportionate share of real-world
+  automation suites suffer specifically because someone automated something that didn't
+  actually need it, at the cost of maintaining something that provides little value.
+- **Underestimating flakiness as a topic.** It feels abstract before you've experienced it
+  firsthand — but it becomes one of the most time-costly problems in any real automation
+  suite, and the concepts here are much easier to absorb before you're debugging a flaky
+  test under deadline pressure.
+
+## Next stage
+
+[Stage 2 — Playwright Core](/roadmap/stage-2-playwright-core)

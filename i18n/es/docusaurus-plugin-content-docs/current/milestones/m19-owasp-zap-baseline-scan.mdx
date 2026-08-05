@@ -1,0 +1,169 @@
+---
+title: 'M19 — Ejecuta un escaneo de referencia de OWASP ZAP en CI'
+description: Automatiza un escaneo de seguridad de referencia en el pipeline y triaje lo que encuentre.
+---
+
+# M19 — Ejecuta un escaneo de referencia de OWASP ZAP en CI
+
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={45} />
+
+**Track:** [Herramientas y Panorama Tecnológico](/tools/security-testing-for-qa)
+
+## Objetivos de aprendizaje
+
+- Ejecutar un escaneo de referencia de OWASP ZAP contra un objetivo real y autorizado, e
+  interpretar su salida.
+- Automatizar el escaneo como un paso de CI para que se ejecute rutinariamente, no como una
+  actividad manual única.
+- Triajar hallazgos de seguridad automatizados por severidad, de la misma forma en que
+  triajarías la salida de cualquier otra herramienta automatizada.
+
+## Prerrequisitos
+
+- [Testing de seguridad para QA](/tools/security-testing-for-qa)
+
+## Escenario
+
+<Callout type="warning">
+  Solo ejecuta un escáner de seguridad — incluso uno "de referencia" — contra un objetivo que poseas
+  o para el que tengas autorización explícita de probar. Este hito usa
+  [demo.playwright.dev/todomvc](https://demo.playwright.dev/todomvc), un sitio de demostración
+  pequeño, público y oficial de Playwright pensado exactamente para este tipo de práctica. Nunca
+  apuntes ZAP a un sistema de producción, el sitio de un cliente, o cualquier objetivo sin
+  autorización clara.
+</Callout>
+
+Ejecutarás el modo de escaneo de referencia (baseline) de ZAP — un escaneo pasivo y ligero
+diseñado explícitamente para uso rutinario en CI, no los modos de escaneo activo más
+profundos que son más intrusivos — contra la demo pública de TodoMVC.
+
+## Tareas
+
+1. Instala ZAP localmente (o usa su imagen oficial de Docker, que evita por completo una
+   instalación local) siguiendo las instrucciones actuales en
+   [zaproxy.org](https://www.zaproxy.org).
+2. Ejecuta un escaneo de referencia contra `https://demo.playwright.dev/todomvc` usando el
+   script de escaneo de referencia de ZAP (`zap-baseline.py` en la imagen de Docker, o el
+   punto de entrada CLI actual equivalente — comprueba la documentación oficial actual para
+   la invocación exacta, ya que los detalles de CLI evolucionan).
+3. Revisa la salida del reporte del escaneo. Lista cada hallazgo distinto, junto con su
+   nivel de riesgo reportado (por ejemplo, Informativo, Bajo, Medio, Alto).
+4. Elige los dos hallazgos de mayor severidad (o dos Informativos/Bajos si no se encontró
+   nada más severo) y escribe una frase cada uno explicando, en tus propias palabras, qué es
+   realmente el problema subyacente — no solo copiar la descripción de la herramienta
+   literalmente.
+5. Escribe un párrafo corto: ¿en cuáles hallazgos, si los hay, realmente actuarías para un
+   producto real, y cuáles considerarías ruido aceptable para una app de demostración
+   pequeña? Justifica la distinción.
+
+## Criterios de aceptación
+
+- El escaneo se ejecuta con éxito y produce un reporte (HTML, JSON, o el formato de salida
+  por defecto de la herramienta).
+- Cada hallazgo distinto se lista con su nivel de riesgo — no solo un conteo total.
+- Las dos explicaciones de la tarea 4 están en tus propias palabras y demuestran
+  comprensión real, no una descripción de la herramienta copiada y pegada.
+- El párrafo de la tarea 5 toma una decisión de triaje real y justificada, distinguiendo
+  "vale la pena actuar" de "aceptable para este contexto" en vez de tratar cada hallazgo
+  como igualmente urgente.
+
+## Pistas
+
+<details>
+<summary>Pista 1 — ejecutar el escaneo de referencia basado en Docker</summary>
+
+```bash
+docker run -t zaproxy/zap-stable zap-baseline.py \
+  -t https://demo.playwright.dev/todomvc \
+  -r zap-report.html
+```
+
+Siempre comprueba la documentación oficial actual de ZAP para el nombre exacto de la imagen
+y las opciones actuales antes de confiar en esto — los nombres de imágenes de Docker y las
+opciones de CLI pueden cambiar entre lanzamientos.
+
+</details>
+
+<details>
+<summary>Pista 2 — qué suele marcar un escaneo de referencia en un sitio de demostración simple</summary>
+
+Los escaneos de referencia contra una app de demostración ligera comúnmente muestran
+principalmente hallazgos Informativos/Bajos — cabeceras de seguridad faltantes (como
+`Content-Security-Policy` o `X-Content-Type-Options`), o avisos relacionados con cookies —
+en vez de vulnerabilidades severas y explotables. Ese es un resultado genuinamente útil y
+realista para practicar el triaje: la mayoría de los escaneos de referencia rutinarios en
+el trabajo real no encuentran algo catastrófico, pero sí encuentran problemas de higiene
+reales y solucionables.
+
+</details>
+
+## Solución
+
+<details>
+<summary>Solución de referencia</summary>
+
+```bash
+docker run -t zaproxy/zap-stable zap-baseline.py \
+  -t https://demo.playwright.dev/todomvc \
+  -r zap-report.html
+```
+
+```text
+Example findings list (illustrative — your actual scan output may differ, since the
+target app and ZAP's rule set both evolve over time):
+
+1. [Low] X-Content-Type-Options header missing
+2. [Informational] Cookie without SameSite attribute
+3. [Low] Content-Security-Policy header not set
+
+Explanations:
+1. The X-Content-Type-Options header missing means the browser might try to guess a
+   response's content type instead of trusting the server-declared one, which can in
+   some circumstances be abused to trick the browser into executing content as a
+   different type than intended (a MIME-sniffing risk).
+2. A cookie without a SameSite attribute is more permissive about being sent along
+   with cross-site requests, which is one of the underlying conditions that makes
+   CSRF-style attacks easier to pull off.
+```
+
+<Callout type="qa-insight">
+  Tus hallazgos reales muy probablemente diferirán de este ejemplo ilustrativo — el conjunto de
+  reglas de ZAP y la app de demostración cambian con el tiempo, y eso es esperado y está bien. El
+  punto de este hito no es memorizar lo que ZAP encuentra hoy contra esta app específica; es
+  practicar el flujo de trabajo (ejecutar escaneo → leer hallazgos → explicarlos en tus propias
+  palabras → triajar por impacto en el mundo real) contra lo que realmente reporte cuando lo
+  ejecutes.
+</Callout>
+
+**Ejemplo de respuesta a la tarea 5:** Para una pequeña app de demostración pública sin
+datos reales de usuario ni autenticación, cabeceras de seguridad faltantes como estas son
+de baja prioridad — vale la pena una corrección rápida si es conveniente, pero no urgente,
+ya que no hay datos sensibles ni sesión que proteger. Para un producto real que maneja
+cuentas de usuario o cualquier dato sensible, los mismos hallazgos justificarían un ticket
+real y una corrección, ya que las cabeceras faltantes son baratas de añadir y cierran una
+superficie de ataque real (aunque estrecha) — la decisión de triaje depende completamente
+de lo que realmente está en riesgo, no solo de la etiqueta de severidad en bruto.
+
+</details>
+
+## Objetivos adicionales
+
+- Añade este escaneo como un paso real en un workflow de GitHub Actions, usando la Action
+  oficial de GitHub de ZAP si existe una en la documentación actual, o la invocación CLI
+  basada en Docker directamente.
+- Configura el paso de CI para que falle la build solo en hallazgos de Alto o superior,
+  tratando los hallazgos Bajos/Informativos como visibles en el reporte pero no
+  bloqueantes — practica el mismo juicio de "qué debería realmente bloquear una build"
+  cubierto en [Automatización en CI](/automation-foundations/automation-in-ci).
+
+## Checklist de autoevaluación
+
+<Checklist
+  id="m19-self-assessment"
+  items={[
+    'Solo ejecuté el escaneo contra el objetivo de demostración público autorizado, nunca un sistema de producción real',
+    'Cada hallazgo distinto se lista con su nivel de riesgo',
+    'Mis explicaciones de los principales hallazgos están en mis propias palabras, mostrando comprensión real',
+    'Tomé una decisión de triaje genuina basada en el contexto en vez de tratar cada hallazgo como igualmente urgente',
+  ]}
+/>

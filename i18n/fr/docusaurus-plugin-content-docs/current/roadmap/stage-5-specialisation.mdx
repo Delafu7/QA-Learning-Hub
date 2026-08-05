@@ -1,0 +1,126 @@
+---
+title: 'Étape 5 — Spécialisation'
+sidebar_position: 6
+description: Choisissez une direction pour approfondir, et complétez un capstone qui démontre un jugement stratégique de bout en bout.
+---
+
+import { milestones } from '@site/src/data/milestones';
+
+# Étape 5 — Spécialisation
+
+<LevelBadge level="advanced" /> <TimeEstimate minutes={15} />
+
+**Objectif.** Choisir une direction pour développer une véritable profondeur, plutôt que de
+rester généraliste indéfiniment, et démontrer une pensée stratégique de bout en bout avec un
+capstone qui combine tout le reste de la feuille de route.
+
+**Durée typique.** Continue — contrairement aux étapes précédentes, celle-ci ne « se
+termine » pas vraiment. Budgétez au moins 2–3 semaines pour le capstone lui-même, et traitez
+la spécialisation choisie comme un focus continu plutôt qu'une case à cocher.
+
+**Prérequis.** [Étape 4 — Outils et Pratique
+Professionnelle](/roadmap/stage-4-tools-and-professional-practice). Vous avez besoin de
+l'amplitude d'outils de l'Étape 4 pour faire un choix informé sur la spécialisation qui vous
+intéresse véritablement, plutôt que d'en choisir une à l'aveugle.
+
+## Ce que vous apprendrez
+
+Cette étape porte moins sur du nouveau contenu de site et plus sur **l'application de tout ce
+qui précède avec une véritable profondeur dans une direction**. Chemins de spécialisation
+courants à partir d'ici, chacun renvoyant vers l'endroit où vit déjà la base pertinente sur
+ce site :
+
+- **Ingénierie de performance** — approfondissez le [Testing de Charge, de Stress et de
+  Performance](/tools/load-and-performance-testing) : apprenez Gatling ou JMeter en plus de
+  k6, étudiez la conception de SLO et la planification de capacité au-delà de ce que couvre
+  le Jalon M17.
+- **Testing de sécurité** — approfondissez le [Testing de Sécurité pour
+  QA](/tools/security-testing-for-qa) : passez des scans de référence ZAP à une compréhension
+  en profondeur réelle des catégories du OWASP Top 10, et envisagez une certification de
+  testing de sécurité reconnue si ce chemin vous intéresse.
+- **Testing mobile/multiplateforme** — approfondissez le [Testing Entre Navigateurs et
+  Mobile](/tools/cross-browser-and-mobile) : apprenez Appium pour l'automatisation
+  d'applications natives, construisez une véritable expérience de laboratoire d'appareils ou
+  de grille cloud.
+- **SDET / architecture d'automatisation** — approfondissez la conception de suites à
+  l'échelle : étudiez comment les grandes organisations structurent des suites de plusieurs
+  centaines de tests, contribuez à un framework de testing open source, concentrez-vous sur
+  le [CI/CD](/tools/ci-cd-for-testing) et le [reporting/observabilité](/tools/reporting-and-observability)
+  à l'échelle.
+- **Leadership/stratégie QA** — approfondissez le [Processus et Métier de la QA](/qa-process)
+  et le côté organisationnel : comment construire une stratégie de test pour toute une ligne
+  de produit, comment faire croître et encadrer une équipe QA, comment défendre les
+  pratiques de qualité à travers une organisation.
+
+Aucun de ces chemins n'est exclusif, et il est tout à fait acceptable d'en explorer plusieurs
+avant de se fixer — le but de cette étape est une profondeur intentionnelle dans _au moins_
+une direction, pas un rétrécissement prématuré.
+
+## Outils introduits
+
+Ce dont votre direction choisie a besoin — délibérément non prescrit ici, puisque cela dépend
+entièrement du chemin que vous choisissez. Utilisez les pages de catégorie pertinentes des
+[Outils et Panorama Technologique](/tools) comme point de départ pour savoir quoi rechercher
+ensuite.
+
+## Jalons
+
+<ProgressTracker milestones={milestones.filter((m) => m.roadmapStage === 'stage-5')} />
+
+<MilestoneGrid>
+  {milestones
+    .filter((m) => m.roadmapStage === 'stage-5')
+    .map((milestone) => (
+      <MilestoneCard key={milestone.id} milestone={milestone} />
+    ))}
+</MilestoneGrid>
+
+Le jalon capstone ici ([M20](/milestones/m20-test-strategy-capstone)) est délibérément large
+plutôt que spécifique à une spécialisation — il est conçu pour prouver que vous pouvez
+synthétiser _tout_ de la feuille de route en un seul artefact stratégique cohérent, quelle
+que soit la direction dans laquelle vous vous spécialisez ensuite.
+
+## Livrable de portfolio
+
+Votre document de stratégie de test complété du [Jalon
+M20](/milestones/m20-test-strategy-capstone), plus un second artefact plus petit spécifique à
+votre direction de spécialisation choisie (un rapport de test de charge plus approfondi, un
+écrit de triage de scan de sécurité, une suite de tests mobile, une contribution open source,
+ou une étude de cas écrite sur le processus d'équipe — selon ce qui convient au chemin que
+vous avez choisi). Ensemble, cette paire montre à la fois l'amplitude (le capstone) et une
+profondeur véritable (la pièce de spécialisation), ce qui est exactement ce qu'un responsable
+du recrutement pour un rôle de niveau intermédiaire à senior évalue réellement.
+
+## Signaux de préparation — vous avez terminé la feuille de route quand
+
+<Checklist
+  id="stage-5-readiness"
+  items={[
+    'Ma stratégie de test capstone fait de vrais compromis défendables avec lesquels une personne raisonnable pourrait être en désaccord — pas une checklist générique',
+    "Je peux expliquer pourquoi j'ai choisi ma direction de spécialisation et ce que j'aborderais ensuite à l'intérieur",
+    "J'ai au moins un artefact par domaine de spécialisation dans lequel je revendique une compétence, pas juste une affirmation",
+    "Je peux guider quelqu'un à travers tout mon parcours de l'Étape 0 jusqu'ici et expliquer ce qui a changé dans ma façon de penser le testing, pas juste quels outils j'ai appris",
+  ]}
+/>
+
+## Pièges courants à cette étape
+
+- **Essayer de se spécialiser dans tout à la fois**, finissant superficiel dans cinq
+  directions au lieu de véritablement profond dans une — le but de cette étape est un choix
+  délibéré, pas plus d'amplitude.
+- **Traiter le capstone comme une formalité à compléter rapidement.** Il est conçu pour être
+  l'artefact le plus démontrable de tout votre parcours à travers cette feuille de route —
+  y investir du temps réel rapporte de façon disproportionnée en entretien.
+- **S'arrêter ici et considérer l'apprentissage comme « terminé ».** Cette étape est
+  intentionnellement ouverte — les outils et pratiques de testing continuent d'évoluer (voir
+  la convention « dernière révision » à travers le parcours [Outils et Panorama
+  Technologique](/tools)), et la spécialisation véritable est une pratique continue, pas un
+  jalon que vous complétez une fois.
+
+## Vous avez atteint la fin de la feuille de route structurée
+
+À partir d'ici, continuez à approfondir votre spécialisation choisie, revisitez
+périodiquement les [Anti-patrons de l'Apprentissage](/roadmap/anti-patterns-of-learning)
+comme vérification de bon sens, et envisagez [Portfolio et Recherche d'Emploi](/roadmap/portfolio-and-job-search)
+si vous n'avez pas encore commencé à appliquer ce que vous avez construit vers de véritables
+opportunités.

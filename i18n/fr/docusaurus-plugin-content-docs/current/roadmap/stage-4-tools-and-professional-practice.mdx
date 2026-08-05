@@ -1,0 +1,110 @@
+---
+title: 'Étape 4 — Outils et Pratique Professionnelle'
+sidebar_position: 5
+description: Le panorama d'outils plus large — gestion de tests, testing de charge, sécurité, résilience — et les pratiques professionnelles qu'attendent les vraies équipes.
+---
+
+import { milestones } from '@site/src/data/milestones';
+
+# Étape 4 — Outils et Pratique Professionnelle
+
+<LevelBadge level="advanced" /> <TimeEstimate minutes={15} />
+
+**Objectif.** Compléter votre ensemble de compétences avec le panorama d'outils plus large
+qu'un rôle QA/SDET touche réellement au-delà de Playwright lui-même — gestion de tests et
+traçabilité, testing de charge, scan de sécurité, résilience réseau — et pratiquer les
+compétences spécifiques et pertinentes pour le travail que sont la publication de résultats
+et le raisonnement sur le choix d'outils.
+
+**Durée typique.** 3–4 semaines — cette étape échange un peu de profondeur de codage pratique
+contre de l'amplitude, puisque l'objectif est un jugement informé à travers de nombreuses
+catégories d'outils, pas la maîtrise de chacune.
+
+**Prérequis.** [Étape 3 — Playwright Avancé et Testing
+d'APIs](/roadmap/stage-3-advanced-and-api-testing). Les outils introduits ici (testing de
+charge, scan de sécurité, publication en CI) s'appuient directement sur la base de CI et de
+testing d'API de l'Étape 3.
+
+## Ce que vous apprendrez
+
+- L'ensemble du parcours [Outils et Panorama Technologique](/tools) : [gestion de tests, ALM
+  et traçabilité](/tools/test-management-alm-traceability), [testing de charge, de stress et
+  de performance](/tools/load-and-performance-testing), [testing de réseau, connectivité et
+  résilience](/tools/network-and-resilience-testing), [testing de sécurité pour
+  QA](/tools/security-testing-for-qa), [outillage d'accessibilité](/tools/accessibility-tooling),
+  [outils de régression visuelle](/tools/visual-regression-testing), [données de test et
+  environnements](/tools/test-data-and-environments), [plateformes CI/CD](/tools/ci-cd-for-testing),
+  [reporting et observabilité](/tools/reporting-and-observability), [BDD et
+  collaboration](/tools/bdd-and-collaboration), et [testing low-code/assisté par
+  IA](/tools/low-code-and-ai-assisted-testing).
+- Comment réellement [publier des résultats automatisés vers un outil de gestion de
+  tests](/tools/publishing-automated-results) — une compétence d'intégration concrète et
+  pratiquée, pas seulement une connaissance conceptuelle.
+- [Ce que l'industrie demande réellement](/tools/what-the-industry-actually-asks-for) —
+  comment lire la liste d'outils d'une vraie offre d'emploi par rapport à ce qui est
+  réellement quasi universel versus situationnel.
+- Un processus de décision pour évaluer et choisir un outil, plutôt que de recourir par
+  défaut à ce qu'utilisait une équipe précédente.
+
+## Outils introduits
+
+Toute cette étape porte sur l'amplitude d'outils : **k6** (testing de charge), **OWASP
+ZAP** (scan de sécurité de référence), l'**API d'un outil de gestion de tests** (pour publier
+des résultats), et une familiarité conceptuelle avec le reste des catégories du parcours
+[Outils et Panorama](/tools) — vous n'êtes pas censé devenir expert dans tous, mais savoir ce
+que chaque catégorie résout et quand y recourir.
+
+## Jalons
+
+<ProgressTracker milestones={milestones.filter((m) => m.roadmapStage === 'stage-4')} />
+
+<MilestoneGrid>
+  {milestones
+    .filter((m) => m.roadmapStage === 'stage-4')
+    .map((milestone) => (
+      <MilestoneCard key={milestone.id} milestone={milestone} />
+    ))}
+</MilestoneGrid>
+
+## Livrable de portfolio
+
+Une courte étude de cas écrite (une page) couvrant l'un des jalons de cette étape avec plus
+de profondeur que le jalon lui-même ne le requiert — par exemple, votre [test de charge k6
+avec un SLO défini](/milestones/m17-load-test-with-slo), incluant le raisonnement derrière
+vos chiffres de SLO spécifiques et ce que vous feriez différemment à 10x l'échelle. Ce type
+d'artefact démontre à la fois l'amplitude d'outils _et_ le jugement pour raisonner sur les
+compromis, ce qui est exactement ce qui différencie un candidat QA/SDET senior de quelqu'un
+qui a juste utilisé beaucoup d'outils.
+
+## Signaux de préparation — vous êtes prêt pour l'Étape 5 quand
+
+<Checklist
+  id="stage-4-readiness"
+  items={[
+    "Je peux expliquer, pour au moins cinq catégories d'outils, quel problème elles résolvent et une raison honnête de ne pas les adopter prématurément",
+    "J'ai réellement publié des résultats de tests automatisés vers un outil de gestion de tests (réel ou simulé) via une API, pas juste lu à ce sujet",
+    "Je peux définir un SLO concret et numérique avant d'écrire un test de charge, pas après",
+    "Je peux lire une vraie offre d'emploi QA/SDET et identifier lesquelles de ses exigences sont quasi universelles versus spécifiques à ce rôle",
+  ]}
+/>
+
+## Pièges courants à cette étape
+
+- **Essayer de devenir profondément expert dans chaque catégorie d'outil à la fois.** Cette
+  étape porte délibérément sur l'amplitude et le jugement — la profondeur dans un domaine
+  spécifique est ce à quoi sert l'Étape 5, une fois que vous avez identifié quelle direction
+  vous intéresse véritablement.
+- **Adopter un outil parce qu'il est couvert ici, sans un véritable besoin motivant
+  l'adoption.** Chaque page du parcours [Outils et Panorama
+  Technologique](/tools) est explicite à ce sujet : un outil amplifie une pratique existante,
+  il n'en crée pas une.
+- **Sauter les jalons de sécurité et de testing de charge en se disant « ce n'est pas
+  vraiment mon travail ».** Une compréhension de base des deux est de plus en plus attendue
+  même dans des rôles QA généralistes, selon [Ce que l'Industrie Demande
+  Réellement](/tools/what-the-industry-actually-asks-for) — vous n'avez pas besoin de
+  devenir spécialiste, mais une véritable exposition pratique (pas juste de la lecture) fait
+  une vraie différence en entretien.
+
+## Étape suivante
+
+[Étape 5 — Spécialisation](/roadmap/stage-5-specialisation)

@@ -1,0 +1,172 @@
+---
+title: 'M17 — Design and run a load test with an SLO defined first'
+description: Define a concrete SLO before touching k6, then build a load test that actually verifies it.
+---
+
+# M17 — Design and run a load test with an SLO defined first
+
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={60} />
+
+**Track:** [Tools & Technology Landscape](/tools/load-and-performance-testing)
+
+## Learning objectives
+
+- Write a concrete, testable Service Level Objective before writing any load-testing code.
+- Translate an SLO into k6 thresholds that actually fail the test run when violated.
+- Distinguish a load test that verifies something from one that merely produces numbers.
+
+## Prerequisites
+
+- [Load, Stress & Performance Testing](/tools/load-and-performance-testing)
+- [HTTP Fundamentals](/api-testing/http-fundamentals)
+
+## Scenario
+
+You're asked to load-test the public [jsonplaceholder.typicode.com](https://jsonplaceholder.typicode.com)
+API's `/posts` endpoint ahead of an anticipated traffic increase. You have no SLO yet —
+writing one is the first and most important part of this exercise, not an afterthought
+after the script is done.
+
+You'll need [k6](https://k6.io) installed locally to run this milestone's script.
+
+## Tasks
+
+1. Before writing any k6 code, write a concrete SLO in the form: "p(95) latency under
+   **_ ms, at _** virtual users sustained for **_, with an error rate under _**%." Pick
+   real, defensible numbers and write one sentence justifying each.
+2. Write a k6 script that ramps up to your target virtual-user count, sustains it for a
+   short duration (2–3 minutes is enough for this exercise), and makes `GET` requests
+   against `https://jsonplaceholder.typicode.com/posts`.
+3. Add k6 `thresholds` that encode your SLO directly — the test run itself should
+   **fail** (nonzero exit code) if the SLO isn't met, not just print a number for a human to
+   eyeball.
+4. Run the script and capture the actual results.
+5. Write a short paragraph: did the SLO pass or fail, and — regardless of which — what would
+   your next action be as the person responsible for this API's reliability?
+
+## Acceptance criteria
+
+- The SLO is written down **before** the k6 script, with a real number and a one-sentence
+  justification for each part (latency, concurrency, duration, error rate) — not "as fast as
+  possible" or another vague target.
+- The k6 script actually ramps virtual users up (not a flat, instant jump to full load) and
+  sustains them for a defined duration.
+- `thresholds` are configured so the script's exit code reflects whether the SLO was met,
+  without needing to manually read the summary output to know pass/fail.
+- The final paragraph states a concrete result and a concrete next action, not a restatement
+  of the numbers.
+
+## Hints
+
+<details>
+<summary>Hint 1 — a reasonable SLO for a simple public read endpoint</summary>
+
+Something like: "p(95) latency under 800ms, at 20 virtual users sustained for 2 minutes,
+with an error rate under 1%." The specific numbers matter less than that you can justify
+each one — e.g. "800ms because that's roughly the threshold where users perceive a page as
+slow" or "20 VUs because that's our current peak concurrent traffic plus a 2x safety
+margin."
+
+</details>
+
+<details>
+<summary>Hint 2 — k6 threshold syntax</summary>
+
+```js
+export const options = {
+  thresholds: {
+    http_req_duration: ['p(95)<800'],
+    http_req_failed: ['rate<0.01'],
+  },
+};
+```
+
+`http_req_failed` is k6's built-in metric for the proportion of requests that errored
+(non-2xx/3xx or a network-level failure).
+
+</details>
+
+## Solution
+
+<details>
+<summary>Reference solution</summary>
+
+```text
+SLO: p(95) latency under 800ms, at 20 virtual users sustained for 2 minutes, with an
+error rate under 1%.
+
+Justification:
+- 800ms: the widely-cited threshold above which users start perceiving a page/action
+  as noticeably slow.
+- 20 VUs: models a realistic peak concurrent load for this exercise's assumed traffic
+  scale, with headroom.
+- 2 minutes sustained: long enough to catch degradation under sustained (not just
+  instantaneous burst) load, short enough to keep the exercise practical.
+- <1% error rate: near-zero tolerance is reasonable for a simple read-only GET endpoint
+  with no write contention to cause legitimate failures.
+```
+
+```js
+// load-test.js
+import http from 'k6/http';
+import { sleep } from 'k6';
+
+export const options = {
+  stages: [
+    { duration: '30s', target: 20 }, // ramp up
+    { duration: '2m', target: 20 }, // sustain
+    { duration: '15s', target: 0 }, // ramp down
+  ],
+  thresholds: {
+    http_req_duration: ['p(95)<800'],
+    http_req_failed: ['rate<0.01'],
+  },
+};
+
+export default function () {
+  http.get('https://jsonplaceholder.typicode.com/posts');
+  sleep(1);
+}
+```
+
+```bash
+k6 run load-test.js
+```
+
+<Callout type="qa-insight">
+  The ramp-up/ramp-down stages aren't decoration — a load test that jumps instantly to full
+  concurrency conflates "can the system handle sustained load" with "can it handle a sudden spike,"
+  two different questions covered separately in [Load, Stress & Performance
+  Testing](/tools/load-and-performance-testing). This script is scoped to the load-testing question;
+  a genuine spike/stress test would be a deliberately different, separate script.
+</Callout>
+
+**Example answer to task 5:** "The SLO passed — p(95) came in at 340ms against a jsonplaceholder.typicode.com
+that's a lightweight, well-provisioned demo API, well under the 800ms target, with 0% errors.
+As the person responsible for reliability, my next action would be to re-run this same
+script against a staging environment that actually mirrors production infrastructure and
+data volume, since a public demo API's headroom doesn't tell me anything about my own
+system's real capacity."
+
+</details>
+
+## Stretch goals
+
+- Add a second `thresholds` entry scoped to just the ramp-up phase using k6's tag-based
+  threshold scoping, to check that even the ramp-up period doesn't spike latency
+  disproportionately.
+- Re-run the same script at 2x and 4x your original virtual-user count (without changing the
+  thresholds) and note at what point, if any, the SLO starts failing — this is the
+  beginning of a genuine stress test, distinct from the load test itself.
+
+## Self-assessment checklist
+
+<Checklist
+  id="m17-self-assessment"
+  items={[
+    'I wrote a concrete, numeric SLO before writing any k6 code, with justification for each part',
+    'The script ramps up and sustains load rather than jumping instantly to full concurrency',
+    'The thresholds make the script exit non-zero when the SLO is violated, not just print a number',
+    'I can state a concrete next action based on the actual result, not just repeat the numbers',
+  ]}
+/>

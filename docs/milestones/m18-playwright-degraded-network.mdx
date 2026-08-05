@@ -1,0 +1,180 @@
+---
+title: 'M18 — Test a Playwright flow under degraded network conditions'
+description: Simulate slow and intermittent connectivity and verify the app degrades gracefully.
+---
+
+# M18 — Test a Playwright flow under degraded network conditions
+
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={40} />
+
+**Track:** [Tools & Technology Landscape](/tools/network-and-resilience-testing)
+
+## Learning objectives
+
+- Use Playwright's route-based mechanisms to simulate slow and intermittently-failing
+  network conditions, not just fully-mocked responses.
+- Distinguish testing "the network is slow" from testing "the API returned an error" — two
+  different, complementary concerns.
+- Verify a loading state actually appears and resolves correctly, instead of assuming it
+  does.
+
+## Prerequisites
+
+- [Network, Connectivity & Resilience Testing](/tools/network-and-resilience-testing)
+- [Network Interception and Mocking](/playwright/level-3-advanced/network-interception)
+
+## Scenario
+
+Use [demo.playwright.dev/api-mocking](https://demo.playwright.dev/api-mocking/) — the same
+official Playwright demo app used in [Milestone M08](/milestones/m08-mock-api-error-state),
+which fetches a fruit list from `api/v1/fruits`. This time, instead of mocking an error
+response, you'll simulate the API being **slow** and, separately, **intermittently
+failing**, since those are different real-world conditions from a clean error.
+
+## Tasks
+
+1. Run the app normally (no interception) and note how long the fruit list normally takes to
+   appear and whether there's a visible loading indicator.
+2. Write a test that delays the `**/api/v1/fruits` response by several seconds (using
+   `route.fulfill` after an artificial delay, or `route.fetch()` with a manual delay before
+   fulfilling) and verify a loading state is visible **while** the delay is happening, and
+   that the real data eventually appears once the delay resolves.
+3. Write a second test that simulates an intermittent failure: the **first** request to
+   `**/api/v1/fruits` fails (or times out), and verify what the app does — does it retry, or
+   does it get stuck with no data and no visible error, and never recovers? Observe and
+   record the actual behavior rather than assuming.
+4. Based on what you observed in task 3, write one paragraph: is this a bug worth reporting?
+   If so, sketch a one-paragraph bug report per the [Bug Reporting](/qa-process/bug-reporting)
+   format; if not, explain why the observed behavior is acceptable.
+
+## Acceptance criteria
+
+- The delayed-response test asserts on the loading state being visible during the delay,
+  not just on the final data appearing (the sequencing matters, not just the end state).
+- The delayed-response test uses a real wait condition (a web-first assertion, or
+  `waitForResponse`) rather than `waitForTimeout` to synchronize with the delay.
+- The intermittent-failure test accurately reflects what you actually observed the app
+  doing (not an assumption), and the test asserts on that real, observed behavior.
+- Task 4's paragraph makes a genuine, justified call — not a reflexive "yes it's a bug" or
+  "no it's fine" without reasoning.
+
+## Hints
+
+<details>
+<summary>Hint 1 — delaying a response without a real network</summary>
+
+```ts
+await page.route('**/api/v1/fruits', async (route) => {
+  await new Promise((resolve) => setTimeout(resolve, 3000)); // simulate 3s latency
+  await route.fulfill({ json: [{ name: 'Strawberry', id: 3 }] });
+});
+```
+
+</details>
+
+<details>
+<summary>Hint 2 — failing only the first request, succeeding after</summary>
+
+```ts
+let requestCount = 0;
+await page.route('**/api/v1/fruits', async (route) => {
+  requestCount++;
+  if (requestCount === 1) {
+    await route.abort('failed'); // simulate the first attempt failing
+  } else {
+    await route.fulfill({ json: [{ name: 'Strawberry', id: 3 }] });
+  }
+});
+```
+
+If the app never makes a second request at all, `requestCount` will stay at `1` — that fact
+itself is a useful, assertable signal about whether the app retries.
+
+</details>
+
+## Solution
+
+<details>
+<summary>Reference solution</summary>
+
+```ts
+import { test, expect } from '@playwright/test';
+
+test('shows a loading state while the fruits request is slow, then resolves', async ({ page }) => {
+  await page.route('**/api/v1/fruits', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 3000));
+    await route.fulfill({ json: [{ name: 'Strawberry', id: 3 }] });
+  });
+
+  await page.goto('https://demo.playwright.dev/api-mocking/');
+
+  // Assert the loading state appears while the delayed response is pending.
+  // (Exact locator depends on what the app actually renders during loading —
+  // discover this via task 1's exploration.)
+  await expect(page.getByText(/loading/i)).toBeVisible();
+
+  // Web-first assertion waits out the delay automatically, no waitForTimeout needed.
+  await expect(page.getByText('Strawberry')).toBeVisible();
+});
+
+test('records app behavior when the first fruits request fails', async ({ page }) => {
+  let requestCount = 0;
+  await page.route('**/api/v1/fruits', async (route) => {
+    requestCount++;
+    if (requestCount === 1) {
+      await route.abort('failed');
+    } else {
+      await route.fulfill({ json: [{ name: 'Strawberry', id: 3 }] });
+    }
+  });
+
+  await page.goto('https://demo.playwright.dev/api-mocking/');
+  await page.waitForTimeout(2000); // observation window only, not used for assertion timing
+
+  // Document the actually-observed outcome — adjust to match what you saw in task 3.
+  expect(requestCount).toBe(1); // e.g.: the app never retried
+});
+```
+
+<Callout type="qa-insight">
+  The second test's brief `waitForTimeout` is used only to give the app a fixed observation window
+  before checking `requestCount` — it is *not* being used to synchronize with an expected UI state
+  (the anti-pattern this site warns against elsewhere), since there's no specific end-state being
+  waited for here, just "has enough time passed to know whether a retry happened." If the app *did*
+  retry, replace this with a proper web-first assertion on the retried request or the resulting UI
+  state instead.
+</Callout>
+
+**Example answer to task 4:** If `requestCount` stayed at `1` and the app shows no fruits
+and no visible error after the first request fails — that's a real, reportable bug: a
+transient network blip (extremely common in real usage, especially mobile) permanently
+breaks the page with no recovery path and no user-facing explanation. A one-paragraph bug
+report: _"Summary: fruit list never loads after a single failed network request, with no
+retry and no error message. Steps: intercept/simulate a failure on the first
+`api/v1/fruits` call, load the page. Expected: either an automatic retry, or a visible error
+state with a manual retry option. Actual: blank list, no error shown, page never recovers
+even though subsequent requests would succeed. Severity: high — this is a common, realistic
+network condition, and there's no error stated in the affected user's account, so it can't be self-diagnosed by them."_
+
+</details>
+
+## Stretch goals
+
+- Add a third test that uses Playwright's `context.setOffline(true)` to simulate a fully
+  offline browser rather than a single failed request, and compare the app's behavior to the
+  single-request-failure case.
+- If your own exploration found the app retries automatically, write a test that verifies
+  the retry happens within a reasonable time bound, using a web-first assertion rather than
+  a fixed sleep.
+
+## Self-assessment checklist
+
+<Checklist
+  id="m18-self-assessment"
+  items={[
+    'The delayed-response test asserts on the loading state, not just the final data',
+    'No waitForTimeout is used to synchronize with an expected UI state (only, if at all, as a bounded observation window)',
+    'The intermittent-failure test reflects actual observed app behavior, not an assumption',
+    'I made a genuine, reasoned call on whether the observed behavior is a reportable bug',
+  ]}
+/>

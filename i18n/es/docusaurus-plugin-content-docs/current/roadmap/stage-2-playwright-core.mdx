@@ -1,0 +1,101 @@
+---
+title: 'Etapa 2 — Núcleo de Playwright'
+sidebar_position: 3
+description: Orientación, mecánica esencial, y estructurar una suite real — Playwright Niveles 0 al 2.
+---
+
+import { milestones } from '@site/src/data/milestones';
+
+# Etapa 2 — Núcleo de Playwright
+
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={15} />
+
+**Objetivo.** Volverte genuinamente productivo escribiendo pruebas de Playwright reales y
+mantenibles: locators fiables, comportamiento de espera correcto, y una suite estructurada
+con fixtures y configuración en vez de configuración copiada y pegada en cada archivo.
+
+**Duración típica.** 3–5 semanas — esta es la primera etapa con codificación práctica
+sustancial, y la lista de hitos está deliberadamente cargada al principio ya que la
+mecánica se aprende mejor haciendo.
+
+**Prerrequisitos.** [Etapa 1 — Fundamentos de
+Automatización](/roadmap/stage-1-automation-foundations). Los conceptos de patrones de
+diseño y datos de prueba de la Etapa 1 aplican directa e inmediatamente una vez que estás
+escribiendo fixtures y page objects reales en esta etapa.
+
+## Qué aprenderás
+
+- [Qué es Playwright](/playwright/level-0-orientation/what-is-playwright) y cómo difiere de
+  otras herramientas de automatización, [instalación y
+  estructuración](/playwright/level-0-orientation/installation-and-scaffolding), y
+  [Codegen, Modo UI, y Trace
+  Viewer](/playwright/level-0-orientation/codegen-ui-mode-trace-viewer).
+- [Locators](/playwright/level-1-core-mechanics/locators) — locators basados en
+  rol/etiqueta/texto como el valor por defecto, no CSS/XPath.
+- [Auto-espera y accionabilidad](/playwright/level-1-core-mechanics/auto-waiting-and-actionability)
+  — por qué Playwright rara vez necesita sleeps explícitos, y qué significa realmente
+  "accionable".
+- [Aserciones](/playwright/level-1-core-mechanics/assertions) web-first y [manejo de
+  elementos](/playwright/level-1-core-mechanics/handling-elements) que no se comportan como
+  contenido estático simple (menús desplegables, subida de archivos, iframes).
+- [`playwright.config.ts` en profundidad](/playwright/level-2-structuring-a-suite/playwright-config)
+  — proyectos, navegadores, timeouts, reintentos, y reporteros.
+- [Fixtures y hooks](/playwright/level-2-structuring-a-suite/fixtures-and-hooks),
+  [organización de tests](/playwright/level-2-structuring-a-suite/test-organisation)
+  (etiquetas, `test.step`, agrupación), y [autenticación](/playwright/level-2-structuring-a-suite/authentication)
+  vía `storageState` en vez de iniciar sesión por la interfaz en cada prueba.
+
+## Herramientas introducidas
+
+**Playwright** en sí — instalación, el ejecutor de pruebas, Codegen, Modo UI, y el Trace
+Viewer. Esta es la primera etapa donde estás escribiendo y ejecutando pruebas automatizadas
+reales.
+
+## Hitos
+
+<ProgressTracker milestones={milestones.filter((m) => m.roadmapStage === 'stage-2')} />
+
+<MilestoneGrid>
+  {milestones
+    .filter((m) => m.roadmapStage === 'stage-2')
+    .map((milestone) => (
+      <MilestoneCard key={milestone.id} milestone={milestone} />
+    ))}
+</MilestoneGrid>
+
+## Entrega de portafolio
+
+Una suite de Playwright pequeña y real (3–8 pruebas) contra una app de demostración pública
+o un proyecto personal, estructurada con una configuración de autenticación basada en
+fixtures ([Hito M07](/milestones/m07-fixture-based-auth)) y locators basados en rol en todo
+momento — subida a un repositorio público de GitHub con un README corto explicando qué
+cubre. Esto es genuinamente mostrable en una entrevista en esta etapa, incluso antes del
+material más avanzado de la Etapa 3.
+
+## Señales de preparación — estás listo para la Etapa 3 cuando
+
+<Checklist
+  id="stage-2-readiness"
+  items={[
+    'Uso locators basados en rol/etiqueta/texto por defecto sin tener que pensarlo, y solo recurro a data-testid cuando no existe nada semántico',
+    'Nunca he necesitado waitForTimeout para hacer pasar una prueba que se sentía inestable',
+    'Puedo construir una fixture personalizada desde cero, incluyendo una con alcance de worker, y explicar por qué elegí ese alcance',
+    'Mi suite se autentica una vez vía storageState en vez de iniciar sesión por la interfaz en cada prueba',
+  ]}
+/>
+
+## Trampas comunes en esta etapa
+
+- **Recurrir a selectores CSS "solo esta vez" bajo presión de tiempo**, y nunca volver a
+  arreglarlo — ver [Locators](/playwright/level-1-core-mechanics/locators) para por qué esto
+  se acumula en un problema de mantenimiento a través de una suite en crecimiento.
+- **Recurrir a `waitForTimeout` como primer instinto** en vez de diagnosticar qué es lo que
+  la auto-espera de Playwright no está ya manejando — casi siempre resoluble con una
+  condición de espera adecuada en su lugar.
+- **Saltarse el Trace Viewer** porque una prueba "solo necesita una corrección rápida."
+  Construir el hábito de recurrir a él temprano rinde enormes frutos una vez que llegues al
+  material de triaje de inestabilidad de la Etapa 3–4.
+
+## Siguiente etapa
+
+[Etapa 3 — Playwright Avanzado y Testing de APIs](/roadmap/stage-3-advanced-and-api-testing)

@@ -117,6 +117,7 @@ const config: Config = {
           title: 'Learn',
           items: [
             { label: 'Getting started', to: '/getting-started' },
+            { label: 'Learning roadmap', to: '/roadmap' },
             { label: 'Playwright track', to: '/playwright' },
             { label: 'Milestones', to: '/milestones' },
           ],
@@ -134,8 +135,8 @@ const config: Config = {
           items: [
             { label: 'GitHub', href: 'https://github.com/Delafu7/QA-Learning-Hub' },
             {
-              label: 'Roadmap',
-              href: 'https://github.com/Delafu7/QA-Learning-Hub/blob/main/ROADMAP.md',
+              label: 'Content backlog',
+              href: 'https://github.com/Delafu7/QA-Learning-Hub/blob/main/CONTENT-BACKLOG.md',
             },
           ],
         },

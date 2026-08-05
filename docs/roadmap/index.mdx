@@ -1,0 +1,108 @@
+---
+title: Learning Roadmap
+description: A full-journey map from "what is a test case" to a chosen specialisation, tying together every track and milestone on this site.
+---
+
+# Learning Roadmap
+
+<LevelBadge level="beginner" /> <TimeEstimate minutes={15} />
+
+**Learning objectives.** Understand how the individual tracks and milestones on this site
+fit into one coherent progression, identify which stage matches where you are right now,
+and know how to use the roadmap without treating it as a rigid, one-size-fits-all schedule.
+
+## Why this exists
+
+The rest of this site is organized by **topic** — Testing Fundamentals, Playwright, API
+Testing, Tools & Technology Landscape, and so on — because that's the right shape for
+looking something up or going deep on one subject. This section is organized by
+**progression** instead: what to learn in what order if you're starting from relatively
+little QA/testing background and want to reach a genuinely employable, specialized skill
+set.
+
+Every stage here points back to specific existing tracks and milestones — this isn't
+duplicate content, it's a sequencing layer on top of what already exists on the site.
+
+## The full journey
+
+```mermaid
+flowchart TD
+    S0[Stage 0<br/>Foundations] --> S1[Stage 1<br/>Automation Foundations]
+    S1 --> S2[Stage 2<br/>Playwright Core]
+    S2 --> S3[Stage 3<br/>Playwright Advanced<br/>and API Testing]
+    S3 --> S4[Stage 4<br/>Tools and<br/>Professional Practice]
+    S4 --> S5[Stage 5<br/>Specialisation]
+
+    S0 -.covers.-> TF[Testing Fundamentals<br/>QA Process and Craft]
+    S1 -.covers.-> AF[Test Automation<br/>Foundations]
+    S2 -.covers.-> PW1[Playwright Levels 0-2]
+    S3 -.covers.-> PW2[Playwright Levels 3-4<br/>API Testing]
+    S4 -.covers.-> TL[Tools and Technology<br/>Landscape, CI/CD]
+    S5 -.covers.-> SP[A chosen specialisation:<br/>performance, security,<br/>mobile, leadership]
+```
+
+The stages are sequential by design — each one assumes the judgment built in the previous
+one — but that doesn't mean rigid gatekeeping. If you already have solid QA fundamentals
+from real work experience, skim Stage 0 and confirm the gaps rather than working through it
+as if new; if you're a developer picking up testing skills, you may already be comfortable
+with parts of Stage 1 and Stage 2's tooling mechanics but genuinely new to Stage 0's testing
+theory.
+
+## Skills matrix
+
+A different view of the same journey: which competency areas develop at which stage. Use
+this to spot-check where you already have strength (and can move faster) versus where
+you're genuinely starting from zero.
+
+| Competency area                    | Stage 0 | Stage 1 | Stage 2 | Stage 3 | Stage 4 | Stage 5 |
+| ---------------------------------- | :-----: | :-----: | :-----: | :-----: | :-----: | :-----: |
+| Testing theory & design techniques |   ●●●   |    ●    |    ○    |    ○    |    ○    |    ○    |
+| QA process & collaboration         |   ●●●   |    ●    |    ○    |    ●    |    ●    |   ●●    |
+| Automation judgment (when/what)    |    ○    |   ●●●   |   ●●    |   ●●    |    ●    |    ●    |
+| Playwright mechanics               |    ○    |    ○    |   ●●●   |   ●●    |    ●    |    ○    |
+| CI/CD & suite operation            |    ○    |    ●    |    ●    |   ●●    |   ●●●   |    ●    |
+| API testing                        |    ○    |    ○    |    ○    |   ●●●   |    ●    |    ●    |
+| Tooling landscape breadth          |    ○    |    ○    |    ○    |    ○    |   ●●●   |   ●●    |
+| Specialised depth (chosen area)    |    ○    |    ○    |    ○    |    ○    |    ○    |   ●●●   |
+
+○ = not yet introduced · ● = introduced · ●● = developed · ●●● = primary focus of this
+stage
+
+## How to use this roadmap
+
+- **Read your current stage's page fully** before starting its milestones — each stage page
+  states its goal, prerequisites, what you'll learn, which tools it introduces, its
+  milestones, a suggested portfolio deliverable, readiness signals for moving on, and common
+  traps.
+- **Don't skip the "readiness signals" sections.** They exist specifically so you're not
+  guessing whether you're ready for the next stage — each one gives concrete, checkable
+  criteria instead of a vague feeling.
+- **Use the [study plans](/roadmap/study-plans) page** to turn a stage into an actual weekly
+  schedule, whether you have 7 hours a week or 20.
+- **This is a default path, not a mandate.** If your goal is narrower (e.g. "I just need to
+  get good at Playwright for my current job"), it's entirely reasonable to focus on Stages
+  2–3 and treat the rest as optional context, revisited later if your goals change.
+- **Track your progress the same way as everywhere else on this site** — every stage page
+  embeds its milestones with the same checkbox-based progress tracker used on the
+  [Milestones](/milestones) page, and the Milestones page itself now shows a [per-stage
+  breakdown](/milestones#progress-by-roadmap-stage) of the same data.
+
+## The stages
+
+1. [Stage 0 — Foundations](/roadmap/stage-0-foundations)
+2. [Stage 1 — Automation Foundations](/roadmap/stage-1-automation-foundations)
+3. [Stage 2 — Playwright Core](/roadmap/stage-2-playwright-core)
+4. [Stage 3 — Playwright Advanced & API Testing](/roadmap/stage-3-advanced-and-api-testing)
+5. [Stage 4 — Tools & Professional Practice](/roadmap/stage-4-tools-and-professional-practice)
+6. [Stage 5 — Specialisation](/roadmap/stage-5-specialisation)
+
+## Supporting pages
+
+- [Study plans](/roadmap/study-plans) — 7h/week and 20h/week weekly schedules, plus a
+  30/60/90-day plan.
+- [Portfolio & job search](/roadmap/portfolio-and-job-search) — turning your milestone work
+  into something a hiring manager can actually evaluate.
+- [Certifications: an honest take](/roadmap/certifications) — what certifications
+  realistically do and don't do for your career.
+- [Anti-patterns of learning](/roadmap/anti-patterns-of-learning) — common ways
+  self-directed QA learning goes sideways, and how to avoid them.

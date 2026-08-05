@@ -11,6 +11,10 @@ see [Deployment](#deployment) below)
 ## What's here
 
 - **Getting Started** — how to use the site, local environment setup, progress tracking.
+- **Learning Roadmap** — a full-journey map from "what is a test case" to a chosen
+  specialisation, sequencing every other track and milestone into six stages (Stage 0
+  Foundations through Stage 5 Specialisation), plus study plans, portfolio/job-search
+  guidance, an honest take on certifications, and anti-patterns of learning.
 - **Testing Fundamentals** — core testing theory: the seven principles, test levels and
   types, test design techniques (boundary value analysis, equivalence partitioning,
   decision tables, pairwise, state transition, error guessing).
@@ -26,7 +30,7 @@ see [Deployment](#deployment) below)
   management/ALM, load/performance, network/resilience, cross-browser/mobile, security,
   accessibility, visual regression, test data/environments, CI/CD, reporting, BDD, and
   low-code/AI-assisted testing tools, plus what the industry actually asks for.
-- **Milestones & Challenges** — 14 hands-on exercises, each with objectives, acceptance
+- **Milestones & Challenges** — 20 hands-on exercises, each with objectives, acceptance
   criteria, hints, a reference solution with reasoning, and a self-assessment checklist.
 - **Reference** — glossary, cheat sheets, an anti-patterns catalogue, a curated reading
   list.
@@ -45,7 +49,8 @@ all three languages.
 
 - [Docusaurus 3](https://docusaurus.io/) (TypeScript), classic preset
 - MDX content with custom components (`Callout`, `Quiz`, `Checklist`, `GoodBad`,
-  `LevelBadge`, `TimeEstimate`, `MilestoneCard`, a localStorage-backed progress tracker)
+  `LevelBadge`, `TimeEstimate`, `MilestoneCard`, `RoadmapStageProgress`, a
+  localStorage-backed progress tracker)
 - [Mermaid](https://mermaid.js.org/) diagrams
 - Local search via [`@easyops-cn/docusaurus-search-local`](https://github.com/easyops-cn/docusaurus-search-local)
   (no third-party service, no API key)

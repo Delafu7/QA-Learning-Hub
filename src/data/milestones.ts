@@ -10,6 +10,8 @@ export interface MilestoneMeta {
   summary: string;
   /** Path relative to the site root, e.g. "/milestones/m01-login-boundary-values". */
   href: string;
+  /** Which Learning Roadmap stage (docs/roadmap/) this milestone belongs to, e.g. "stage-0". */
+  roadmapStage: string;
 }
 
 /**
@@ -26,6 +28,7 @@ export const milestones: MilestoneMeta[] = [
     track: 'Testing Fundamentals',
     summary: 'Apply boundary value analysis and a decision table to a real login form.',
     href: '/milestones/m01-login-boundary-values',
+    roadmapStage: 'stage-0',
   },
   {
     id: 'M02',
@@ -35,6 +38,7 @@ export const milestones: MilestoneMeta[] = [
     track: 'QA Process & Craft',
     summary: 'Rewrite a vague, evidence-free bug report so a developer can act on it immediately.',
     href: '/milestones/m02-excellent-bug-report',
+    roadmapStage: 'stage-0',
   },
   {
     id: 'M03',
@@ -44,6 +48,7 @@ export const milestones: MilestoneMeta[] = [
     track: 'QA Process & Craft',
     summary: 'Write a scoped test plan for a real feature using the reusable template.',
     href: '/milestones/m03-build-a-test-plan',
+    roadmapStage: 'stage-0',
   },
   {
     id: 'M04',
@@ -53,6 +58,7 @@ export const milestones: MilestoneMeta[] = [
     track: 'Playwright · Levels 0–1',
     summary: 'Scaffold a project and write three tests against a public demo app.',
     href: '/milestones/m04-first-playwright-tests',
+    roadmapStage: 'stage-2',
   },
   {
     id: 'M05',
@@ -62,6 +68,7 @@ export const milestones: MilestoneMeta[] = [
     track: 'Playwright · Level 1',
     summary: 'Take a brittle, selector-heavy spec and rebuild it on user-facing locators.',
     href: '/milestones/m05-role-based-locators',
+    roadmapStage: 'stage-2',
   },
   {
     id: 'M06',
@@ -71,6 +78,7 @@ export const milestones: MilestoneMeta[] = [
     track: 'Playwright · Level 1',
     summary: 'Find every waitForTimeout in a suite and replace it with a deterministic wait.',
     href: '/milestones/m06-replace-sleeps-with-waits',
+    roadmapStage: 'stage-2',
   },
   {
     id: 'M07',
@@ -80,6 +88,7 @@ export const milestones: MilestoneMeta[] = [
     track: 'Playwright · Level 2',
     summary: 'Replace UI login in every test with a storageState fixture and global setup.',
     href: '/milestones/m07-fixture-based-auth',
+    roadmapStage: 'stage-2',
   },
   {
     id: 'M08',
@@ -89,6 +98,7 @@ export const milestones: MilestoneMeta[] = [
     track: 'Playwright · Level 3',
     summary: 'Use route interception to force a 500 response and assert the UI degrades correctly.',
     href: '/milestones/m08-mock-api-error-state',
+    roadmapStage: 'stage-3',
   },
   {
     id: 'M09',
@@ -98,6 +108,7 @@ export const milestones: MilestoneMeta[] = [
     track: 'Playwright · Level 3 / API Testing',
     summary: 'Seed state through the API, then verify it through the UI, without UI setup steps.',
     href: '/milestones/m09-hybrid-api-ui-test',
+    roadmapStage: 'stage-3',
   },
   {
     id: 'M10',
@@ -107,6 +118,7 @@ export const milestones: MilestoneMeta[] = [
     track: 'Playwright · Level 3',
     summary: 'Run axe-core against a real page and turn violations into a prioritized backlog.',
     href: '/milestones/m10-accessibility-audit',
+    roadmapStage: 'stage-3',
   },
   {
     id: 'M11',
@@ -116,6 +128,7 @@ export const milestones: MilestoneMeta[] = [
     track: 'Playwright · Level 4',
     summary: 'Split a suite across shards in CI and merge the HTML reports into one artifact.',
     href: '/milestones/m11-ci-sharding-and-reporting',
+    roadmapStage: 'stage-3',
   },
   {
     id: 'M12',
@@ -125,6 +138,7 @@ export const milestones: MilestoneMeta[] = [
     track: 'Playwright · Level 4',
     summary: 'Use a trace file to find the real root cause of an intermittent failure.',
     href: '/milestones/m12-diagnose-flaky-trace-viewer',
+    roadmapStage: 'stage-3',
   },
   {
     id: 'M13',
@@ -134,6 +148,7 @@ export const milestones: MilestoneMeta[] = [
     track: 'Playwright · Level 4',
     summary: 'Produce a review comment list for a PR full of automation anti-patterns.',
     href: '/milestones/m13-review-automation-pr',
+    roadmapStage: 'stage-3',
   },
   {
     id: 'M14',
@@ -144,6 +159,71 @@ export const milestones: MilestoneMeta[] = [
     summary:
       'Combine triage, quarantine policy, and CI changes to stabilize a flaky suite end to end.',
     href: '/milestones/m14-tame-a-flaky-suite',
+    roadmapStage: 'stage-3',
+  },
+  {
+    id: 'M15',
+    title: 'Trace a feature from requirement to test case in Jira',
+    level: 'intermediate',
+    minutes: 45,
+    track: 'Tools & Technology Landscape',
+    summary:
+      'Build a two-way traceability chain from a requirement through test cases to execution results.',
+    href: '/milestones/m15-jira-traceability-exercise',
+    roadmapStage: 'stage-4',
+  },
+  {
+    id: 'M16',
+    title: 'Publish Playwright results to a test management tool',
+    level: 'intermediate',
+    minutes: 45,
+    track: 'Tools & Technology Landscape',
+    summary:
+      'Wire a CI pipeline to push automated test results into a test management tool via API.',
+    href: '/milestones/m16-publish-results-to-test-management',
+    roadmapStage: 'stage-4',
+  },
+  {
+    id: 'M17',
+    title: 'Design and run a load test with an SLO defined first',
+    level: 'intermediate',
+    minutes: 60,
+    track: 'Tools & Technology Landscape',
+    summary:
+      'Define a concrete SLO before touching k6, then build a load test that actually verifies it.',
+    href: '/milestones/m17-load-test-with-slo',
+    roadmapStage: 'stage-4',
+  },
+  {
+    id: 'M18',
+    title: 'Test a Playwright flow under degraded network conditions',
+    level: 'intermediate',
+    minutes: 40,
+    track: 'Tools & Technology Landscape',
+    summary: 'Simulate slow and intermittent connectivity and verify the app degrades gracefully.',
+    href: '/milestones/m18-playwright-degraded-network',
+    roadmapStage: 'stage-4',
+  },
+  {
+    id: 'M19',
+    title: 'Run an OWASP ZAP baseline scan in CI',
+    level: 'intermediate',
+    minutes: 45,
+    track: 'Tools & Technology Landscape',
+    summary: 'Automate a baseline security scan in the pipeline and triage what it finds.',
+    href: '/milestones/m19-owasp-zap-baseline-scan',
+    roadmapStage: 'stage-4',
+  },
+  {
+    id: 'M20',
+    title: 'Capstone: design a test strategy for a real product',
+    level: 'advanced',
+    minutes: 120,
+    track: 'QA Process & Craft (Capstone)',
+    summary:
+      'Combine everything from this site into a single written test strategy for a product you choose.',
+    href: '/milestones/m20-test-strategy-capstone',
+    roadmapStage: 'stage-5',
   },
 ];
 
@@ -239,6 +319,42 @@ export const milestoneTranslations: Record<string, Record<string, MilestoneTrans
       summary:
         'Combina triaje, política de cuarentena y cambios de CI para estabilizar de principio a fin una suite inestable.',
     },
+    M15: {
+      title: 'Traza una funcionalidad desde el requisito hasta el caso de prueba en Jira',
+      track: 'Herramientas y Panorama Tecnológico',
+      summary:
+        'Construye una cadena de trazabilidad de doble vía desde un requisito, pasando por casos de prueba, hasta los resultados de ejecución.',
+    },
+    M16: {
+      title: 'Publica resultados de Playwright en una herramienta de gestión de pruebas',
+      track: 'Herramientas y Panorama Tecnológico',
+      summary:
+        'Conecta un pipeline de CI para enviar resultados de pruebas automatizadas a una herramienta de gestión de pruebas vía API.',
+    },
+    M17: {
+      title: 'Diseña y ejecuta una prueba de carga con un SLO definido primero',
+      track: 'Herramientas y Panorama Tecnológico',
+      summary:
+        'Define un SLO concreto antes de tocar k6, luego construye una prueba de carga que realmente lo verifique.',
+    },
+    M18: {
+      title: 'Prueba un flujo de Playwright bajo condiciones de red degradadas',
+      track: 'Herramientas y Panorama Tecnológico',
+      summary:
+        'Simula conectividad lenta e intermitente y verifica que la aplicación se degrade con elegancia.',
+    },
+    M19: {
+      title: 'Ejecuta un escaneo de referencia de OWASP ZAP en CI',
+      track: 'Herramientas y Panorama Tecnológico',
+      summary:
+        'Automatiza un escaneo de seguridad de referencia en el pipeline y triaje lo que encuentre.',
+    },
+    M20: {
+      title: 'Capstone: diseña una estrategia de pruebas para un producto real',
+      track: 'Proceso y Oficio de QA (Capstone)',
+      summary:
+        'Combina todo lo de este sitio en una única estrategia de pruebas escrita para un producto que elijas.',
+    },
   },
   fr: {
     M01: {
@@ -324,6 +440,42 @@ export const milestoneTranslations: Record<string, Record<string, MilestoneTrans
       track: 'Playwright · Niveau 4 (Capstone)',
       summary:
         'Combinez triage, politique de mise en quarantaine et changements CI pour stabiliser de bout en bout une suite instable.',
+    },
+    M15: {
+      title: 'Tracez une fonctionnalité de l’exigence au cas de test dans Jira',
+      track: 'Outils et Paysage Technologique',
+      summary:
+        "Construisez une chaîne de traçabilité à double sens depuis une exigence, à travers des cas de test, jusqu'aux résultats d'exécution.",
+    },
+    M16: {
+      title: 'Publiez des résultats Playwright vers un outil de gestion de tests',
+      track: 'Outils et Paysage Technologique',
+      summary:
+        'Connectez un pipeline CI pour pousser des résultats de tests automatisés vers un outil de gestion de tests via API.',
+    },
+    M17: {
+      title: "Concevez et exécutez un test de charge avec un SLO défini d'abord",
+      track: 'Outils et Paysage Technologique',
+      summary:
+        'Définissez un SLO concret avant de toucher k6, puis construisez un test de charge qui le vérifie réellement.',
+    },
+    M18: {
+      title: 'Testez un flux Playwright sous des conditions de réseau dégradées',
+      track: 'Outils et Paysage Technologique',
+      summary:
+        'Simulez une connectivité lente et intermittente et vérifiez que l’application se dégrade gracieusement.',
+    },
+    M19: {
+      title: 'Exécutez un scan de référence OWASP ZAP en CI',
+      track: 'Outils et Paysage Technologique',
+      summary:
+        'Automatisez un scan de sécurité de référence dans le pipeline et triez ce qu’il trouve.',
+    },
+    M20: {
+      title: 'Capstone : concevez une stratégie de test pour un produit réel',
+      track: 'Processus et Pratique QA (Capstone)',
+      summary:
+        'Combinez tout ce site en une seule stratégie de test écrite pour un produit de votre choix.',
     },
   },
 };

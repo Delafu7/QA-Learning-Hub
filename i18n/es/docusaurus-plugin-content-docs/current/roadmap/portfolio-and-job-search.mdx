@@ -1,0 +1,111 @@
+---
+title: Portafolio y Búsqueda de Empleo
+sidebar_position: 8
+description: Convertir tu trabajo de hitos en artefactos que un gerente de contratación realmente pueda evaluar, y cómo hablar de ellos en una entrevista.
+---
+
+# Portafolio y Búsqueda de Empleo
+
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={15} />
+
+Trabajar a través de esta hoja de ruta produce artefactos reales — planes de prueba, una
+suite de Playwright, un pipeline de CI, un reporte de prueba de carga — casi como efecto
+secundario. Esta página trata sobre convertirlos en algo que un gerente de contratación
+realmente pueda evaluar, y usarlos bien en una entrevista.
+
+## Qué hace realmente creíble a un portafolio de QA/SDET
+
+<Callout type="qa-insight">
+  El mayor diferenciador entre un portafolio creíble y uno débil no es el pulido — es si los
+  artefactos muestran *criterio*, no solo resultado. Una suite con 50 pruebas y ningún razonamiento
+  visible sobre qué se cubre y por qué es menos impresionante que una suite con 10 pruebas, un
+  README claro explicando las decisiones de alcance, y evidencia de haber depurado una prueba
+  inestable real.
+</Callout>
+
+Un portafolio sólido, construido naturalmente a través de las etapas de la hoja de ruta,
+incluye:
+
+- **Un repositorio público de Playwright** (desde la [Etapa
+  2](/roadmap/stage-2-playwright-core) en adelante) con un README que explique _qué se
+  prueba y por qué_, no solo "una suite de pruebas" — alcance, estructura, y cualquier
+  compromiso deliberado.
+- **Un pipeline de CI funcionando** (desde el [Hito
+  M11](/milestones/m11-ci-sharding-and-reporting)) — una marca verde en un repositorio real
+  es una señal concreta y verificable que le cuesta segundos comprobar a un gerente de
+  contratación.
+- **Al menos un artefacto escrito que muestre proceso, no solo código** — un plan de pruebas
+  ([Hito M03](/milestones/m03-build-a-test-plan)), un escrito de diagnóstico de
+  inestabilidad ([Hito M12](/milestones/m12-diagnose-flaky-trace-viewer)), o tu [documento
+  de estrategia capstone de la Etapa 5](/milestones/m20-test-strategy-capstone). El código
+  muestra que puedes implementar; la escritura muestra que puedes razonar y comunicar — los
+  roles reales de QA/SDET necesitan ambos.
+- **Evidencia de amplitud más allá de Playwright solo** — al menos uno de los hitos de
+  [Herramientas y Panorama Tecnológico](/tools) (M15–M19), demostrando que entiendes el
+  ecosistema más amplio, no solo un framework.
+
+## Convertir un hito en una pieza de portafolio
+
+La mayoría de los hitos de este sitio están listos para portafolio con edición ligera — los
+criterios de aceptación y las soluciones de referencia son deliberadamente realistas, no
+ejercicios de juguete. Para convertir uno en un artefacto de portafolio genuino:
+
+1. **No solo lo completes — extiéndelo ligeramente** más allá de los criterios de aceptación
+   establecidos de una manera que muestre iniciativa (un caso límite extra, una meta
+   adicional del propio hito, un pequeño refactor por claridad).
+2. **Escribe un README corto o mensaje de commit explicando tu razonamiento**, no solo lo
+   que hace el código — el "por qué" es lo que modelan los callouts de una solución de
+   referencia a lo largo de este sitio; haz lo mismo con tu propia versión.
+3. **Mantén el historial de commits razonablemente limpio** — un revisor que revisa
+   rápidamente el historial de tu repositorio forma una impresión de tu proceso de trabajo,
+   no solo de tu código final.
+
+## Hablar de tu portafolio en una entrevista
+
+- **Empieza con el razonamiento, no con la lista de funcionalidades.** "Construí una suite
+  de Playwright con 12 pruebas" es más débil que "identifiqué qué partes de este flujo
+  valía la pena automatizar frente a probar manualmente, y aquí está el por qué" — la
+  segunda respuesta demuestra exactamente el criterio cubierto a lo largo de la [Etapa
+  1](/roadmap/stage-1-automation-foundations).
+- **Está listo para discutir un error o una limitación honestamente.** "Aquí hay una prueba
+  inestable que diagnostiqué y lo que aprendí" es una respuesta de entrevista más fuerte que
+  fingir que tu suite es perfecta — también es más creíble, ya que toda suite real tiene
+  aristas ásperas.
+- **Conecta tu elección de especialización (de la [Etapa
+  5](/roadmap/stage-5-specialisation)) con el rol específico para el que estás
+  entrevistando.** Un genérico "conozco Playwright" es más débil que "me enfoqué en testing
+  de rendimiento porque me interesa [razón específica], y aquí hay una prueba de carga que
+  construí con un SLO real".
+
+## Leer una oferta de trabajo de forma realista
+
+Ver [Lo que la Industria Realmente Pide](/tools/what-the-industry-actually-asks-for) para el
+desglose completo, pero la versión corta: un pequeño conjunto de habilidades (un framework
+moderno, fundamentos de testing de APIs, Git/CI, un lenguaje de programación, fluidez ágil)
+está cerca de ser universal — prioriza tener esas sólidamente representadas en tu portafolio
+antes de intentar cubrir cada categoría situacional que una oferta específica mencione.
+
+## Errores comunes
+
+- **Esperar hasta "sé todo" para empezar a aplicar o hacer networking.** Un portafolio al
+  final de la [Etapa 2](/roadmap/stage-2-playwright-core) o la [Etapa
+  3](/roadmap/stage-3-advanced-and-api-testing) a menudo ya es lo suficientemente fuerte
+  para roles junior a intermedio — no condiciones tu búsqueda de empleo completamente a
+  terminar la Etapa 5.
+- **Rellenar un portafolio con muchos proyectos superficiales y casi idénticos** en vez de
+  uno o dos genuinamente bien razonados. Un gerente de contratación que revisa rápidamente
+  un portafolio nota la profundidad más rápido que el volumen.
+- **Tratar las piezas de capstone o portafolio como ejercicios de estudio privados nunca
+  realmente publicados o compartidos.** Un artefacto que nadie puede ver no funciona como
+  pieza de portafolio, sin importar su calidad.
+
+## Conclusiones clave
+
+- El criterio y el razonamiento, hechos visibles a través de la escritura y el contexto del
+  README, diferencian a un portafolio creíble mucho más que el conteo bruto de pruebas.
+- La mayoría de los hitos de la hoja de ruta están listos para portafolio con una extensión
+  ligera y una explicación escrita de tu razonamiento — no necesitas proyectos de portafolio
+  separados desde cero.
+- No necesitas terminar toda la hoja de ruta antes de que tu portafolio sea lo
+  suficientemente fuerte para empezar a aplicar — reevalúa después de cada etapa en vez de
+  esperar un mítico "completo".

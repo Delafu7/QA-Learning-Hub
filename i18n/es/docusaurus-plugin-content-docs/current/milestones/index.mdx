@@ -1,6 +1,6 @@
 ---
 title: Hitos y desafíos
-description: Catorce desafíos prácticos que convierten lo que lees en algo que sabes hacer.
+description: Veinte desafíos prácticos que convierten lo que lees en algo que sabes hacer.
 ---
 
 import { milestones } from '@site/src/data/milestones';
@@ -14,7 +14,10 @@ comentarios sobre _por qué_ está construida así.
 
 Están ordenados por dificultad, no por ruta — salta al que coincida con lo que estás
 aprendiendo ahora mismo, o trabaja en orden para una ruta estructurada de principiante a
-avanzado.
+avanzado. Si prefieres seguir una secuencia estructurada ligada a una ruta de aprendizaje
+completa en vez de navegar la lista plana de abajo, ver la [Hoja de Ruta de
+Aprendizaje](/roadmap) — cada una de sus etapas enlaza de vuelta a los hitos específicos que
+le pertenecen.
 
 <ProgressTracker milestones={milestones} />
 
@@ -23,6 +26,14 @@ avanzado.
     <MilestoneCard key={milestone.id} milestone={milestone} />
   ))}
 </MilestoneGrid>
+
+## Progreso por etapa de la hoja de ruta
+
+Los mismos 20 hitos, agrupados por a qué etapa de la [Hoja de Ruta de
+Aprendizaje](/roadmap) pertenecen — útil para ver de un vistazo qué tan avanzado estás en
+una etapa específica, en vez de solo el conteo general de arriba.
+
+<RoadmapStageProgress milestones={milestones} />
 
 ## Cómo usar una página de hito
 

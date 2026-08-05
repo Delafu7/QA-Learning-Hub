@@ -88,20 +88,13 @@ Every fenced code block needs a language tag, even for plain-text output or file
 (use `text` if nothing more specific fits — see `markdownlint`'s `MD040` rule). Use
 `title="path/to/file.ts"` on code blocks where the filename matters for context.
 
-### Fully translated vs. stubbed pages (i18n)
+### Translation policy (i18n)
 
-Per the site's translation policy, these are **fully translated** in `es` and `fr`:
-
-- Getting Started (all pages)
-- Every track/section overview page (each track's `index.mdx`)
-- All 14 milestones (`docs/milestones/*.mdx`)
-- The glossary (`docs/reference/glossary.mdx`)
-
-Everything else is **stubbed**: translated frontmatter + a translated one-paragraph intro +
-a `<Callout type="warning">` "translation in progress" notice, with a link back to the
-English version. If you're translating a stubbed page to completion, follow the structure
-of the existing fully-translated pages (see any milestone in `i18n/es/` or `i18n/fr/` for
-the pattern) and remove the in-progress callout.
+Every page on the site is **fully translated** in `es` and `fr` — there is no stub pattern
+in current content, and CI fails the build if a "translation in progress" notice
+(`Traducción en curso` / `Traduction en cours`) is ever found under `i18n/`. Any new
+English page must ship with its `es`/`fr` counterpart fully translated in the same PR, not
+as a follow-up stub.
 
 Translation notes:
 

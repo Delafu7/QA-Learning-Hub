@@ -1,0 +1,169 @@
+---
+title: 'M19 — Exécuter un scan de référence OWASP ZAP en CI'
+description: Automatisez un scan de sécurité de référence dans le pipeline et triez ce qu'il trouve.
+---
+
+# M19 — Exécuter un scan de référence OWASP ZAP en CI
+
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={45} />
+
+**Parcours :** [Outils et Panorama Technologique](/tools/security-testing-for-qa)
+
+## Objectifs d'apprentissage
+
+- Exécuter un scan de référence OWASP ZAP contre une cible réelle et autorisée et interpréter
+  sa sortie.
+- Automatiser le scan comme une étape CI pour qu'il s'exécute régulièrement, pas comme une
+  activité manuelle ponctuelle.
+- Trier les résultats de sécurité automatisés par sévérité, de la même manière que vous
+  trieriez la sortie de tout autre outil automatisé.
+
+## Prérequis
+
+- [Tests de sécurité pour QA](/tools/security-testing-for-qa)
+
+## Scénario
+
+<Callout type="warning">
+  N'exécutez jamais un scanner de sécurité — même un « de référence » — contre une cible que vous ne
+  possédez pas ou pour laquelle vous n'avez pas d'autorisation explicite de test. Ce jalon utilise
+  [demo.playwright.dev/todomvc](https://demo.playwright.dev/todomvc), un petit site de démonstration
+  officiel et public de Playwright destiné exactement à ce genre de pratique. Ne pointez jamais ZAP
+  vers un système de production, le site d'un client, ou toute cible sans autorisation claire.
+</Callout>
+
+Vous allez exécuter le mode scan de référence de ZAP — un scan passif et léger explicitement
+conçu pour un usage CI routinier, pas les modes de scan actif plus profonds qui sont plus
+intrusifs — contre l'application de démonstration publique TodoMVC.
+
+## Tâches
+
+1. Installez ZAP localement (ou utilisez son image Docker officielle, qui évite entièrement
+   une installation locale) en suivant les instructions actuelles sur
+   [zaproxy.org](https://www.zaproxy.org).
+2. Exécutez un scan de référence contre `https://demo.playwright.dev/todomvc` en utilisant le
+   script de scan de référence de ZAP (`zap-baseline.py` dans l'image Docker, ou le point
+   d'entrée CLI actuel équivalent — vérifiez la documentation officielle actuelle pour
+   l'invocation exacte, car les détails de la CLI évoluent).
+3. Examinez le rapport de sortie du scan. Listez chaque résultat distinct, avec son niveau de
+   risque rapporté (par ex. Informational, Low, Medium, High).
+4. Choisissez les deux résultats de plus haute sévérité (ou deux Informational/Low si rien de
+   plus sévère n'a été trouvé) et écrivez une phrase pour chacun expliquant, dans vos propres
+   mots, ce qu'est réellement le problème sous-jacent — pas juste copier la description de
+   l'outil telle quelle.
+5. Rédigez un court paragraphe : quels résultats, le cas échéant, traiteriez-vous réellement
+   pour un vrai produit, et lesquels considéreriez-vous comme du bruit acceptable pour une
+   petite application de démo ? Justifiez la distinction.
+
+## Critères d'acceptation
+
+- Le scan s'exécute avec succès et produit un rapport (HTML, JSON, ou le format de sortie par
+  défaut de l'outil).
+- Chaque résultat distinct est listé avec son niveau de risque — pas juste un décompte total.
+- Les deux explications de la tâche 4 sont dans vos propres mots et démontrent une réelle
+  compréhension, pas une description d'outil copiée-collée.
+- Le paragraphe de la tâche 5 fait une véritable décision de triage justifiée, distinguant
+  « vaut la peine d'agir » de « acceptable dans ce contexte » plutôt que de traiter chaque
+  résultat comme également urgent.
+
+## Indices
+
+<details>
+<summary>Indice 1 — exécuter le scan de référence basé sur Docker</summary>
+
+```bash
+docker run -t zaproxy/zap-stable zap-baseline.py \
+  -t https://demo.playwright.dev/todomvc \
+  -r zap-report.html
+```
+
+Vérifiez toujours la documentation officielle actuelle de ZAP pour le nom exact de l'image
+et les options actuelles avant de vous y fier — les noms d'images Docker et les options CLI
+peuvent changer d'une version à l'autre.
+
+</details>
+
+<details>
+<summary>Indice 2 — ce qu'un scan de référence signale typiquement sur un simple site de démo</summary>
+
+Les scans de référence contre une application de démo légère font généralement surgir
+surtout des résultats Informational/Low — en-têtes de sécurité manquants (comme
+`Content-Security-Policy` ou `X-Content-Type-Options`), ou des avis liés aux cookies —
+plutôt que des vulnérabilités sévères et exploitables. C'est un résultat réaliste et
+véritablement utile à pratiquer pour le triage : la plupart des scans de référence routiniers
+dans le travail réel ne trouvent pas quelque chose de catastrophique, mais ils trouvent de
+vrais problèmes d'hygiène corrigeables.
+
+</details>
+
+## Solution
+
+<details>
+<summary>Solution de référence</summary>
+
+```bash
+docker run -t zaproxy/zap-stable zap-baseline.py \
+  -t https://demo.playwright.dev/todomvc \
+  -r zap-report.html
+```
+
+```text
+Exemple de liste de résultats (illustratif — la sortie réelle de votre scan peut différer,
+car l'application cible et l'ensemble de règles de ZAP évoluent tous deux dans le temps) :
+
+1. [Low] En-tête X-Content-Type-Options manquant
+2. [Informational] Cookie sans attribut SameSite
+3. [Low] En-tête Content-Security-Policy non défini
+
+Explications :
+1. L'en-tête X-Content-Type-Options manquant signifie que le navigateur pourrait essayer de
+   deviner le type de contenu d'une réponse au lieu de faire confiance à celui déclaré par
+   le serveur, ce qui peut dans certaines circonstances être exploité pour tromper le
+   navigateur et lui faire exécuter du contenu comme un type différent de celui prévu (un
+   risque de MIME-sniffing).
+2. Un cookie sans attribut SameSite est plus permissif quant à son envoi avec des requêtes
+   cross-site, ce qui est l'une des conditions sous-jacentes qui facilite les attaques de
+   type CSRF.
+```
+
+<Callout type="qa-insight">
+  Vos résultats réels différeront très probablement de cet exemple illustratif — l'ensemble de
+  règles de ZAP et l'application de démo évoluent tous deux dans le temps, et c'est attendu et
+  normal. Le but de ce jalon n'est pas de mémoriser ce que ZAP trouve contre cette application
+  spécifique aujourd'hui ; c'est de pratiquer le flux de travail (exécuter le scan → lire les
+  résultats → les expliquer dans vos propres mots → trier par impact réel) contre ce qu'il rapporte
+  réellement quand vous l'exécutez.
+</Callout>
+
+**Exemple de réponse à la tâche 5 :** Pour une petite application de démo publique sans
+véritables données utilisateur ni authentification, des en-têtes de sécurité manquants comme
+ceux-ci sont de faible priorité — utile à corriger rapidement si pratique, mais pas urgent,
+puisqu'il n'y a aucune donnée sensible ni session à protéger. Pour un vrai produit gérant des
+comptes utilisateurs ou toute donnée sensible, les mêmes résultats justifieraient un vrai
+ticket et une correction, puisque les en-têtes manquants sont peu coûteux à ajouter et
+ferment une véritable surface d'attaque (bien qu'étroite) — la décision de triage dépend
+entièrement de ce qui est réellement en jeu, pas seulement de l'étiquette de sévérité brute.
+
+</details>
+
+## Objectifs bonus
+
+- Ajoutez ce scan comme une véritable étape dans un workflow GitHub Actions, en utilisant
+  l'Action GitHub officielle de ZAP si elle existe dans la documentation actuelle, ou
+  l'invocation CLI basée sur Docker directement.
+- Configurez l'étape CI pour ne faire échouer le build que sur les résultats High ou au-delà,
+  en traitant les résultats Low/Informational comme visibles dans le rapport mais non
+  bloquants — pratiquez le même jugement « qu'est-ce qui devrait réellement bloquer un build »
+  couvert dans [Automatisation en CI](/automation-foundations/automation-in-ci).
+
+## Liste d'auto-évaluation
+
+<Checklist
+  id="m19-self-assessment"
+  items={[
+    "Je n'ai exécuté le scan que contre la cible de démo publique autorisée, jamais un vrai système de production",
+    'Chaque résultat distinct est listé avec son niveau de risque',
+    'Mes explications des principaux résultats sont dans mes propres mots, montrant une réelle compréhension',
+    "J'ai fait une véritable décision de triage basée sur le contexte plutôt que de traiter chaque résultat comme également urgent",
+  ]}
+/>

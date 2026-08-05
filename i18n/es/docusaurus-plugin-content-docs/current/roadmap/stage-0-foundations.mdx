@@ -1,0 +1,109 @@
+---
+title: 'Etapa 0 — Fundamentos'
+sidebar_position: 1
+description: Teoría de testing y fundamentos del proceso de QA — el vocabulario y criterio del que dependen todas las etapas posteriores.
+---
+
+import { milestones } from '@site/src/data/milestones';
+
+# Etapa 0 — Fundamentos
+
+<LevelBadge level="beginner" /> <TimeEstimate minutes={15} />
+
+**Objetivo.** Construir el vocabulario y criterio que cada etapa posterior asume: cómo se
+ve un buen caso de prueba, por qué existe el testing como disciplina, cómo encaja QA en un
+equipo real, y cómo comunicar un defecto para que alguien pueda actuar sobre él.
+
+**Duración típica.** 2–4 semanas a un ritmo sostenible (ver [planes de
+estudio](/roadmap/study-plans) para horarios semanales concretos) — esta etapa está
+cargada de lectura y ejercicios en vez de herramientas, así que la duración depende más de
+cuánto practiques escribiendo casos de prueba y reportes de bugs que de cualquier
+configuración técnica.
+
+**Prerrequisitos.** Ninguno. Este es el punto de partida para alguien con poco o ningún
+trasfondo formal de QA — si ya tienes experiencia real de testing, ojea en vez de saltarte,
+ya que las brechas en los fundamentos tienden a reaparecer como problemas confusos mucho
+después, en un contexto donde son más difíciles de diagnosticar.
+
+## Qué aprenderás
+
+- Los [siete principios del testing](/testing-fundamentals/seven-principles) y por qué "el
+  testing muestra la presencia de defectos, no su ausencia" cambia cómo piensas sobre la
+  cobertura.
+- [Niveles y tipos de prueba](/testing-fundamentals/test-levels), y la diferencia entre
+  calidad, QA, y QC (ver [Calidad, QA, QC y
+  Testing](/testing-fundamentals/quality-qa-qc-testing)).
+- Técnicas centrales de [diseño de pruebas](/testing-fundamentals/test-design-techniques):
+  análisis de valores límite, partición de equivalencia, tablas de decisión, testing de
+  transición de estados, testing pairwise/combinatorio, y adivinación de
+  errores/cartas exploratorias.
+- Cómo escribir [requisitos y criterios de
+  aceptación](/qa-process/requirements-acceptance-criteria) que realmente sean
+  comprobables.
+- Cómo [escribir un buen caso de prueba](/qa-process/writing-good-test-cases) y un [buen
+  reporte de bug](/qa-process/bug-reporting) — dos de las habilidades más inmediatamente
+  prácticas de todo este sitio.
+- Cómo colabora QA con el resto de un equipo (la [práctica de tres
+  amigos](/qa-process/collaboration-agile-three-amigos)) y en qué se diferencian un [plan y
+  estrategia de pruebas](/qa-process/test-plan-strategy).
+- Qué [métricas realmente ayudan](/qa-process/metrics), y cuáles engañan.
+
+## Herramientas introducidas
+
+Ninguna todavía, deliberadamente. Esta etapa trata sobre pensar con claridad antes de
+automatizar nada — ver [Cuándo Automatizar](/automation-foundations/when-to-automate) en la
+Etapa 1 para exactamente por qué importa ese orden. La única "herramienta" aquí es un
+editor de texto y, idealmente, una aplicación real (un proyecto personal, una herramienta
+de código abierto, o una app de demostración) para practicar escribiendo casos de prueba y
+reportes de bugs.
+
+## Hitos
+
+<ProgressTracker milestones={milestones.filter((m) => m.roadmapStage === 'stage-0')} />
+
+<MilestoneGrid>
+  {milestones
+    .filter((m) => m.roadmapStage === 'stage-0')
+    .map((milestone) => (
+      <MilestoneCard key={milestone.id} milestone={milestone} />
+    ))}
+</MilestoneGrid>
+
+## Entrega de portafolio
+
+Un plan de pruebas escrito para una funcionalidad pequeña y real (del [Hito
+M03](/milestones/m03-build-a-test-plan)), más un reporte de bug excelentemente escrito
+([Hito M02](/milestones/m02-excellent-bug-report)) — juntos estos demuestran los dos
+artefactos más concretos y evaluables que un candidato de QA puede mostrar temprano en un
+portafolio, mucho antes de que exista cualquier código de automatización.
+
+## Señales de preparación — estás listo para la Etapa 1 cuando
+
+<Checklist
+  id="stage-0-readiness"
+  items={[
+    'Puedo diseñar un conjunto de pruebas de valores límite y partición de equivalencia para un campo de entrada nuevo sin buscar la técnica',
+    'Puedo escribir un reporte de bug sobre el que un desarrollador podría actuar sin hacer una sola pregunta aclaratoria',
+    'Puedo explicar la diferencia entre severidad y prioridad, y entre un plan de pruebas y una estrategia de pruebas',
+    'Entiendo por qué el 100% de cobertura de pruebas no es un objetivo significativo por sí mismo',
+  ]}
+/>
+
+## Trampas comunes en esta etapa
+
+- **Apresurarse hacia la automatización antes de que los fundamentos estén sólidos.** La
+  automatización amplifica el criterio que ya tienes — un mal diseño de pruebas produce
+  malas pruebas automatizadas con la misma facilidad que malas pruebas manuales, solo que
+  más rápido y con más código que mantener.
+- **Tratar esta etapa como "la parte fácil" para ojearla rápido.** El vocabulario y el
+  criterio construidos aquí son lo que separa a alguien que puede escribir un script de
+  Playwright de alguien que sabe _qué_ probar realmente — esta última es la habilidad más
+  difícil y valiosa.
+- **Practicar solo con ejemplos de juguete.** Aplica estas técnicas a una aplicación real
+  (un proyecto paralelo, una herramienta de código abierto, cualquier cosa con complejidad
+  real) tan pronto como sea posible — los ejemplos de libro de texto artificiales no
+  exponen la ambigüedad genuina que tienen los requisitos reales.
+
+## Siguiente etapa
+
+[Etapa 1 — Fundamentos de Automatización](/roadmap/stage-1-automation-foundations)

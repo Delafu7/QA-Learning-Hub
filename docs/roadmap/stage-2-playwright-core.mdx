@@ -1,0 +1,97 @@
+---
+title: 'Stage 2 — Playwright Core'
+sidebar_position: 3
+description: Orientation, core mechanics, and structuring a real suite — Playwright Levels 0 through 2.
+---
+
+import { milestones } from '@site/src/data/milestones';
+
+# Stage 2 — Playwright Core
+
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={15} />
+
+**Goal.** Become genuinely productive writing real, maintainable Playwright tests: reliable
+locators, correct waiting behavior, and a suite structured with fixtures and configuration
+instead of copy-pasted setup in every file.
+
+**Typical duration.** 3–5 weeks — this is the first stage with substantial hands-on coding,
+and the milestone list is deliberately front-loaded here since mechanics are best learned by
+doing.
+
+**Prerequisites.** [Stage 1 — Automation Foundations](/roadmap/stage-1-automation-foundations).
+The design-pattern and test-data concepts from Stage 1 apply directly and immediately once
+you're writing real fixtures and page objects in this stage.
+
+## What you'll learn
+
+- [What Playwright is](/playwright/level-0-orientation/what-is-playwright) and how it
+  differs from other automation tools, [installation and
+  scaffolding](/playwright/level-0-orientation/installation-and-scaffolding), and
+  [Codegen, UI Mode, and the Trace
+  Viewer](/playwright/level-0-orientation/codegen-ui-mode-trace-viewer).
+- [Locators](/playwright/level-1-core-mechanics/locators) — role/label/text-based locators
+  as the default, not CSS/XPath.
+- [Auto-waiting and actionability](/playwright/level-1-core-mechanics/auto-waiting-and-actionability)
+  — why Playwright rarely needs explicit sleeps, and what "actionable" actually means.
+- Web-first [assertions](/playwright/level-1-core-mechanics/assertions) and [handling
+  elements](/playwright/level-1-core-mechanics/handling-elements) that don't behave like
+  simple static content (dropdowns, file uploads, iframes).
+- [`playwright.config.ts` in depth](/playwright/level-2-structuring-a-suite/playwright-config)
+  — projects, browsers, timeouts, retries, and reporters.
+- [Fixtures and hooks](/playwright/level-2-structuring-a-suite/fixtures-and-hooks),
+  [test organisation](/playwright/level-2-structuring-a-suite/test-organisation) (tags,
+  `test.step`, grouping), and [authentication](/playwright/level-2-structuring-a-suite/authentication)
+  via `storageState` instead of logging in through the UI in every test.
+
+## Tools introduced
+
+**Playwright** itself — installation, the test runner, Codegen, UI Mode, and the Trace
+Viewer. This is the first stage where you're writing and running real automated tests.
+
+## Milestones
+
+<ProgressTracker milestones={milestones.filter((m) => m.roadmapStage === 'stage-2')} />
+
+<MilestoneGrid>
+  {milestones
+    .filter((m) => m.roadmapStage === 'stage-2')
+    .map((milestone) => (
+      <MilestoneCard key={milestone.id} milestone={milestone} />
+    ))}
+</MilestoneGrid>
+
+## Portfolio deliverable
+
+A small, real Playwright suite (3–8 tests) against a public demo app or a personal project,
+structured with a fixture-based auth setup ([Milestone
+M07](/milestones/m07-fixture-based-auth)) and role-based locators throughout — pushed to a
+public GitHub repo with a short README explaining what it covers. This is genuinely
+showable in an interview at this stage, even before Stage 3's more advanced material.
+
+## Readiness signals — you're ready for Stage 3 when
+
+<Checklist
+  id="stage-2-readiness"
+  items={[
+    'I default to role/label/text-based locators without having to think about it, and only reach for data-testid when nothing semantic exists',
+    'I have never needed waitForTimeout to make a flaky-feeling test pass',
+    'I can build a custom fixture from scratch, including one with worker scope, and explain why I chose that scope',
+    'My suite authenticates once via storageState rather than logging in through the UI in every test',
+  ]}
+/>
+
+## Common traps at this stage
+
+- **Falling back to CSS selectors "just this once" under time pressure**, then never going
+  back to fix it — see [Locators](/playwright/level-1-core-mechanics/locators) for why this
+  compounds into a maintenance problem across a growing suite.
+- **Reaching for `waitForTimeout` as a first instinct** instead of diagnosing what
+  Playwright's auto-waiting isn't already handling — nearly always solvable with a proper
+  wait condition instead.
+- **Skipping the Trace Viewer** because a test "just needs a quick fix." Building the habit
+  of reaching for it early pays off enormously once you hit Stage 3–4's flakiness-triage
+  material.
+
+## Next stage
+
+[Stage 3 — Playwright Advanced & API Testing](/roadmap/stage-3-advanced-and-api-testing)

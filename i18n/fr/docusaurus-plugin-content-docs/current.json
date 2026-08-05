@@ -62,5 +62,9 @@
   "sidebar.learningSidebar.category.Tools & Technology Landscape": {
     "message": "Outils et paysage technologique",
     "description": "The label for category 'Tools & Technology Landscape' in sidebar 'learningSidebar'"
+  },
+  "sidebar.learningSidebar.category.Learning Roadmap": {
+    "message": "Feuille de Route d'Apprentissage",
+    "description": "The label for category 'Learning Roadmap' in sidebar 'learningSidebar'"
   }
 }

@@ -1,0 +1,185 @@
+---
+title: 'M16 — Publier les résultats Playwright vers un outil de gestion de tests'
+description: Configurez un pipeline CI pour pousser les résultats de tests automatisés vers un outil de gestion de tests via une API.
+---
+
+# M16 — Publier les résultats Playwright vers un outil de gestion de tests
+
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={45} />
+
+**Parcours :** [Outils et Panorama Technologique](/tools/publishing-automated-results)
+
+## Objectifs d'apprentissage
+
+- Configurer Playwright pour émettre des résultats structurés (JUnit) plutôt qu'uniquement
+  une sortie lisible par l'humain.
+- Construire la convention de mappage d'ID qui relie un test automatisé à l'ID de cas d'un
+  système de gestion de tests.
+- Écrire une étape CI qui publie les résultats via un appel API (simulé), quel que soit le
+  résultat pass ou fail.
+
+## Prérequis
+
+- [Publier des résultats automatisés vers un outil de gestion de tests](/tools/publishing-automated-results)
+- [Exécuter Playwright en CI](/playwright/level-4-professional-practice/playwright-in-ci)
+
+## Scénario
+
+Vous n'avez pas besoin d'un vrai compte d'outil de gestion de tests pour ce jalon — vous
+allez construire toute la mécanique d'intégration contre un script local de substitution qui
+se comporte comme un point de terminaison API, ce qui est la compétence transférable (l'API
+du fournisseur spécifique est un détail que vous recherchez quand vous en avez réellement
+besoin).
+
+Utilisez [demo.playwright.dev/todomvc](https://demo.playwright.dev/todomvc) comme
+application testée — la même application de démonstration publique utilisée ailleurs sur ce
+site.
+
+## Tâches
+
+1. Écrivez deux petits tests Playwright contre la démo TodoMVC (par exemple « ajouter un
+   élément l'affiche dans la liste » et « compléter un élément le marque comme fait »).
+   Donnez à chaque test un titre intégrant un faux ID de cas, en suivant la convention de
+   [Publier des résultats automatisés](/tools/publishing-automated-results) : `test('C1001:
+adding an item shows it in the list', ...)`.
+2. Configurez `playwright.config.ts` pour émettre un rapport JUnit XML vers
+   `results/junit.xml` en plus du reporter `list` existant.
+3. Écrivez un petit script Node.js (`publish-results.js`) qui :
+   - Lit et analyse `results/junit.xml`.
+   - Extrait l'ID de cas (`C1001`, etc.) du nom de chaque test.
+   - Affiche un résumé structuré dans la console, une ligne par test, sous la forme
+     `<id-de-cas>: <pass|fail>` — représentant le véritable appel API qu'une version de
+     production ferait.
+4. Ajoutez un script npm (`"publish-results": "node publish-results.js"`) et confirmez que
+   l'exécution de `npm test && npm run publish-results` (ou votre équivalent local) produit
+   le résumé, y compris lorsque vous faites délibérément échouer un test.
+5. Rédigez un court paragraphe expliquant ce qui devrait changer dans ce script pour appeler
+   une véritable API de gestion de tests au lieu de journaliser dans la console.
+
+## Critères d'acceptation
+
+- Les deux tests passent de manière fiable en exécution normale, et les deux intègrent un ID
+  de cas analysable dans leur titre.
+- `results/junit.xml` est généré et contient les deux résultats de test avec leurs titres
+  complets (incluant les ID de cas).
+- `publish-results.js` extrait correctement chaque ID de cas et affiche une ligne de résumé
+  pass/fail pour les deux tests.
+- Exécuter l'étape de publication après un test volontairement échoué produit toujours une
+  sortie pour **les deux** tests, pas seulement celui qui passe.
+- Le paragraphe final identifie au moins : l'URL du véritable point de terminaison, un
+  en-tête/jeton d'authentification, et la forme de charge utile de requête attendue comme
+  éléments à ajouter.
+
+## Indices
+
+<details>
+<summary>Indice 1 — analyser du XML JUnit sans dépendance lourde</summary>
+
+Pour un script aussi petit, une extraction légère basée sur une expression régulière de
+`<testcase name="..." ... status="...">` (ou la vérification d'un élément `<failure>` imbriqué
+pour déterminer fail vs. pass) est raisonnable et évite d'ajouter une bibliothèque complète
+d'analyse XML — le code de production utiliserait plus probablement un véritable analyseur
+XML, mais comprendre la structure brute d'abord vaut la peine une fois.
+
+</details>
+
+<details>
+<summary>Indice 2 — extraire l'ID de cas depuis le titre</summary>
+
+```js
+const match = testName.match(/^(C\d+):/);
+const caseId = match ? match[1] : null;
+```
+
+</details>
+
+## Solution
+
+<details>
+<summary>Solution de référence</summary>
+
+```ts
+// playwright.config.ts (extrait pertinent)
+export default defineConfig({
+  reporter: [['list'], ['junit', { outputFile: 'results/junit.xml' }]],
+});
+```
+
+```ts
+// tests/todo.spec.ts
+import { test, expect } from '@playwright/test';
+
+test('C1001: adding an item shows it in the list', async ({ page }) => {
+  await page.goto('https://demo.playwright.dev/todomvc');
+  await page.getByPlaceholder('What needs to be done?').fill('Buy milk');
+  await page.getByPlaceholder('What needs to be done?').press('Enter');
+  await expect(page.getByTestId('todo-title')).toHaveText('Buy milk');
+});
+
+test('C1002: completing an item marks it done', async ({ page }) => {
+  await page.goto('https://demo.playwright.dev/todomvc');
+  await page.getByPlaceholder('What needs to be done?').fill('Buy milk');
+  await page.getByPlaceholder('What needs to be done?').press('Enter');
+  await page.getByRole('checkbox', { name: 'Toggle Todo' }).check();
+  await expect(page.getByTestId('todo-item')).toHaveClass(/completed/);
+});
+```
+
+```js
+// publish-results.js
+const fs = require('fs');
+
+const xml = fs.readFileSync('results/junit.xml', 'utf-8');
+const testcaseRegex =
+  /<testcase name="([^"]+)"[^>]*>([\s\S]*?)<\/testcase>|<testcase name="([^"]+)"[^>]*\/>/g;
+
+let match;
+while ((match = testcaseRegex.exec(xml)) !== null) {
+  const name = match[1] || match[3];
+  const body = match[2] || '';
+  const idMatch = name.match(/^(C\d+):/);
+  const caseId = idMatch ? idMatch[1] : 'UNKNOWN';
+  const status = body.includes('<failure') ? 'fail' : 'pass';
+  console.log(`${caseId}: ${status}`);
+}
+```
+
+<Callout type="qa-insight">
+  Ce script journalise délibérément dans la console au lieu de faire un véritable appel HTTP — le
+  point de ce jalon est la *mécanique* (sortie structurée → extraction d'ID → rapport par résultat),
+  qui se transfère directement à un véritable appel API. Remplacer `console.log` par un
+  `fetch()`/POST axios avec un en-tête `Authorization` est un petit changement mécanique une fois
+  que la logique d'extraction fonctionne déjà correctement — voir [Publier des résultats
+  automatisés](/tools/publishing-automated-results) pour la véritable forme de cet appel.
+</Callout>
+
+**Réponse à la tâche 5 :** Une véritable intégration nécessiterait : le point de terminaison
+API spécifique de l'outil de gestion de tests (par ex. `POST /api/v2/runs/import`), un jeton
+d'authentification lu depuis une variable d'environnement/un secret CI plutôt que codé en
+dur, et un corps de requête correspondant au schéma attendu de cet outil (qui pourrait être
+le XML JUnit brut lui-même, ou une charge utile JSON construite à partir des résultats
+analysés, selon l'outil spécifique).
+
+</details>
+
+## Objectifs bonus
+
+- Modifiez le script pour aussi rapporter un **résumé au niveau de l'exécution** (par ex.
+  « 2/2 réussis ») en plus des lignes par test.
+- Ajoutez ceci comme une véritable étape dans un workflow GitHub Actions (voir [Exécuter
+  Playwright en CI](/playwright/level-4-professional-practice/playwright-in-ci)), en
+  utilisant `continue-on-error` sur l'étape de test pour que l'étape de publication
+  s'exécute toujours.
+
+## Liste d'auto-évaluation
+
+<Checklist
+  id="m16-self-assessment"
+  items={[
+    'Les deux tests intègrent un ID de cas analysable et passent de manière fiable',
+    'La sortie JUnit XML est correctement générée et contient les deux résultats',
+    'Le script de publication extrait correctement les ID de cas et le statut pass/fail pour les deux tests',
+    "L'étape de publication s'exécute toujours et rapporte les deux résultats après un échec délibéré",
+    'Je peux expliquer les changements nécessaires pour une véritable intégration API',
+  ]}
+/>

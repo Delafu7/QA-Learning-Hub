@@ -1,0 +1,110 @@
+---
+title: 'Étape 0 — Fondamentaux'
+sidebar_position: 1
+description: Théorie du testing et fondamentaux du processus QA — le vocabulaire et le jugement dont tout le reste dépend.
+---
+
+import { milestones } from '@site/src/data/milestones';
+
+# Étape 0 — Fondamentaux
+
+<LevelBadge level="beginner" /> <TimeEstimate minutes={15} />
+
+**Objectif.** Construire le vocabulaire et le jugement que suppose chaque étape ultérieure :
+à quoi ressemble un bon cas de test, pourquoi le testing existe comme discipline, comment la
+QA s'intègre dans une vraie équipe, et comment communiquer un défaut pour que quelqu'un
+puisse agir dessus.
+
+**Durée typique.** 2–4 semaines à un rythme soutenable (voir les [plans
+d'étude](/roadmap/study-plans) pour des horaires hebdomadaires concrets) — cette étape est
+riche en lecture et en exercices plutôt qu'en outillage, donc la durée dépend plus de combien
+vous pratiquez l'écriture de cas de test et de rapports de bugs que de toute configuration
+technique.
+
+**Prérequis.** Aucun. C'est le point de départ pour quelqu'un avec peu ou pas de bagage QA
+formel — si vous avez déjà une véritable expérience de testing, survolez plutôt que de
+sauter, car les vides dans les fondamentaux ont tendance à ressurgir comme des problèmes
+déroutants bien plus tard, dans un contexte où ils sont plus difficiles à diagnostiquer.
+
+## Ce que vous apprendrez
+
+- Les [sept principes du testing](/testing-fundamentals/seven-principles) et pourquoi « le
+  testing montre la présence de défauts, pas leur absence » change votre façon de penser la
+  couverture.
+- Les [niveaux et types de tests](/testing-fundamentals/test-levels), et la différence entre
+  qualité, QA, et QC (voir [Qualité, QA, QC et
+  Testing](/testing-fundamentals/quality-qa-qc-testing)).
+- Les [techniques de conception de tests](/testing-fundamentals/test-design-techniques)
+  fondamentales : analyse des valeurs limites, partitionnement en classes d'équivalence,
+  tables de décision, tests de transition d'état, tests par paires/combinatoires, et
+  devinette d'erreurs/chartes exploratoires.
+- Comment rédiger des [exigences et critères
+  d'acceptation](/qa-process/requirements-acceptance-criteria) réellement testables.
+- Comment [rédiger un bon cas de test](/qa-process/writing-good-test-cases) et un [bon
+  rapport de bug](/qa-process/bug-reporting) — deux des compétences les plus immédiatement
+  pratiques de tout ce site.
+- Comment la QA collabore avec le reste d'une équipe (la [pratique des trois
+  amigos](/qa-process/collaboration-agile-three-amigos)) et en quoi un [plan et une stratégie
+  de test](/qa-process/test-plan-strategy) diffèrent.
+- Quelles [métriques aident réellement](/qa-process/metrics), et lesquelles induisent en
+  erreur.
+
+## Outils introduits
+
+Aucun encore, délibérément. Cette étape porte sur le fait de penser clairement avant
+d'automatiser quoi que ce soit — voir [Quand automatiser](/automation-foundations/when-to-automate)
+à l'Étape 1 pour comprendre exactement pourquoi cet ordre compte. Le seul « outil » ici est
+un éditeur de texte et, idéalement, une véritable application (un projet personnel, un outil
+open source, ou une application de démo) contre laquelle pratiquer l'écriture de cas de test
+et de rapports de bugs.
+
+## Jalons
+
+<ProgressTracker milestones={milestones.filter((m) => m.roadmapStage === 'stage-0')} />
+
+<MilestoneGrid>
+  {milestones
+    .filter((m) => m.roadmapStage === 'stage-0')
+    .map((milestone) => (
+      <MilestoneCard key={milestone.id} milestone={milestone} />
+    ))}
+</MilestoneGrid>
+
+## Livrable de portfolio
+
+Un plan de test écrit pour une petite fonctionnalité réelle (du [Jalon
+M03](/milestones/m03-build-a-test-plan)), plus un rapport de bug excellemment rédigé
+([Jalon M02](/milestones/m02-excellent-bug-report)) — ensemble, ceux-ci démontrent les deux
+artefacts les plus concrets et évaluables qu'un candidat QA puisse montrer tôt dans un
+portfolio, bien avant qu'aucun code d'automatisation n'existe.
+
+## Signaux de préparation — vous êtes prêt pour l'Étape 1 quand
+
+<Checklist
+  id="stage-0-readiness"
+  items={[
+    "Je peux concevoir un ensemble de tests par valeurs limites et partitionnement en classes d'équivalence pour un nouveau champ de saisie sans avoir à rechercher la technique",
+    'Je peux rédiger un rapport de bug sur lequel un développeur peut agir sans poser une seule question de clarification',
+    'Je peux expliquer la différence entre sévérité et priorité, et entre un plan de test et une stratégie de test',
+    "Je comprends pourquoi une couverture de test de 100 % n'est pas un objectif significatif en soi",
+  ]}
+/>
+
+## Pièges courants à cette étape
+
+- **Se précipiter vers l'automatisation avant que les fondamentaux soient solides.**
+  L'automatisation amplifie le jugement que vous avez déjà — une mauvaise conception de test
+  produit des tests automatisés tout aussi mauvais que des tests manuels, juste plus vite et
+  avec plus de code à maintenir.
+- **Traiter cette étape comme « la partie facile » à survoler.** Le vocabulaire et le
+  jugement construits ici sont ce qui différencie quelqu'un capable d'écrire un script
+  Playwright de quelqu'un qui sait _quoi_ tester réellement — cette dernière est la
+  compétence la plus difficile et la plus précieuse.
+- **Ne pratiquer que sur des exemples jouets.** Appliquez ces techniques à une véritable
+  application (un projet personnel, un outil open source, tout ce qui a une complexité
+  réelle) le plus tôt possible — les exemples de manuel artificiels n'exposent pas
+  l'ambiguïté véritable qu'ont les exigences réelles.
+
+## Étape suivante
+
+[Étape 1 — Fondamentaux d'Automatisation](/roadmap/stage-1-automation-foundations)

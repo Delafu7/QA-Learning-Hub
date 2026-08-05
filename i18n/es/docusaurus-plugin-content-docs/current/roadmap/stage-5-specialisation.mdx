@@ -1,0 +1,122 @@
+---
+title: 'Etapa 5 — Especialización'
+sidebar_position: 6
+description: Elige una dirección para profundizar, y completa un capstone que demuestre criterio estratégico de principio a fin.
+---
+
+import { milestones } from '@site/src/data/milestones';
+
+# Etapa 5 — Especialización
+
+<LevelBadge level="advanced" /> <TimeEstimate minutes={15} />
+
+**Objetivo.** Elegir una dirección para desarrollar profundidad real, en vez de permanecer
+generalista indefinidamente, y demostrar pensamiento estratégico de principio a fin con un
+capstone que combine todo lo de la hoja de ruta.
+
+**Duración típica.** Continua — a diferencia de las etapas anteriores, esta realmente no
+"termina". Presupuesta al menos 2–3 semanas para el propio capstone, y trata la
+especialización elegida como un foco continuo en vez de una casilla a marcar.
+
+**Prerrequisitos.** [Etapa 4 — Herramientas y Práctica
+Profesional](/roadmap/stage-4-tools-and-professional-practice). Necesitas la amplitud de
+herramientas de la Etapa 4 para tomar una decisión informada sobre qué especialización
+genuinamente te interesa, en vez de elegir a ciegas.
+
+## Qué aprenderás
+
+Esta etapa trata menos sobre contenido nuevo del sitio y más sobre **aplicar todo lo
+anterior con profundidad real en una dirección**. Rutas de especialización comunes desde
+aquí, cada una apuntando de vuelta a donde ya vive la base relevante en este sitio:
+
+- **Ingeniería de rendimiento** — profundiza en [Pruebas de Carga, Estrés y
+  Rendimiento](/tools/load-and-performance-testing): aprende Gatling o JMeter además de
+  k6, estudia diseño de SLO y planificación de capacidad más allá de lo que cubre el Hito
+  M17.
+- **Testing de seguridad** — profundiza en [Testing de Seguridad para
+  QA](/tools/security-testing-for-qa): pasa de escaneos de referencia de ZAP hacia entender
+  las categorías del OWASP Top 10 con profundidad real, y considera una credencial de
+  testing de seguridad reconocida si esa ruta te interesa.
+- **Testing móvil/multiplataforma** — profundiza en [Testing Entre Navegadores y
+  Móvil](/tools/cross-browser-and-mobile): aprende Appium para automatización de apps
+  nativas, construye experiencia real con laboratorios de dispositivos o grids en la nube.
+- **SDET / arquitectura de automatización** — profundiza en el diseño de suites a escala:
+  estudia cómo organizaciones grandes estructuran suites de cientos de pruebas, contribuye
+  a un framework de testing de código abierto, enfócate en [CI/CD](/tools/ci-cd-for-testing)
+  y [reportes/observabilidad](/tools/reporting-and-observability) a escala.
+- **Liderazgo/estrategia de QA** — profundiza en [Proceso y Oficio de QA](/qa-process) y el
+  lado organizacional: cómo construir una estrategia de pruebas para toda una línea de
+  producto, cómo hacer crecer y mentorizar un equipo de QA, cómo abogar por prácticas de
+  calidad en toda una organización.
+
+Ninguna de estas rutas es excluyente, y es totalmente válido explorar más de una antes de
+decidirte — el punto de esta etapa es profundidad intencional en _al menos_ una dirección,
+no un estrechamiento prematuro.
+
+## Herramientas introducidas
+
+Lo que sea que tu dirección elegida necesite — deliberadamente no prescrito aquí, ya que
+depende completamente de qué ruta elijas. Usa las páginas de categoría relevantes de
+[Herramientas y Panorama Tecnológico](/tools) como tu punto de partida para qué investigar
+después.
+
+## Hitos
+
+<ProgressTracker milestones={milestones.filter((m) => m.roadmapStage === 'stage-5')} />
+
+<MilestoneGrid>
+  {milestones
+    .filter((m) => m.roadmapStage === 'stage-5')
+    .map((milestone) => (
+      <MilestoneCard key={milestone.id} milestone={milestone} />
+    ))}
+</MilestoneGrid>
+
+El hito capstone aquí ([M20](/milestones/m20-test-strategy-capstone)) es deliberadamente
+amplio en vez de específico de una especialización — está pensado para demostrar que puedes
+sintetizar _todo_ de la hoja de ruta en un artefacto estratégico coherente,
+independientemente de en qué dirección te especialices después.
+
+## Entrega de portafolio
+
+Tu documento de estrategia de pruebas completado del [Hito
+M20](/milestones/m20-test-strategy-capstone), más un segundo artefacto más pequeño
+específico de tu dirección de especialización elegida (un reporte de prueba de carga más
+profundo, un escrito de triaje de escaneo de seguridad, una suite de pruebas móviles, una
+contribución a código abierto, o un caso de estudio escrito sobre proceso de equipo — lo
+que encaje con la ruta que elegiste). Juntos, este par muestra tanto amplitud (el capstone)
+como profundidad genuina (la pieza de especialización), que es exactamente lo que un
+gerente de contratación para un rol de nivel medio a senior realmente está evaluando.
+
+## Señales de preparación — has completado la hoja de ruta cuando
+
+<Checklist
+  id="stage-5-readiness"
+  items={[
+    'Mi estrategia de pruebas del capstone toma compromisos reales y defendibles con los que una persona razonable podría estar en desacuerdo — no una lista de verificación genérica',
+    'Puedo explicar por qué elegí mi dirección de especialización y qué abordaría después dentro de ella',
+    'Tengo al menos un artefacto por cada área de especialización en la que estoy reclamando habilidad, no solo una afirmación',
+    'Puedo guiar a alguien a través de todo mi trayecto desde la Etapa 0 hasta aquí y explicar qué cambió en cómo pienso sobre el testing, no solo qué herramientas aprendí',
+  ]}
+/>
+
+## Trampas comunes en esta etapa
+
+- **Intentar especializarte en todo a la vez**, terminando superficial en cinco
+  direcciones en vez de genuinamente profundo en una — el punto de esta etapa es una
+  elección deliberada, no más amplitud.
+- **Tratar el capstone como una formalidad para completar rápido.** Está diseñado para ser
+  el artefacto más demostrable de todo tu trayecto a través de esta hoja de ruta — invertir
+  tiempo real en él rinde frutos desproporcionadamente en entrevistas.
+- **Detenerse aquí y considerar "terminado" el aprendizaje.** Esta etapa es
+  intencionalmente abierta — las herramientas y prácticas de testing siguen evolucionando
+  (ver la convención de "última revisión" a lo largo del track de [Herramientas y Panorama
+  Tecnológico](/tools)), y la especialización genuina es una práctica continua, no un hito
+  que completas una vez.
+
+## Has llegado al final de la hoja de ruta estructurada
+
+Desde aquí, continúa profundizando tu especialización elegida, revisita [Anti-Patrones del
+Aprendizaje](/roadmap/anti-patterns-of-learning) periódicamente como una comprobación de
+sanidad, y considera [Portafolio y Búsqueda de Empleo](/roadmap/portfolio-and-job-search)
+si todavía no has empezado a aplicar lo que has construido hacia oportunidades reales.

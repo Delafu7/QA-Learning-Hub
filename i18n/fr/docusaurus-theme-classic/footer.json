@@ -39,12 +39,16 @@
     "message": "GitHub",
     "description": "The label of footer link with label=GitHub linking to https://github.com/Delafu7/QA-Learning-Hub"
   },
-  "link.item.label.Roadmap": {
-    "message": "Feuille de route",
-    "description": "The label of footer link with label=Roadmap linking to https://github.com/Delafu7/QA-Learning-Hub/blob/main/ROADMAP.md"
-  },
   "copyright": {
     "message": "Copyright © 2026 QA Learning Hub. Créé avec Docusaurus.",
     "description": "The footer copyright"
+  },
+  "link.item.label.Learning roadmap": {
+    "message": "Feuille de route d'apprentissage",
+    "description": "The label of footer link with label=Learning roadmap linking to /roadmap"
+  },
+  "link.item.label.Content backlog": {
+    "message": "Backlog de contenu",
+    "description": "The label of footer link with label=Content backlog linking to https://github.com/Delafu7/QA-Learning-Hub/blob/main/CONTENT-BACKLOG.md"
   }
 }

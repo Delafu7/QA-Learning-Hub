@@ -1,0 +1,116 @@
+---
+title: 'Stage 5 — Specialisation'
+sidebar_position: 6
+description: Choose a direction to go deep in, and complete a capstone that demonstrates end-to-end strategic judgment.
+---
+
+import { milestones } from '@site/src/data/milestones';
+
+# Stage 5 — Specialisation
+
+<LevelBadge level="advanced" /> <TimeEstimate minutes={15} />
+
+**Goal.** Choose a direction to develop real depth in, rather than staying a generalist
+indefinitely, and demonstrate end-to-end strategic thinking with a capstone that combines
+everything from the rest of the roadmap.
+
+**Typical duration.** Ongoing — unlike the earlier stages, this one doesn't really "end."
+Budget at least 2–3 weeks for the capstone itself, and treat the chosen specialisation as a
+continuing focus rather than a box to check.
+
+**Prerequisites.** [Stage 4 — Tools & Professional
+Practice](/roadmap/stage-4-tools-and-professional-practice). You need the tooling breadth
+from Stage 4 to make an informed choice about which specialisation genuinely interests you,
+rather than picking one blind.
+
+## What you'll learn
+
+This stage is less about new site content and more about **applying everything so far with
+real depth in one direction**. Common specialisation paths from here, each pointing back to
+where the relevant foundation already lives on this site:
+
+- **Performance engineering** — go deeper on [Load, Stress & Performance
+  Testing](/tools/load-and-performance-testing): learn Gatling or JMeter in addition to k6,
+  study SLO design and capacity planning beyond what Milestone M17 covers.
+- **Security testing** — go deeper on [Security Testing for QA](/tools/security-testing-for-qa):
+  move from ZAP baseline scans toward understanding OWASP Top 10 categories in real depth,
+  and consider a recognized security-testing credential if that path interests you.
+- **Mobile/cross-platform testing** — go deeper on [Cross-Browser and
+  Mobile Testing](/tools/cross-browser-and-mobile): learn Appium for native app automation,
+  build real device-lab or cloud-grid experience.
+- **SDET / automation architecture** — go deeper on suite design at scale: study how large
+  organizations structure multi-hundred-test suites, contribute to an open-source test
+  framework, focus on [CI/CD](/tools/ci-cd-for-testing) and [reporting/observability](/tools/reporting-and-observability)
+  at scale.
+- **QA leadership / strategy** — go deeper on [QA Process & Craft](/qa-process) and the
+  organizational side: how to build a test strategy for an entire product line, how to grow
+  and mentor a QA team, how to advocate for quality practices across an organization.
+
+None of these paths are exclusive, and it's genuinely fine to explore more than one before
+settling — the point of this stage is intentional depth in _at least_ one direction, not
+premature narrowing.
+
+## Tools introduced
+
+Whatever your chosen direction needs — deliberately not prescribed here, since it depends
+entirely on which path you pick. Use the relevant [Tools & Technology
+Landscape](/tools) category pages as your starting point for what to research next.
+
+## Milestones
+
+<ProgressTracker milestones={milestones.filter((m) => m.roadmapStage === 'stage-5')} />
+
+<MilestoneGrid>
+  {milestones
+    .filter((m) => m.roadmapStage === 'stage-5')
+    .map((milestone) => (
+      <MilestoneCard key={milestone.id} milestone={milestone} />
+    ))}
+</MilestoneGrid>
+
+The capstone milestone here ([M20](/milestones/m20-test-strategy-capstone)) is deliberately
+broad rather than specialisation-specific — it's meant to prove you can synthesize
+_everything_ from the roadmap into one coherent strategic artifact, regardless of which
+direction you specialise in afterward.
+
+## Portfolio deliverable
+
+Your completed test strategy document from [Milestone
+M20](/milestones/m20-test-strategy-capstone), plus a second, smaller artifact specific to
+your chosen specialisation direction (a deeper load-test report, a security-scan triage
+write-up, a mobile test suite, an OSS contribution, or a written case study on team
+process — whatever fits the path you chose). Together, this pairing shows both breadth
+(the capstone) and genuine depth (the specialisation piece), which is what a hiring
+manager for a mid-to-senior role is actually screening for.
+
+## Readiness signals — you've completed the roadmap when
+
+<Checklist
+  id="stage-5-readiness"
+  items={[
+    'My capstone test strategy makes real, defensible trade-offs a reasonable person could disagree with — not a generic checklist',
+    'I can explain why I chose my specialisation direction and what I would tackle next within it',
+    'I have at least one artifact per specialisation area I am claiming skill in, not just a claim',
+    'I can walk someone through my full journey from Stage 0 to here and explain what changed in how I think about testing, not just what tools I learned',
+  ]}
+/>
+
+## Common traps at this stage
+
+- **Trying to specialise in everything at once**, ending up shallow across five directions
+  instead of genuinely deep in one — the point of this stage is a deliberate choice, not
+  more breadth.
+- **Treating the capstone as a formality to complete quickly.** It's designed to be the
+  single most demonstrable artifact from your entire journey through this roadmap — investing
+  real time in it pays off disproportionately in interviews.
+- **Stopping here and considering learning "done."** This stage is intentionally open-ended
+  — testing tools and practices keep evolving (see the "Last reviewed" convention throughout
+  the [Tools & Technology Landscape](/tools) track), and genuine specialisation is an ongoing
+  practice, not a milestone you complete once.
+
+## You've reached the end of the structured roadmap
+
+From here, continue deepening your chosen specialisation, revisit [Anti-Patterns of
+Learning](/roadmap/anti-patterns-of-learning) periodically as a sanity check, and consider
+[Portfolio & Job Search](/roadmap/portfolio-and-job-search) if you haven't already started
+applying what you've built toward real opportunities.

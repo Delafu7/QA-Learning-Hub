@@ -1,0 +1,188 @@
+---
+title: 'M18 — Prueba un flujo de Playwright bajo condiciones de red degradadas'
+description: Simula conectividad lenta e intermitente y verifica que la aplicación se degrade con elegancia.
+---
+
+# M18 — Prueba un flujo de Playwright bajo condiciones de red degradadas
+
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={40} />
+
+**Track:** [Herramientas y Panorama Tecnológico](/tools/network-and-resilience-testing)
+
+## Objetivos de aprendizaje
+
+- Usar los mecanismos basados en rutas de Playwright para simular condiciones de red
+  lentas e intermitentemente fallidas, no solo respuestas completamente simuladas.
+- Distinguir probar "la red está lenta" de probar "la API devolvió un error" — dos
+  preocupaciones diferentes y complementarias.
+- Verificar que un estado de carga realmente aparece y se resuelve correctamente, en vez de
+  asumir que lo hace.
+
+## Prerrequisitos
+
+- [Pruebas de red, conectividad y resiliencia](/tools/network-and-resilience-testing)
+- [Interceptación y Simulación de Red](/playwright/level-3-advanced/network-interception)
+
+## Escenario
+
+Usa [demo.playwright.dev/api-mocking](https://demo.playwright.dev/api-mocking/) — la misma
+app de demostración oficial de Playwright usada en el [Hito
+M08](/milestones/m08-mock-api-error-state), que obtiene una lista de frutas de
+`api/v1/fruits`. Esta vez, en vez de simular una respuesta de error, simularás que la API es
+**lenta** y, por separado, **falla intermitentemente**, ya que esas son condiciones reales
+diferentes a un error limpio.
+
+## Tareas
+
+1. Ejecuta la app normalmente (sin interceptación) y anota cuánto tarda normalmente en
+   aparecer la lista de frutas y si hay un indicador de carga visible.
+2. Escribe una prueba que retrase la respuesta de `**/api/v1/fruits` varios segundos
+   (usando `route.fulfill` después de un retraso artificial, o `route.fetch()` con un
+   retraso manual antes de completar) y verifica que un estado de carga sea visible
+   **mientras** ocurre el retraso, y que los datos reales eventualmente aparezcan una vez
+   que el retraso se resuelva.
+3. Escribe una segunda prueba que simule un fallo intermitente: la **primera** petición a
+   `**/api/v1/fruits` falla (o se agota el tiempo de espera), y verifica qué hace la app —
+   ¿reintenta, o se queda atascada sin datos y sin error visible, y nunca se recupera?
+   Observa y registra el comportamiento real en vez de asumirlo.
+4. Basándote en lo que observaste en la tarea 3, escribe un párrafo: ¿es esto un bug que
+   vale la pena reportar? Si es así, esboza un reporte de bug de un párrafo según el
+   formato de [Reporte de Bugs](/qa-process/bug-reporting); si no, explica por qué el
+   comportamiento observado es aceptable.
+
+## Criterios de aceptación
+
+- La prueba de respuesta retrasada afirma sobre el estado de carga siendo visible durante
+  el retraso, no solo sobre los datos finales apareciendo (la secuencia importa, no solo el
+  estado final).
+- La prueba de respuesta retrasada usa una condición de espera real (una aserción
+  web-first, o `waitForResponse`) en vez de `waitForTimeout` para sincronizarse con el
+  retraso.
+- La prueba de fallo intermitente refleja con precisión lo que realmente observaste que
+  hacía la app (no una suposición), y la prueba afirma sobre ese comportamiento real
+  observado.
+- El párrafo de la tarea 4 toma una decisión genuina y justificada — no un reflejo de "sí
+  es un bug" o "no, está bien" sin razonamiento.
+
+## Pistas
+
+<details>
+<summary>Pista 1 — retrasar una respuesta sin una red real</summary>
+
+```ts
+await page.route('**/api/v1/fruits', async (route) => {
+  await new Promise((resolve) => setTimeout(resolve, 3000)); // simulate 3s latency
+  await route.fulfill({ json: [{ name: 'Strawberry', id: 3 }] });
+});
+```
+
+</details>
+
+<details>
+<summary>Pista 2 — fallar solo la primera petición, teniendo éxito después</summary>
+
+```ts
+let requestCount = 0;
+await page.route('**/api/v1/fruits', async (route) => {
+  requestCount++;
+  if (requestCount === 1) {
+    await route.abort('failed'); // simulate the first attempt failing
+  } else {
+    await route.fulfill({ json: [{ name: 'Strawberry', id: 3 }] });
+  }
+});
+```
+
+Si la app nunca hace una segunda petición en absoluto, `requestCount` se quedará en `1` —
+ese hecho en sí mismo es una señal útil y verificable sobre si la app reintenta.
+
+</details>
+
+## Solución
+
+<details>
+<summary>Solución de referencia</summary>
+
+```ts
+import { test, expect } from '@playwright/test';
+
+test('shows a loading state while the fruits request is slow, then resolves', async ({ page }) => {
+  await page.route('**/api/v1/fruits', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 3000));
+    await route.fulfill({ json: [{ name: 'Strawberry', id: 3 }] });
+  });
+
+  await page.goto('https://demo.playwright.dev/api-mocking/');
+
+  // Assert the loading state appears while the delayed response is pending.
+  // (Exact locator depends on what the app actually renders during loading —
+  // discover this via task 1's exploration.)
+  await expect(page.getByText(/loading/i)).toBeVisible();
+
+  // Web-first assertion waits out the delay automatically, no waitForTimeout needed.
+  await expect(page.getByText('Strawberry')).toBeVisible();
+});
+
+test('records app behavior when the first fruits request fails', async ({ page }) => {
+  let requestCount = 0;
+  await page.route('**/api/v1/fruits', async (route) => {
+    requestCount++;
+    if (requestCount === 1) {
+      await route.abort('failed');
+    } else {
+      await route.fulfill({ json: [{ name: 'Strawberry', id: 3 }] });
+    }
+  });
+
+  await page.goto('https://demo.playwright.dev/api-mocking/');
+  await page.waitForTimeout(2000); // observation window only, not used for assertion timing
+
+  // Document the actually-observed outcome — adjust to match what you saw in task 3.
+  expect(requestCount).toBe(1); // e.g.: the app never retried
+});
+```
+
+<Callout type="qa-insight">
+  El breve `waitForTimeout` de la segunda prueba se usa solo para dar a la app una ventana de
+  observación fija antes de comprobar `requestCount` — *no* se está usando para sincronizar con un
+  estado de UI esperado (el antipatrón contra el que este sitio advierte en otras partes), ya que
+  aquí no hay un estado final específico que esperar, solo "¿ha pasado suficiente tiempo para saber
+  si ocurrió un reintento?". Si la app *sí* reintentó, reemplaza esto con una aserción web-first
+  adecuada sobre la petición reintentada o el estado de UI resultante en su lugar.
+</Callout>
+
+**Ejemplo de respuesta a la tarea 4:** Si `requestCount` se quedó en `1` y la app no
+muestra frutas ni ningún error visible después de que falla la primera petición — eso es un
+bug real y reportable: un fallo transitorio de red (extremadamente común en el uso real,
+especialmente en móvil) rompe permanentemente la página sin ninguna vía de recuperación ni
+explicación visible al usuario. Un reporte de bug de un párrafo: _"Resumen: la lista de
+frutas nunca carga después de una sola petición de red fallida, sin reintento y sin mensaje
+de error. Pasos: interceptar/simular un fallo en la primera llamada a
+`api/v1/fruits`, cargar la página. Esperado: o bien un reintento automático, o un estado
+de error visible con una opción de reintento manual. Real: lista en blanco, no se muestra
+ningún error, la página nunca se recupera aunque las peticiones posteriores tendrían
+éxito. Severidad: alta — esta es una condición de red común y realista, y no hay ningún
+error indicado en la cuenta del usuario afectado, así que no puede autodiagnosticarlo."_
+
+</details>
+
+## Objetivos adicionales
+
+- Añade una tercera prueba que use `context.setOffline(true)` de Playwright para simular
+  un navegador completamente sin conexión en vez de una sola petición fallida, y compara el
+  comportamiento de la app con el caso de fallo de una sola petición.
+- Si tu propia exploración encontró que la app reintenta automáticamente, escribe una
+  prueba que verifique que el reintento ocurre dentro de un límite de tiempo razonable,
+  usando una aserción web-first en vez de un sleep fijo.
+
+## Checklist de autoevaluación
+
+<Checklist
+  id="m18-self-assessment"
+  items={[
+    'La prueba de respuesta retrasada afirma sobre el estado de carga, no solo sobre los datos finales',
+    'No se usa waitForTimeout para sincronizar con un estado de UI esperado (solo, en todo caso, como una ventana de observación acotada)',
+    'La prueba de fallo intermitente refleja el comportamiento real observado de la app, no una suposición',
+    'Tomé una decisión genuina y razonada sobre si el comportamiento observado es un bug reportable',
+  ]}
+/>

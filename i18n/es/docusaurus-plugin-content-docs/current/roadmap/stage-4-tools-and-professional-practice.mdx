@@ -1,0 +1,111 @@
+---
+title: 'Etapa 4 — Herramientas y Práctica Profesional'
+sidebar_position: 5
+description: El panorama más amplio de herramientas — gestión de pruebas, pruebas de carga, seguridad, resiliencia — y las prácticas profesionales que los equipos reales esperan.
+---
+
+import { milestones } from '@site/src/data/milestones';
+
+# Etapa 4 — Herramientas y Práctica Profesional
+
+<LevelBadge level="advanced" /> <TimeEstimate minutes={15} />
+
+**Objetivo.** Completar tu conjunto de habilidades con el panorama más amplio de
+herramientas que un rol de QA/SDET realmente toca más allá del propio Playwright — gestión
+de pruebas y trazabilidad, pruebas de carga, escaneo de seguridad, resiliencia de red — y
+practicar las habilidades específicas y relevantes para el trabajo de publicar resultados y
+razonar sobre la elección de herramientas.
+
+**Duración típica.** 3–4 semanas — esta etapa intercambia algo de profundidad de
+codificación práctica por amplitud, ya que el objetivo es criterio informado a través de
+muchas categorías de herramientas, no dominio de cada una.
+
+**Prerrequisitos.** [Etapa 3 — Playwright Avanzado y Testing de
+APIs](/roadmap/stage-3-advanced-and-api-testing). Las herramientas introducidas aquí
+(pruebas de carga, escaneo de seguridad, publicación en CI) se construyen directamente
+sobre la base de CI y testing de API de la Etapa 3.
+
+## Qué aprenderás
+
+- El track completo de [Herramientas y Panorama Tecnológico](/tools): [gestión de pruebas,
+  ALM y trazabilidad](/tools/test-management-alm-traceability), [pruebas de carga, estrés y
+  rendimiento](/tools/load-and-performance-testing), [pruebas de red, conectividad y
+  resiliencia](/tools/network-and-resilience-testing), [testing de seguridad para
+  QA](/tools/security-testing-for-qa), [herramientas de accesibilidad](/tools/accessibility-tooling),
+  [herramientas de regresión visual](/tools/visual-regression-testing), [datos de prueba y
+  entornos](/tools/test-data-and-environments), [plataformas de CI/CD](/tools/ci-cd-for-testing),
+  [reportes y observabilidad](/tools/reporting-and-observability), [BDD y
+  colaboración](/tools/bdd-and-collaboration), y [testing low-code/asistido por
+  IA](/tools/low-code-and-ai-assisted-testing).
+- Cómo realmente [publicar resultados automatizados en una herramienta de gestión de
+  pruebas](/tools/publishing-automated-results) — una habilidad de integración concreta y
+  practicada, no solo conocimiento conceptual.
+- [Lo que la industria realmente pide](/tools/what-the-industry-actually-asks-for) — cómo
+  leer la lista de herramientas de una oferta de trabajo real frente a lo que es realmente
+  casi universal versus situacional.
+- Un proceso de decisión para evaluar y elegir una herramienta, en vez de recurrir por
+  defecto a lo que usó un equipo anterior.
+
+## Herramientas introducidas
+
+Toda esta etapa trata sobre amplitud de herramientas: **k6** (pruebas de carga), **OWASP
+ZAP** (escaneo de seguridad de referencia), la **API de una herramienta de gestión de
+pruebas** (para publicar resultados), y familiaridad conceptual con el resto de las
+categorías del track de [Herramientas y Panorama](/tools) — no se espera que te conviertas
+en experto en todas ellas, sino que sepas qué resuelve cada categoría y cuándo recurrir a
+ella.
+
+## Hitos
+
+<ProgressTracker milestones={milestones.filter((m) => m.roadmapStage === 'stage-4')} />
+
+<MilestoneGrid>
+  {milestones
+    .filter((m) => m.roadmapStage === 'stage-4')
+    .map((milestone) => (
+      <MilestoneCard key={milestone.id} milestone={milestone} />
+    ))}
+</MilestoneGrid>
+
+## Entrega de portafolio
+
+Un caso de estudio escrito corto (una página) cubriendo uno de los hitos de esta etapa con
+más profundidad de la que el propio hito requiere — por ejemplo, tu [prueba de carga de k6
+con un SLO definido](/milestones/m17-load-test-with-slo), incluyendo el razonamiento detrás
+de tus números específicos de SLO y qué harías diferente a 10x la escala. Este tipo de
+artefacto demuestra amplitud de herramientas _y_ el criterio para razonar sobre
+compromisos, que es exactamente lo que diferencia a un candidato senior de QA/SDET de
+alguien que solo ha usado muchas herramientas.
+
+## Señales de preparación — estás listo para la Etapa 5 cuando
+
+<Checklist
+  id="stage-4-readiness"
+  items={[
+    'Puedo explicar, para al menos cinco categorías de herramientas, qué problema resuelven y una razón honesta para no adoptarlas prematuramente',
+    'Realmente he publicado resultados de pruebas automatizadas en una herramienta de gestión de pruebas (real o simulada) vía API, no solo leído sobre ello',
+    'Puedo definir un SLO concreto y numérico antes de escribir una prueba de carga, no después',
+    'Puedo leer una oferta de trabajo real de QA/SDET e identificar cuáles de sus requisitos son casi universales frente a específicos de ese rol',
+  ]}
+/>
+
+## Trampas comunes en esta etapa
+
+- **Intentar volverse profundamente experto en cada categoría de herramienta a la vez.**
+  Esta etapa trata deliberadamente sobre amplitud y criterio — la profundidad en un área
+  específica es para lo que sirve la Etapa 5, una vez que hayas identificado qué dirección
+  genuinamente te interesa.
+- **Adoptar una herramienta porque está cubierta aquí, sin una necesidad real que impulse
+  la adopción.** Cada página del track de [Herramientas y Panorama
+  Tecnológico](/tools) es explícita sobre esto: una herramienta amplifica una práctica
+  existente, no crea una.
+- **Saltarse los hitos de seguridad y pruebas de carga como "no es realmente mi trabajo".**
+  Una comprensión básica de ambos se espera cada vez más incluso en roles generalistas de
+  QA, según [Lo que la Industria Realmente
+  Pide](/tools/what-the-industry-actually-asks-for) — no necesitas convertirte en
+  especialista, pero la exposición práctica genuina (no solo lectura) marca una diferencia
+  real en entrevistas.
+
+## Siguiente etapa
+
+[Etapa 5 — Especialización](/roadmap/stage-5-specialisation)

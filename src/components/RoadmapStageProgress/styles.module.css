@@ -1,0 +1,16 @@
+.stageList {
+  display: grid;
+  gap: 0.5rem;
+  margin: 1.5rem 0;
+}
+
+.stageBlock {
+  padding: 0;
+}
+
+.stageLink {
+  display: block;
+  font-weight: 600;
+  font-size: 0.95rem;
+  margin-bottom: -0.5rem;
+}

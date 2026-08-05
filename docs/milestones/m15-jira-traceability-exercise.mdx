@@ -1,0 +1,179 @@
+---
+title: 'M15 — Trace a feature from requirement to test case in Jira'
+description: Build a two-way traceability chain from a requirement through test cases to execution results.
+---
+
+# M15 — Trace a feature from requirement to test case in Jira
+
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={45} />
+
+**Track:** [Tools & Technology Landscape](/tools/test-management-alm-traceability)
+
+## Learning objectives
+
+- Build a genuine two-way traceability chain: requirement → test case → execution result,
+  not just a one-directional list.
+- Practice deciding what level of traceability detail is actually worth maintaining, versus
+  what's overhead for its own sake.
+- Recognize the difference between a traceability structure that would survive an audit
+  question and one that only looks complete.
+
+## Prerequisites
+
+- [Test Management, ALM & Traceability](/tools/test-management-alm-traceability)
+- [Requirements & Acceptance Criteria](/qa-process/requirements-acceptance-criteria)
+
+## Scenario
+
+You don't need a live Jira instance for this milestone — you'll model the traceability
+structure directly, which is the actual skill being practiced (the specific tool's UI is a
+much smaller part of the job than knowing what a good traceability chain looks like).
+
+Take this real-shaped requirement:
+
+```text
+REQ-401: As a registered user, I can reset my password via email so that I can regain
+access to my account if I forget my password.
+
+Acceptance criteria:
+- AC1: Requesting a reset with a valid, registered email sends a reset link within 5 minutes.
+- AC2: Requesting a reset with an unregistered email shows a generic confirmation message
+  (not an error revealing whether the email exists — this is a deliberate security choice).
+- AC3: The reset link expires after 1 hour.
+- AC4: An expired or already-used reset link shows a clear, actionable error, not a silent
+  failure.
+- AC5: Setting a new password via the link enforces the same password policy as signup.
+```
+
+## Tasks
+
+1. For each acceptance criterion (AC1–AC5), write **at least one test case ID and title**
+   that would verify it — following the naming and structure guidance from [Writing Good
+   Test Cases](/qa-process/writing-good-test-cases). Some ACs may reasonably need more than
+   one test case; note why if so.
+2. Build a traceability table with three columns: **Requirement/AC**, **Test Case ID(s)**,
+   **Last Execution Result** (assume a plausible pass/fail/not-yet-run state for each, as if
+   a suite had just run).
+3. Identify which of your test cases, if any, are candidates for automation (see
+   [Automation Candidate Checklist](/automation-foundations/automation-candidate-checklist))
+   versus which are better suited to stay manual, and note why for each.
+4. Write one paragraph answering: if AC2 failed in the last execution, what does your
+   traceability table let a reader determine in under 10 seconds? What does it _not_ tell
+   them, that they'd have to go find elsewhere?
+
+## Acceptance criteria
+
+- Every one of the five ACs has at least one mapped test case — no gaps.
+- The traceability table clearly shows the requirement/AC → test case → result chain in
+  both directions (you could answer "what covers AC3?" and "what does test case X verify?"
+  equally easily from it).
+- The automation-candidacy notes give a real reason per test case, not just "yes" or "no".
+- The final paragraph honestly identifies a real limitation of the table as built, not just
+  restates its contents.
+
+## Hints
+
+<details>
+<summary>Hint 1 — a reasonable table shape</summary>
+
+```text
+| Req/AC | Test Case         | Automated? | Last Result |
+|--------|--------------------|-----------|-------------|
+| AC1    | TC-401-01           | Yes        | Pass        |
+| AC2    | TC-401-02           | Yes        | Pass        |
+| AC3    | TC-401-03           | No (manual)| Not run yet |
+| AC4    | TC-401-04, TC-401-05| Partial    | Pass, Fail  |
+| AC5    | TC-401-06           | Yes        | Pass        |
+```
+
+</details>
+
+<details>
+<summary>Hint 2 — why AC3 (link expiry) might stay manual</summary>
+
+Testing a real 1-hour expiry either requires manipulating server time/clock (real
+infrastructure work, not always available) or waiting a full hour in the test itself
+(impractical for CI) — this is a common, legitimate case where a test either needs backend
+support for time control to automate cleanly, or stays a documented manual check until that
+support exists.
+
+</details>
+
+## Solution
+
+<details>
+<summary>Reference solution</summary>
+
+```text
+Test cases:
+
+TC-401-01: Password reset link is sent for a valid, registered email
+  Verifies: AC1
+TC-401-02: Password reset request for an unregistered email shows the generic
+  confirmation message (not an error)
+  Verifies: AC2
+TC-401-03: A password reset link expires after 1 hour
+  Verifies: AC3
+TC-401-04: An expired reset link shows a clear, actionable error
+  Verifies: AC4
+TC-401-05: An already-used reset link shows a clear, actionable error
+  Verifies: AC4
+TC-401-06: Setting a new password via a valid reset link enforces the signup password policy
+  Verifies: AC5
+
+Traceability table:
+
+| Req/AC | Test Case  | Automated?              | Last Result |
+|--------|------------|--------------------------|-------------|
+| AC1    | TC-401-01  | Yes                      | Pass        |
+| AC2    | TC-401-02  | Yes                      | Pass        |
+| AC3    | TC-401-03  | No — needs time control  | Not run yet |
+| AC4    | TC-401-04  | Yes                      | Pass        |
+| AC4    | TC-401-05  | Yes                      | Fail        |
+| AC5    | TC-401-06  | Yes                      | Pass        |
+
+Automation-candidacy notes:
+- TC-401-01, -02, -04, -05, -06: stable, deterministic, no time-dependent setup —
+  good automation candidates per the automation candidate checklist.
+- TC-401-03: automatable in principle, but only cleanly if the backend supports
+  injecting/mocking a shorter expiry window for tests; otherwise it stays a documented
+  manual check run periodically, not on every build.
+```
+
+<Callout type="qa-insight">
+  Notice TC-401-05 is marked as a **Fail** in this example — a realistic traceability table isn't
+  just a static plan, it reflects actual current state. That single failing row is exactly what
+  makes the table useful: a reader scanning it immediately knows AC4 has a real, currently
+  unresolved gap (the "already-used link" case), without needing to dig through a separate bug
+  tracker first.
+</Callout>
+
+**Answer to task 4:** The table immediately tells a reader _that_ AC2 failed and _which_
+specific test case caught it. It does **not** tell them _why_ it failed, what the actual
+observed behavior was versus expected, or who's investigating — that detail lives in the
+bug report the failure should have generated (see [Bug
+Reporting](/qa-process/bug-reporting)), which the table should ideally link to but doesn't
+replace.
+
+</details>
+
+## Stretch goals
+
+- Add a fourth column, **Severity**, and populate it per the guidance in [Bug
+  Reporting](/qa-process/bug-reporting) for the failing row — practice the severity-vs.-
+  priority distinction on a concrete example.
+- If you have access to a free Jira instance (or a trial), recreate this structure using
+  Jira issues and links (or a plugin like Xray/Zephyr if available) instead of a plain
+  table, and note what the tool added or removed versus your manual version.
+
+## Self-assessment checklist
+
+<Checklist
+  id="m15-self-assessment"
+  items={[
+    'Every acceptance criterion has at least one mapped test case, with no gaps',
+    'The table supports answering the traceability question in both directions',
+    'Each automation-candidacy note gives a real, specific reason',
+    'I can explain what the table does and does not tell a reader about a failure',
+  ]}
+/>

@@ -30,7 +30,16 @@ function useTracks(): Track[] {
       href: '/getting-started',
     },
     {
-      number: translate({ id: 'homepage.track.fundamentals.number', message: '02' }),
+      number: translate({ id: 'homepage.track.roadmap.number', message: '02' }),
+      title: translate({ id: 'homepage.track.roadmap.title', message: 'Learning Roadmap' }),
+      description: translate({
+        id: 'homepage.track.roadmap.description',
+        message: 'A full-journey, stage-by-stage path from zero to a chosen specialisation.',
+      }),
+      href: '/roadmap',
+    },
+    {
+      number: translate({ id: 'homepage.track.fundamentals.number', message: '03' }),
       title: translate({
         id: 'homepage.track.fundamentals.title',
         message: 'Testing Fundamentals',
@@ -43,7 +52,7 @@ function useTracks(): Track[] {
       href: '/testing-fundamentals',
     },
     {
-      number: translate({ id: 'homepage.track.qaProcess.number', message: '03' }),
+      number: translate({ id: 'homepage.track.qaProcess.number', message: '04' }),
       title: translate({ id: 'homepage.track.qaProcess.title', message: 'QA Process & Craft' }),
       description: translate({
         id: 'homepage.track.qaProcess.description',
@@ -53,7 +62,7 @@ function useTracks(): Track[] {
       href: '/qa-process',
     },
     {
-      number: translate({ id: 'homepage.track.automationFoundations.number', message: '04' }),
+      number: translate({ id: 'homepage.track.automationFoundations.number', message: '05' }),
       title: translate({
         id: 'homepage.track.automationFoundations.title',
         message: 'Test Automation Foundations',
@@ -66,7 +75,7 @@ function useTracks(): Track[] {
       href: '/automation-foundations',
     },
     {
-      number: translate({ id: 'homepage.track.playwright.number', message: '05' }),
+      number: translate({ id: 'homepage.track.playwright.number', message: '06' }),
       title: translate({
         id: 'homepage.track.playwright.title',
         message: 'Playwright: From Noob to Pro',
@@ -78,7 +87,7 @@ function useTracks(): Track[] {
       href: '/playwright',
     },
     {
-      number: translate({ id: 'homepage.track.apiTesting.number', message: '06' }),
+      number: translate({ id: 'homepage.track.apiTesting.number', message: '07' }),
       title: translate({ id: 'homepage.track.apiTesting.title', message: 'API Testing' }),
       description: translate({
         id: 'homepage.track.apiTesting.description',
@@ -88,7 +97,7 @@ function useTracks(): Track[] {
       href: '/api-testing',
     },
     {
-      number: translate({ id: 'homepage.track.tools.number', message: '07' }),
+      number: translate({ id: 'homepage.track.tools.number', message: '08' }),
       title: translate({
         id: 'homepage.track.tools.title',
         message: 'Tools & Technology Landscape',
@@ -100,19 +109,19 @@ function useTracks(): Track[] {
       href: '/tools',
     },
     {
-      number: translate({ id: 'homepage.track.milestones.number', message: '08' }),
+      number: translate({ id: 'homepage.track.milestones.number', message: '09' }),
       title: translate({
         id: 'homepage.track.milestones.title',
         message: 'Milestones & Challenges',
       }),
       description: translate({
         id: 'homepage.track.milestones.description',
-        message: 'Fourteen hands-on challenges that turn what you read into what you can do.',
+        message: 'Twenty hands-on challenges that turn what you read into what you can do.',
       }),
       href: '/milestones',
     },
     {
-      number: translate({ id: 'homepage.track.reference.number', message: '09' }),
+      number: translate({ id: 'homepage.track.reference.number', message: '10' }),
       title: translate({ id: 'homepage.track.reference.title', message: 'Reference' }),
       description: translate({
         id: 'homepage.track.reference.description',
@@ -180,13 +189,13 @@ function StatsSection() {
       <div className="container">
         <div className={styles.statsRow}>
           <div className={styles.statBlock}>
-            <div className={styles.statNumber}>9</div>
+            <div className={styles.statNumber}>10</div>
             <div className={styles.statLabel}>
               <Translate id="homepage.stats.tracks">learning tracks</Translate>
             </div>
           </div>
           <div className={styles.statBlock}>
-            <div className={styles.statNumber}>14</div>
+            <div className={styles.statNumber}>20</div>
             <div className={styles.statLabel}>
               <Translate id="homepage.stats.milestones">hands-on milestones</Translate>
             </div>

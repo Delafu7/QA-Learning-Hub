@@ -1,0 +1,183 @@
+---
+title: 'M17 — Concevoir et exécuter un test de charge avec un SLO défini en premier'
+description: Définissez un SLO concret avant de toucher à k6, puis construisez un test de charge qui le vérifie réellement.
+---
+
+# M17 — Concevoir et exécuter un test de charge avec un SLO défini en premier
+
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={60} />
+
+**Parcours :** [Outils et Panorama Technologique](/tools/load-and-performance-testing)
+
+## Objectifs d'apprentissage
+
+- Rédiger un objectif de niveau de service (SLO) concret et testable avant d'écrire tout code
+  de test de charge.
+- Traduire un SLO en seuils k6 qui font réellement échouer l'exécution du test en cas de
+  violation.
+- Distinguer un test de charge qui vérifie quelque chose d'un qui produit simplement des
+  chiffres.
+
+## Prérequis
+
+- [Tests de charge, de stress et de performance](/tools/load-and-performance-testing)
+- [Fondamentaux HTTP](/api-testing/http-fundamentals)
+
+## Scénario
+
+On vous demande de tester en charge le point de terminaison `/posts` de l'API publique
+[jsonplaceholder.typicode.com](https://jsonplaceholder.typicode.com) en prévision d'une
+augmentation de trafic anticipée. Vous n'avez pas encore de SLO — en écrire un est la
+première et la plus importante partie de cet exercice, pas une réflexion après coup une fois
+le script terminé.
+
+Vous aurez besoin de [k6](https://k6.io) installé localement pour exécuter le script de ce
+jalon.
+
+## Tâches
+
+1. Avant d'écrire du code k6, rédigez un SLO concret sous la forme : « latence p(95)
+   inférieure à **_ ms, à _** utilisateurs virtuels soutenus pendant **_, avec un taux
+   d'erreur inférieur à _** %. » Choisissez des chiffres réels et défendables et écrivez une
+   phrase justifiant chacun.
+2. Écrivez un script k6 qui monte en charge jusqu'à votre nombre cible d'utilisateurs
+   virtuels, le soutient pendant une courte durée (2–3 minutes suffisent pour cet exercice),
+   et effectue des requêtes `GET` contre `https://jsonplaceholder.typicode.com/posts`.
+3. Ajoutez des `thresholds` k6 qui encodent directement votre SLO — l'exécution du test
+   elle-même devrait **échouer** (code de sortie non nul) si le SLO n'est pas respecté, pas
+   juste afficher un chiffre à examiner par un humain.
+4. Exécutez le script et capturez les résultats réels.
+5. Rédigez un court paragraphe : le SLO a-t-il été respecté ou non — et, quel que soit le
+   résultat, quelle serait votre prochaine action en tant que responsable de la fiabilité de
+   cette API ?
+
+## Critères d'acceptation
+
+- Le SLO est écrit **avant** le script k6, avec un chiffre réel et une justification d'une
+  phrase pour chaque partie (latence, concurrence, durée, taux d'erreur) — pas « aussi
+  rapide que possible » ou une autre cible vague.
+- Le script k6 monte réellement en charge les utilisateurs virtuels (pas un saut plat et
+  instantané à pleine charge) et les soutient pendant une durée définie.
+- Les `thresholds` sont configurés pour que le code de sortie du script reflète si le SLO a
+  été respecté, sans avoir besoin de lire manuellement la sortie de résumé pour savoir
+  pass/fail.
+- Le paragraphe final énonce un résultat concret et une action suivante concrète, pas une
+  reformulation des chiffres.
+
+## Indices
+
+<details>
+<summary>Indice 1 — un SLO raisonnable pour un simple point de terminaison public en lecture</summary>
+
+Quelque chose comme : « latence p(95) inférieure à 800 ms, à 20 utilisateurs virtuels
+soutenus pendant 2 minutes, avec un taux d'erreur inférieur à 1 %. » Les chiffres spécifiques
+importent moins que le fait de pouvoir justifier chacun — par ex. « 800 ms parce que c'est
+approximativement le seuil où les utilisateurs perçoivent une page comme lente » ou « 20 VU
+parce que c'est notre trafic concurrent de pointe actuel plus une marge de sécurité 2x. »
+
+</details>
+
+<details>
+<summary>Indice 2 — syntaxe des seuils k6</summary>
+
+```js
+export const options = {
+  thresholds: {
+    http_req_duration: ['p(95)<800'],
+    http_req_failed: ['rate<0.01'],
+  },
+};
+```
+
+`http_req_failed` est la métrique intégrée de k6 pour la proportion de requêtes ayant échoué
+(non-2xx/3xx ou un échec au niveau réseau).
+
+</details>
+
+## Solution
+
+<details>
+<summary>Solution de référence</summary>
+
+```text
+SLO : latence p(95) inférieure à 800 ms, à 20 utilisateurs virtuels soutenus pendant
+2 minutes, avec un taux d'erreur inférieur à 1 %.
+
+Justification :
+- 800 ms : le seuil largement cité au-dessus duquel les utilisateurs commencent à percevoir
+  une page/action comme sensiblement lente.
+- 20 VU : modélise une charge concurrente de pointe réaliste pour l'échelle de trafic
+  supposée de cet exercice, avec une marge.
+- 2 minutes soutenues : assez long pour détecter une dégradation sous charge soutenue (pas
+  seulement une pointe instantanée), assez court pour garder l'exercice pratique.
+- <1 % de taux d'erreur : une tolérance quasi nulle est raisonnable pour un simple point de
+  terminaison GET en lecture seule sans contention d'écriture pouvant causer des échecs
+  légitimes.
+```
+
+```js
+// load-test.js
+import http from 'k6/http';
+import { sleep } from 'k6';
+
+export const options = {
+  stages: [
+    { duration: '30s', target: 20 }, // montée en charge
+    { duration: '2m', target: 20 }, // charge soutenue
+    { duration: '15s', target: 0 }, // descente en charge
+  ],
+  thresholds: {
+    http_req_duration: ['p(95)<800'],
+    http_req_failed: ['rate<0.01'],
+  },
+};
+
+export default function () {
+  http.get('https://jsonplaceholder.typicode.com/posts');
+  sleep(1);
+}
+```
+
+```bash
+k6 run load-test.js
+```
+
+<Callout type="qa-insight">
+  Les étapes de montée/descente en charge ne sont pas de la décoration — un test de charge qui saute
+  instantanément à la pleine concurrence confond « le système peut-il gérer une charge soutenue »
+  avec « peut-il gérer un pic soudain », deux questions différentes couvertes séparément dans [Tests
+  de charge, de stress et de performance](/tools/load-and-performance-testing). Ce script est cadré
+  sur la question du test de charge ; un véritable test de pic/stress serait un script délibérément
+  différent et séparé.
+</Callout>
+
+**Exemple de réponse à la tâche 5 :** « Le SLO a été respecté — le p(95) est arrivé à
+340 ms pour une jsonplaceholder.typicode.com qui est une API de démo légère et bien
+provisionnée, bien en dessous de la cible de 800 ms, avec 0 % d'erreurs. En tant que
+responsable de la fiabilité, ma prochaine action serait de réexécuter ce même script contre
+un environnement de staging qui reflète réellement l'infrastructure et le volume de données
+de production, puisque la marge d'une API de démo publique ne me dit rien sur la capacité
+réelle de mon propre système. »
+
+</details>
+
+## Objectifs bonus
+
+- Ajoutez une deuxième entrée `thresholds` cadrée uniquement sur la phase de montée en charge
+  en utilisant le cadrage de seuil basé sur les tags de k6, pour vérifier que même la période
+  de montée en charge ne fait pas grimper la latence de manière disproportionnée.
+- Réexécutez le même script à 2x et 4x votre nombre initial d'utilisateurs virtuels (sans
+  changer les seuils) et notez à quel moment, le cas échéant, le SLO commence à échouer —
+  c'est le début d'un véritable test de stress, distinct du test de charge lui-même.
+
+## Liste d'auto-évaluation
+
+<Checklist
+  id="m17-self-assessment"
+  items={[
+    "J'ai écrit un SLO concret et numérique avant d'écrire du code k6, avec une justification pour chaque partie",
+    'Le script monte en charge et la soutient plutôt que de sauter instantanément à pleine concurrence',
+    'Les seuils font échouer le script (code de sortie non nul) quand le SLO est violé, pas juste afficher un chiffre',
+    'Je peux énoncer une prochaine action concrète basée sur le résultat réel, pas juste répéter les chiffres',
+  ]}
+/>

@@ -1,0 +1,108 @@
+---
+title: 'Etapa 3 — Playwright Avanzado y Testing de APIs'
+sidebar_position: 4
+description: Simulación de red, accesibilidad, regresión visual, operación de CI, triaje de inestabilidad, y testing de APIs como disciplina propia.
+---
+
+import { milestones } from '@site/src/data/milestones';
+
+# Etapa 3 — Playwright Avanzado y Testing de APIs
+
+<LevelBadge level="advanced" /> <TimeEstimate minutes={15} />
+
+**Objetivo.** Pasar de escribir pruebas individuales a operar una suite real: simular
+condiciones de red deliberadamente, ejecutar bien la suite en CI, diagnosticar
+inestabilidad con evidencia real, revisar código de automatización críticamente, y probar
+APIs como disciplina propia, no solo como un atajo de configuración de UI.
+
+**Duración típica.** 4–6 semanas — esta es la etapa más grande por número de hitos y
+profundidad de contenido, abarcando los Niveles 3–4 de Playwright más todo el track de
+Testing de APIs.
+
+**Prerrequisitos.** [Etapa 2 — Núcleo de Playwright](/roadmap/stage-2-playwright-core).
+Todo aquí asume mecánica de Playwright ya cómoda y fluida — esta etapa trata sobre práctica
+profesional y técnica avanzada, no sintaxis básica.
+
+## Qué aprenderás
+
+- [Interceptación y simulación de red](/playwright/level-3-advanced/network-interception),
+  [testing de accesibilidad](/playwright/level-3-advanced/accessibility-testing), [testing
+  de API con la fixture `request`](/playwright/level-3-advanced/api-testing-with-playwright),
+  [testing de regresión visual](/playwright/level-3-advanced/visual-regression), [testing de
+  componentes, emulación móvil, y múltiples
+  contextos](/playwright/level-3-advanced/component-mobile-multi-context), y [reporteros
+  personalizados, trazas, y video](/playwright/level-3-advanced/reporters-tracing-video).
+- [Ejecutar Playwright en CI](/playwright/level-4-professional-practice/playwright-in-ci) —
+  la imagen Docker, cacheo, sharding, y fusión de reportes de verdad.
+- El [manual de triaje de flakiness](/playwright/level-4-professional-practice/flakiness-triage-playbook)
+  — un proceso repetible, no adivinanza.
+- [Mantenibilidad y revisión de PR](/playwright/level-4-professional-practice/maintainability-and-pr-review)
+  y el [catálogo de anti-patrones](/playwright/level-4-professional-practice/anti-patterns-catalogue)
+  completo.
+- [Rendimiento de la suite](/playwright/level-4-professional-practice/suite-performance) —
+  qué hace realmente que una suite sea lenta, y qué hacer al respecto.
+- El track completo de [Testing de API](/api-testing): [fundamentos de
+  HTTP](/api-testing/http-fundamentals), [validación de contrato vs.
+  esquema](/api-testing/contract-and-schema-validation), [testing de flujos de
+  autenticación](/api-testing/auth-flows), y [testing negativo](/api-testing/negative-testing).
+
+## Herramientas introducidas
+
+Nada más allá del propio Playwright y su herramienta integrada de reportes/trazas — el
+énfasis aquí es profundidad con la herramienta que ya conoces, no amplitud a través de
+otras nuevas. La amplitud de herramientas es para lo que sirve la Etapa 4.
+
+## Hitos
+
+<ProgressTracker milestones={milestones.filter((m) => m.roadmapStage === 'stage-3')} />
+
+<MilestoneGrid>
+  {milestones
+    .filter((m) => m.roadmapStage === 'stage-3')
+    .map((milestone) => (
+      <MilestoneCard key={milestone.id} milestone={milestone} />
+    ))}
+</MilestoneGrid>
+
+## Entrega de portafolio
+
+Extiende tu suite de la Etapa 2 (o empieza una nueva) con: un pipeline de GitHub Actions
+funcionando que ejecuta la suite con sharding y un artefacto de reporte HTML fusionado
+([Hito M11](/milestones/m11-ci-sharding-and-reporting)), al menos una prueba híbrida de
+API+UI ([Hito M09](/milestones/m09-hybrid-api-ui-test)), y una nota escrita describiendo
+cómo diagnosticaste y corregiste una prueba inestable real o deliberadamente introducida
+usando el Trace Viewer ([Hito M12](/milestones/m12-diagnose-flaky-trace-viewer)) — esta
+combinación demuestra la _operación_ de una suite, no solo la escritura de pruebas, que es
+lo que diferencia a un candidato de automatización de nivel medio de uno junior.
+
+## Señales de preparación — estás listo para la Etapa 4 cuando
+
+<Checklist
+  id="stage-3-readiness"
+  items={[
+    'Puedo diagnosticar una prueba inestable desde un archivo de traza sin adivinar, usando un proceso repetible',
+    'Mi suite se ejecuta en CI con cacheo sensato, y puedo explicar la división local vs. CI de reintentos/workers',
+    'Puedo revisar el PR de automatización de otra persona e identificar anti-patrones reales, no solo objeciones de estilo',
+    'Puedo explicar la diferencia entre validación de contrato y de esquema, y cuándo cada una vale la inversión',
+  ]}
+/>
+
+## Trampas comunes en esta etapa
+
+- **Escribir una suite E2E grande sin nunca comprobar si parte de ella pertenece al nivel
+  de API en su lugar** — ver [Rendimiento de la
+  Suite](/playwright/level-4-professional-practice/suite-performance) para por qué esto
+  suele ser la mayor palanca sobre una suite lenta, más grande que el paralelismo.
+- **"Arreglar" pruebas inestables con un reintento** en vez de usar el manual de triaje
+  real — abordado directamente en [Determinismo e
+  Inestabilidad](/automation-foundations/determinism-and-flakiness) y el [manual de triaje
+  de flakiness](/playwright/level-4-professional-practice/flakiness-triage-playbook), pero
+  todavía uno de los atajos más comunes del mundo real bajo presión de plazo.
+- **Tratar el testing de API solo como un atajo de configuración de UI** y nunca construir
+  suites de pruebas de API genuinas y autónomas — el track de [Testing de
+  API](/api-testing) es deliberadamente una disciplina completa por derecho propio, no solo
+  una funcionalidad de conveniencia de Playwright.
+
+## Siguiente etapa
+
+[Etapa 4 — Herramientas y Práctica Profesional](/roadmap/stage-4-tools-and-professional-practice)

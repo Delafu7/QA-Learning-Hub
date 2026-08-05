@@ -1,0 +1,112 @@
+---
+title: "Portfolio et Recherche d'Emploi"
+sidebar_position: 8
+description: Transformer votre travail de jalons en artefacts qu'un responsable du recrutement peut réellement évaluer, et comment en parler en entretien.
+---
+
+# Portfolio et Recherche d'Emploi
+
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={15} />
+
+Travailler à travers cette feuille de route produit de véritables artefacts — plans de test,
+une suite Playwright, un pipeline CI, un rapport de test de charge — presque comme effet
+secondaire. Cette page porte sur la transformation de ceux-ci en quelque chose qu'un
+responsable du recrutement peut réellement évaluer, et leur bonne utilisation en entretien.
+
+## Ce qui rend réellement crédible un portfolio QA/SDET
+
+<Callout type="qa-insight">
+  Le plus grand différenciateur entre un portfolio crédible et un faible n'est pas le poli — c'est
+  si les artefacts montrent du *jugement*, pas juste un résultat. Une suite avec 50 tests et aucun
+  raisonnement visible sur ce qui est couvert et pourquoi est moins impressionnante qu'une suite
+  avec 10 tests, un README clair expliquant les décisions de périmètre, et une preuve de débogage
+  d'un vrai test instable.
+</Callout>
+
+Un portfolio solide, construit naturellement à travers les étapes de la feuille de route,
+inclut :
+
+- **Un dépôt Playwright public** (à partir de l'[Étape
+  2](/roadmap/stage-2-playwright-core)) avec un README qui explique _ce qui est testé et
+  pourquoi_, pas juste « une suite de tests » — périmètre, structure, et tout compromis
+  délibéré.
+- **Un pipeline CI fonctionnel** (à partir du [Jalon
+  M11](/milestones/m11-ci-sharding-and-reporting)) — une coche verte sur un vrai dépôt est un
+  signal concret et vérifiable qui coûte quelques secondes à vérifier à un responsable du
+  recrutement.
+- **Au moins un artefact écrit montrant le processus, pas seulement le code** — un plan de
+  test ([Jalon M03](/milestones/m03-build-a-test-plan)), un écrit de diagnostic
+  d'instabilité ([Jalon M12](/milestones/m12-diagnose-flaky-trace-viewer)), ou votre
+  [document de stratégie capstone de l'Étape 5](/milestones/m20-test-strategy-capstone). Le
+  code montre que vous pouvez implémenter ; l'écriture montre que vous pouvez raisonner et
+  communiquer — les vrais rôles QA/SDET ont besoin des deux.
+- **Une preuve d'amplitude au-delà de Playwright seul** — au moins un des jalons [Outils et
+  Panorama Technologique](/tools) (M15–M19), démontrant que vous comprenez l'écosystème plus
+  large, pas juste un framework.
+
+## Transformer un jalon en pièce de portfolio
+
+La plupart des jalons de ce site sont prêts pour un portfolio avec une légère édition — les
+critères d'acceptation et les solutions de référence sont délibérément réalistes, pas des
+exercices jouets. Pour transformer l'un d'eux en un véritable artefact de portfolio :
+
+1. **Ne le complétez pas juste — étendez-le légèrement** au-delà des critères d'acceptation
+   énoncés d'une manière qui montre de l'initiative (un cas limite supplémentaire, un
+   objectif bonus du jalon lui-même, un petit refactor pour la clarté).
+2. **Rédigez un court README ou message de commit expliquant votre raisonnement**, pas juste
+   ce que fait le code — le « pourquoi » est ce que modélisent les callouts d'une solution
+   de référence tout au long de ce site ; faites de même pour votre propre version.
+3. **Gardez l'historique de commits raisonnablement propre** — un réviseur qui parcourt
+   rapidement l'historique de votre dépôt se forme une impression de votre processus de
+   travail, pas seulement de votre code final.
+
+## Parler de votre portfolio en entretien
+
+- **Commencez par le raisonnement, pas la liste de fonctionnalités.** « J'ai construit une
+  suite Playwright avec 12 tests » est plus faible que « j'ai identifié quelles parties de
+  ce flux valaient la peine d'être automatisées par rapport à testées manuellement, et voici
+  pourquoi » — la seconde réponse démontre exactement le jugement couvert tout au long de
+  l'[Étape 1](/roadmap/stage-1-automation-foundations).
+- **Soyez prêt à discuter honnêtement d'une erreur ou d'une limitation.** « Voici un test
+  instable que j'ai diagnostiqué et ce que j'en ai appris » est une réponse d'entretien plus
+  forte que de prétendre que votre suite est parfaite — c'est aussi plus crédible, puisque
+  toute vraie suite a des aspérités.
+- **Reliez votre choix de spécialisation (de l'[Étape
+  5](/roadmap/stage-5-specialisation)) au rôle spécifique pour lequel vous passez
+  l'entretien.** Un générique « je connais Playwright » est plus faible que « je me suis
+  concentré sur le testing de performance parce que je m'intéresse à [raison spécifique], et
+  voici un test de charge que j'ai construit avec un vrai SLO ».
+
+## Lire une offre d'emploi de façon réaliste
+
+Voir [Ce que l'Industrie Demande Réellement](/tools/what-the-industry-actually-asks-for)
+pour le détail complet, mais la version courte : un petit ensemble de compétences (un
+framework moderne, les bases du testing d'API, Git/CI, un langage de programmation, une
+aisance agile) est proche d'être universel — priorisez le fait de les avoir solidement
+représentées dans votre portfolio avant d'essayer de couvrir chaque catégorie situationnelle
+qu'une offre spécifique mentionne.
+
+## Erreurs courantes
+
+- **Attendre de « tout savoir » pour commencer à postuler ou faire du réseautage.** Un
+  portfolio à la fin de l'[Étape 2](/roadmap/stage-2-playwright-core) ou de l'[Étape
+  3](/roadmap/stage-3-advanced-and-api-testing) est souvent déjà assez fort pour des rôles
+  junior à intermédiaire — ne conditionnez pas entièrement votre recherche d'emploi à la
+  fin de l'Étape 5.
+- **Remplir un portfolio avec de nombreux projets superficiels et presque identiques** au
+  lieu d'un ou deux véritablement bien raisonnés. Un responsable du recrutement qui parcourt
+  rapidement un portfolio remarque la profondeur plus vite que le volume.
+- **Traiter les pièces de capstone ou de portfolio comme des exercices d'étude privés jamais
+  réellement publiés ou partagés.** Un artefact que personne ne peut voir ne fonctionne pas
+  comme pièce de portfolio, quelle que soit sa qualité.
+
+## Conclusions clés
+
+- Le jugement et le raisonnement, rendus visibles à travers l'écriture et le contexte du
+  README, différencient un portfolio crédible bien plus que le nombre brut de tests.
+- La plupart des jalons de la feuille de route sont prêts pour un portfolio avec une légère
+  extension et une explication écrite de votre raisonnement — vous n'avez pas besoin de
+  projets de portfolio séparés créés de zéro.
+- Vous n'avez pas besoin de terminer toute la feuille de route avant que votre portfolio soit
+  assez fort pour commencer à postuler — réévaluez après chaque étape plutôt que d'attendre
+  un mythique « complet ».

@@ -1,0 +1,96 @@
+---
+title: "Étape 1 — Fondamentaux d'Automatisation"
+sidebar_position: 2
+description: Quand automatiser, patrons de conception, stratégie de données de test, et instabilité — la couche de jugement sous n'importe quel outil d'automatisation.
+---
+
+import { milestones } from '@site/src/data/milestones';
+
+# Étape 1 — Fondamentaux d'Automatisation
+
+<LevelBadge level="beginner" /> <TimeEstimate minutes={15} />
+
+**Objectif.** Construire le jugement agnostique de l'outil derrière une bonne
+automatisation — quand cela en vaut réellement la peine, comment structurer les tests pour
+qu'ils restent maintenables, comment gérer les données de test en toute sécurité, et
+pourquoi les tests instables se produisent — avant d'acquérir la syntaxe d'un framework
+spécifique.
+
+**Durée typique.** 1–2 semaines — cette étape est conceptuellement dense mais légère en
+syntaxe ; la majeure partie du temps est consacrée à la lecture et à la réflexion sur les
+compromis, pas à l'écriture de code.
+
+**Prérequis.** [Étape 0 — Fondamentaux](/roadmap/stage-0-foundations). Comprendre à quoi
+ressemble un bon testing doit venir avant de savoir _quand l'automatiser_ — sinon « quand
+automatiser » s'effondre en « automatiser tout », ce contre quoi cette étape argumente
+spécifiquement.
+
+## Ce que vous apprendrez
+
+- [Quand automatiser](/automation-foundations/when-to-automate) — et tout aussi important,
+  quand ne pas le faire — en utilisant la [checklist des candidats à
+  l'automatisation](/automation-foundations/automation-candidate-checklist).
+- Les [patrons de conception](/automation-foundations/design-patterns) d'automatisation
+  fondamentaux (page objects, factories) qui gardent maintenable une suite en croissance.
+- [Déterminisme et instabilité](/automation-foundations/determinism-and-flakiness) —
+  pourquoi les tests instables se produisent et pourquoi « ajouter simplement une nouvelle
+  tentative » n'est pas une solution.
+- [Stratégie de données de test](/automation-foundations/test-data-strategy) — isolation,
+  unicité, et éviter la contention entre tests.
+- [Doublures de test et environnements](/automation-foundations/test-doubles-and-environments)
+  — quand un mock/stub/fake est le bon choix par rapport à quand il cache un vrai risque.
+- La forme conceptuelle de l'[automatisation en CI](/automation-foundations/automation-in-ci)
+  — ce qu'est réellement une porte de qualité, avant que vous n'en construisiez une
+  vous-même aux Étapes 3–4.
+
+## Outils introduits
+
+Toujours aucun, délibérément — ce parcours ([Fondamentaux du Testing
+d'Automatisation](/automation-foundations)) est intentionnellement agnostique du framework,
+puisque ces concepts s'appliquent que vous finissiez par utiliser Playwright, Cypress,
+Selenium, ou autre chose. L'Étape 2 est là où un outil spécifique (Playwright) entre en jeu,
+une fois cette base conceptuelle en place.
+
+## Jalons
+
+Cette étape n'a pas de jalons dédiés propres — ses concepts s'appliquent directement à
+l'intérieur des jalons Playwright de l'Étape 2 (les patrons de conception, l'isolation des
+données de test, et le déterminisme apparaissent tous concrètement une fois que vous écrivez
+de vrais tests Playwright). Traitez l'Étape 1 comme une lecture requise qui porte ses fruits
+dès l'étape suivante, pas comme une étape sans rien à montrer.
+
+## Livrable de portfolio
+
+Aucun encore à cette étape spécifiquement — le véritable livrable de cette étape est le
+jugement que vous démontrerez dans la pièce de portfolio de l'Étape 2, où les patrons de
+conception et la stratégie de données de test deviennent visibles dans du code réel.
+
+## Signaux de préparation — vous êtes prêt pour l'Étape 2 quand
+
+<Checklist
+  id="stage-1-readiness"
+  items={[
+    "Je peux expliquer, pour un cas de test spécifique, pourquoi il est ou n'est pas un bon candidat à l'automatisation",
+    "Je peux décrire ce qu'est réellement un test instable et nommer au moins deux causes racines au-delà de « l'outil n'est pas fiable »",
+    "Je comprends le compromis entre une vraie dépendance et une doublure de test, pas juste « simuler c'est bien » ou « simuler c'est mal »",
+    "Je peux expliquer ce qu'est une porte de qualité sans en avoir encore construit une moi-même",
+  ]}
+/>
+
+## Pièges courants à cette étape
+
+- **Essayer d'apprendre la syntaxe de Playwright avant de terminer cette étape**, puis
+  retro-appliquer le jugement de conception/stratégie de données à une suite qui a déjà
+  grandi sans cela — bien plus difficile que de le construire dès le départ.
+- **Traiter « quand automatiser » comme toujours « oui ».** Une part disproportionnée des
+  suites d'automatisation du monde réel souffre spécifiquement parce que quelqu'un a
+  automatisé quelque chose qui n'en avait pas réellement besoin, au coût de maintenir
+  quelque chose qui apporte peu de valeur.
+- **Sous-estimer l'instabilité comme sujet.** Cela semble abstrait avant de l'avoir vécu de
+  première main — mais cela devient l'un des problèmes les plus coûteux en temps de toute
+  vraie suite d'automatisation, et les concepts ici sont bien plus faciles à absorber avant
+  de déboguer un test instable sous pression de délai.
+
+## Étape suivante
+
+[Étape 2 — Cœur de Playwright](/roadmap/stage-2-playwright-core)

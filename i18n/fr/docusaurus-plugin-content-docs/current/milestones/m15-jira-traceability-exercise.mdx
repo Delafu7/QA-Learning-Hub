@@ -1,0 +1,190 @@
+---
+title: "M15 — Tracer une fonctionnalité de l'exigence au cas de test dans Jira"
+description: Construisez une chaîne de traçabilité bidirectionnelle depuis une exigence jusqu'aux cas de test et aux résultats d'exécution.
+---
+
+# M15 — Tracer une fonctionnalité de l'exigence au cas de test dans Jira
+
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={45} />
+
+**Parcours :** [Outils et Panorama Technologique](/tools/test-management-alm-traceability)
+
+## Objectifs d'apprentissage
+
+- Construire une véritable chaîne de traçabilité bidirectionnelle : exigence → cas de test →
+  résultat d'exécution, pas juste une liste unidirectionnelle.
+- Pratiquer la décision du niveau de détail de traçabilité qui vaut réellement la peine
+  d'être maintenu, par opposition à ce qui n'est que du travail superflu.
+- Reconnaître la différence entre une structure de traçabilité qui survivrait à une question
+  d'audit et une qui ne fait que sembler complète.
+
+## Prérequis
+
+- [Gestion des tests, ALM et traçabilité](/tools/test-management-alm-traceability)
+- [Exigences et critères d'acceptation](/qa-process/requirements-acceptance-criteria)
+
+## Scénario
+
+Vous n'avez pas besoin d'une instance Jira active pour ce jalon — vous allez modéliser la
+structure de traçabilité directement, ce qui est la véritable compétence pratiquée (l'UI de
+l'outil spécifique est une part bien plus petite du travail que de savoir à quoi ressemble
+une bonne chaîne de traçabilité).
+
+Prenez cette exigence à forme réelle :
+
+```text
+REQ-401 : En tant qu'utilisateur enregistré, je peux réinitialiser mon mot de passe par
+e-mail afin de retrouver l'accès à mon compte si j'oublie mon mot de passe.
+
+Critères d'acceptation :
+- AC1 : Demander une réinitialisation avec un e-mail valide et enregistré envoie un lien de
+  réinitialisation en moins de 5 minutes.
+- AC2 : Demander une réinitialisation avec un e-mail non enregistré affiche un message de
+  confirmation générique (pas une erreur révélant si l'e-mail existe — c'est un choix de
+  sécurité délibéré).
+- AC3 : Le lien de réinitialisation expire après 1 heure.
+- AC4 : Un lien de réinitialisation expiré ou déjà utilisé affiche une erreur claire et
+  actionnable, pas un échec silencieux.
+- AC5 : Définir un nouveau mot de passe via le lien applique la même politique de mot de
+  passe que l'inscription.
+```
+
+## Tâches
+
+1. Pour chaque critère d'acceptation (AC1–AC5), écrivez **au moins un identifiant et titre de
+   cas de test** qui le vérifierait — en suivant les conseils de nommage et de structure de
+   [Rédiger de bons cas de test](/qa-process/writing-good-test-cases). Certains AC peuvent
+   raisonnablement nécessiter plusieurs cas de test ; notez pourquoi le cas échéant.
+2. Construisez un tableau de traçabilité avec trois colonnes : **Exigence/AC**, **ID(s) de
+   cas de test**, **Dernier résultat d'exécution** (supposez un état pass/fail/pas-encore-
+   exécuté plausible pour chacun, comme si une suite venait de s'exécuter).
+3. Identifiez lesquels de vos cas de test, le cas échéant, sont candidats à l'automatisation
+   (voir [Checklist des candidats à
+   l'automatisation](/automation-foundations/automation-candidate-checklist)) par rapport à
+   ceux mieux adaptés pour rester manuels, et notez pourquoi pour chacun.
+4. Rédigez un paragraphe répondant : si AC2 avait échoué à la dernière exécution, que permet
+   à un lecteur de déterminer votre tableau de traçabilité en moins de 10 secondes ? Que ne
+   lui dit-il _pas_, et qu'il devrait aller chercher ailleurs ?
+
+## Critères d'acceptation
+
+- Chacun des cinq AC a au moins un cas de test associé — aucun vide.
+- Le tableau de traçabilité montre clairement la chaîne exigence/AC → cas de test → résultat
+  dans les deux sens (vous pourriez répondre « qu'est-ce qui couvre AC3 ? » et « que vérifie
+  le cas de test X ? » aussi facilement l'un que l'autre à partir de celui-ci).
+- Les notes de candidature à l'automatisation donnent une vraie raison par cas de test, pas
+  juste « oui » ou « non ».
+- Le paragraphe final identifie honnêtement une vraie limitation du tableau tel que construit,
+  pas juste une reformulation de son contenu.
+
+## Indices
+
+<details>
+<summary>Indice 1 — une forme de tableau raisonnable</summary>
+
+```text
+| Exigence/AC | Cas de test          | Automatisé ? | Dernier résultat |
+|-------------|------------------------|--------------|-------------------|
+| AC1         | TC-401-01               | Oui          | Pass              |
+| AC2         | TC-401-02               | Oui          | Pass              |
+| AC3         | TC-401-03               | Non (manuel) | Pas encore exécuté|
+| AC4         | TC-401-04, TC-401-05    | Partiel      | Pass, Fail        |
+| AC5         | TC-401-06               | Oui          | Pass              |
+```
+
+</details>
+
+<details>
+<summary>Indice 2 — pourquoi AC3 (expiration du lien) pourrait rester manuel</summary>
+
+Tester une véritable expiration d'une heure nécessite soit de manipuler l'heure/l'horloge du
+serveur (un vrai travail d'infrastructure, pas toujours disponible), soit d'attendre une
+heure complète dans le test lui-même (peu pratique pour la CI) — c'est un cas courant et
+légitime où un test a soit besoin d'un support backend pour le contrôle du temps afin de
+s'automatiser proprement, soit reste une vérification manuelle documentée jusqu'à ce que ce
+support existe.
+
+</details>
+
+## Solution
+
+<details>
+<summary>Solution de référence</summary>
+
+```text
+Cas de test :
+
+TC-401-01 : Le lien de réinitialisation du mot de passe est envoyé pour un e-mail valide et
+  enregistré
+  Vérifie : AC1
+TC-401-02 : La demande de réinitialisation pour un e-mail non enregistré affiche le message
+  de confirmation générique (pas une erreur)
+  Vérifie : AC2
+TC-401-03 : Un lien de réinitialisation du mot de passe expire après 1 heure
+  Vérifie : AC3
+TC-401-04 : Un lien de réinitialisation expiré affiche une erreur claire et actionnable
+  Vérifie : AC4
+TC-401-05 : Un lien de réinitialisation déjà utilisé affiche une erreur claire et actionnable
+  Vérifie : AC4
+TC-401-06 : Définir un nouveau mot de passe via un lien de réinitialisation valide applique
+  la politique de mot de passe de l'inscription
+  Vérifie : AC5
+
+Tableau de traçabilité :
+
+| Exigence/AC | Cas de test | Automatisé ?              | Dernier résultat  |
+|-------------|-------------|----------------------------|--------------------|
+| AC1         | TC-401-01   | Oui                         | Pass               |
+| AC2         | TC-401-02   | Oui                         | Pass               |
+| AC3         | TC-401-03   | Non — nécessite un contrôle du temps | Pas encore exécuté |
+| AC4         | TC-401-04   | Oui                         | Pass               |
+| AC4         | TC-401-05   | Oui                         | Fail               |
+| AC5         | TC-401-06   | Oui                         | Pass               |
+
+Notes de candidature à l'automatisation :
+- TC-401-01, -02, -04, -05, -06 : stables, déterministes, aucune configuration dépendante
+  du temps — bons candidats à l'automatisation selon la checklist des candidats à
+  l'automatisation.
+- TC-401-03 : automatisable en principe, mais proprement seulement si le backend permet
+  d'injecter/simuler une fenêtre d'expiration plus courte pour les tests ; sinon il reste
+  une vérification manuelle documentée exécutée périodiquement, pas à chaque build.
+```
+
+<Callout type="qa-insight">
+  Remarquez que TC-401-05 est marqué comme **Fail** dans cet exemple — un tableau de traçabilité
+  réaliste n'est pas juste un plan statique, il reflète l'état actuel réel. Cette seule ligne en
+  échec est exactement ce qui rend le tableau utile : un lecteur qui le parcourt sait immédiatement
+  que AC4 a un vrai vide actuellement non résolu (le cas « lien déjà utilisé »), sans avoir besoin
+  de fouiller d'abord dans un traqueur de bugs séparé.
+</Callout>
+
+**Réponse à la tâche 4 :** Le tableau indique immédiatement à un lecteur _que_ AC2 a échoué
+et _quel_ cas de test spécifique l'a détecté. Il ne lui dit **pas** _pourquoi_ cela a échoué,
+quel était le comportement réellement observé par rapport à celui attendu, ou qui enquête —
+ce détail vit dans le rapport de bug que l'échec aurait dû générer (voir [Rapport de
+bugs](/qa-process/bug-reporting)), auquel le tableau devrait idéalement renvoyer sans le
+remplacer.
+
+</details>
+
+## Objectifs bonus
+
+- Ajoutez une quatrième colonne, **Sévérité**, et remplissez-la selon les conseils de
+  [Rapport de bugs](/qa-process/bug-reporting) pour la ligne en échec — pratiquez la
+  distinction sévérité vs. priorité sur un exemple concret.
+- Si vous avez accès à une instance Jira gratuite (ou un essai), recréez cette structure en
+  utilisant des tickets et liens Jira (ou un plugin comme Xray/Zephyr si disponible) au lieu
+  d'un simple tableau, et notez ce que l'outil a ajouté ou supprimé par rapport à votre
+  version manuelle.
+
+## Liste d'auto-évaluation
+
+<Checklist
+  id="m15-self-assessment"
+  items={[
+    "Chaque critère d'acceptation a au moins un cas de test associé, sans aucun vide",
+    'Le tableau permet de répondre à la question de traçabilité dans les deux sens',
+    "Chaque note de candidature à l'automatisation donne une raison réelle et spécifique",
+    "Je peux expliquer ce que le tableau dit et ne dit pas à un lecteur à propos d'un échec",
+  ]}
+/>

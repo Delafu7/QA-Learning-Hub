@@ -1,0 +1,111 @@
+---
+title: Hoja de Ruta de Aprendizaje
+description: Un mapa de todo el trayecto desde "qué es un caso de prueba" hasta una especialización elegida, conectando cada track y hito de este sitio.
+---
+
+# Hoja de Ruta de Aprendizaje
+
+<LevelBadge level="beginner" /> <TimeEstimate minutes={15} />
+
+**Objetivos de aprendizaje.** Entender cómo encajan los tracks e hitos individuales de este
+sitio en una progresión coherente, identificar qué etapa corresponde a dónde estás ahora
+mismo, y saber cómo usar la hoja de ruta sin tratarla como un horario rígido y único para
+todos.
+
+## Por qué existe esto
+
+El resto de este sitio está organizado por **tema** — Fundamentos del Testing, Playwright,
+Testing de APIs, Herramientas y Panorama Tecnológico, y así sucesivamente — porque esa es
+la forma correcta de buscar algo o profundizar en un tema. Esta sección está organizada por
+**progresión** en su lugar: qué aprender en qué orden si empiezas con relativamente poco
+trasfondo de QA/testing y quieres alcanzar un conjunto de habilidades genuinamente
+empleable y especializado.
+
+Cada etapa aquí enlaza de vuelta a tracks e hitos existentes específicos — esto no es
+contenido duplicado, es una capa de secuenciación encima de lo que ya existe en el sitio.
+
+## El trayecto completo
+
+```mermaid
+flowchart TD
+    S0[Etapa 0<br/>Fundamentos] --> S1[Etapa 1<br/>Fundamentos de Automatización]
+    S1 --> S2[Etapa 2<br/>Núcleo de Playwright]
+    S2 --> S3[Etapa 3<br/>Playwright Avanzado<br/>y Testing de APIs]
+    S3 --> S4[Etapa 4<br/>Herramientas y<br/>Práctica Profesional]
+    S4 --> S5[Etapa 5<br/>Especialización]
+
+    S0 -.cubre.-> TF[Fundamentos del Testing<br/>Proceso y Oficio de QA]
+    S1 -.cubre.-> AF[Fundamentos de<br/>Automatización de Pruebas]
+    S2 -.cubre.-> PW1[Playwright Niveles 0-2]
+    S3 -.cubre.-> PW2[Playwright Niveles 3-4<br/>Testing de APIs]
+    S4 -.cubre.-> TL[Herramientas y Panorama<br/>Tecnológico, CI/CD]
+    S5 -.cubre.-> SP[Una especialización elegida:<br/>rendimiento, seguridad,<br/>móvil, liderazgo]
+```
+
+Las etapas son secuenciales por diseño — cada una asume el criterio construido en la
+anterior — pero eso no significa un control de acceso rígido. Si ya tienes fundamentos
+sólidos de QA por experiencia laboral real, ojea la Etapa 0 y confirma las brechas en vez
+de trabajarla como si fuera nueva; si eres un desarrollador adquiriendo habilidades de
+testing, puede que ya te sientas cómodo con partes de la mecánica de herramientas de la
+Etapa 1 y la Etapa 2 pero genuinamente nuevo en la teoría de testing de la Etapa 0.
+
+## Matriz de habilidades
+
+Una vista diferente del mismo trayecto: qué áreas de competencia se desarrollan en qué
+etapa. Usa esto para detectar dónde ya tienes fortaleza (y puedes avanzar más rápido) frente
+a dónde genuinamente estás empezando desde cero.
+
+| Área de competencia                      | Etapa 0 | Etapa 1 | Etapa 2 | Etapa 3 | Etapa 4 | Etapa 5 |
+| ---------------------------------------- | :-----: | :-----: | :-----: | :-----: | :-----: | :-----: |
+| Teoría de testing y técnicas de diseño   |   ●●●   |    ●    |    ○    |    ○    |    ○    |    ○    |
+| Proceso QA y colaboración                |   ●●●   |    ●    |    ○    |    ●    |    ●    |   ●●    |
+| Criterio de automatización (cuándo/qué)  |    ○    |   ●●●   |   ●●    |   ●●    |    ●    |    ●    |
+| Mecánica de Playwright                   |    ○    |    ○    |   ●●●   |   ●●    |    ●    |    ○    |
+| CI/CD y operación de suite               |    ○    |    ●    |    ●    |   ●●    |   ●●●   |    ●    |
+| Testing de APIs                          |    ○    |    ○    |    ○    |   ●●●   |    ●    |    ●    |
+| Amplitud del panorama de herramientas    |    ○    |    ○    |    ○    |    ○    |   ●●●   |   ●●    |
+| Profundidad especializada (área elegida) |    ○    |    ○    |    ○    |    ○    |    ○    |   ●●●   |
+
+○ = todavía no introducido · ● = introducido · ●● = desarrollado · ●●● = foco principal de
+esta etapa
+
+## Cómo usar esta hoja de ruta
+
+- **Lee completa la página de tu etapa actual** antes de empezar sus hitos — cada página de
+  etapa indica su objetivo, prerrequisitos, qué aprenderás, qué herramientas introduce, sus
+  hitos, una entrega de portafolio sugerida, señales de preparación para avanzar, y trampas
+  comunes.
+- **No te saltes las secciones de "señales de preparación".** Existen específicamente para
+  que no estés adivinando si estás listo para la siguiente etapa — cada una da criterios
+  concretos y verificables en vez de una sensación vaga.
+- **Usa la página de [planes de estudio](/roadmap/study-plans)** para convertir una etapa
+  en un horario semanal real, ya sea que tengas 7 horas a la semana o 20.
+- **Esto es un camino por defecto, no un mandato.** Si tu objetivo es más estrecho (por
+  ejemplo, "solo necesito ser bueno en Playwright para mi trabajo actual"), es totalmente
+  razonable enfocarte en las Etapas 2–3 y tratar el resto como contexto opcional, a
+  revisitar después si tus objetivos cambian.
+- **Rastrea tu progreso de la misma forma que en cualquier otro lugar de este sitio** —
+  cada página de etapa incrusta sus hitos con el mismo rastreador de progreso basado en
+  checkboxes usado en la página de [Hitos](/milestones), y la propia página de Hitos ahora
+  muestra un [desglose por etapa](/milestones#progreso-por-etapa-de-la-hoja-de-ruta) de los
+  mismos datos.
+
+## Las etapas
+
+1. [Etapa 0 — Fundamentos](/roadmap/stage-0-foundations)
+2. [Etapa 1 — Fundamentos de Automatización](/roadmap/stage-1-automation-foundations)
+3. [Etapa 2 — Núcleo de Playwright](/roadmap/stage-2-playwright-core)
+4. [Etapa 3 — Playwright Avanzado y Testing de APIs](/roadmap/stage-3-advanced-and-api-testing)
+5. [Etapa 4 — Herramientas y Práctica Profesional](/roadmap/stage-4-tools-and-professional-practice)
+6. [Etapa 5 — Especialización](/roadmap/stage-5-specialisation)
+
+## Páginas de apoyo
+
+- [Planes de estudio](/roadmap/study-plans) — horarios semanales de 7h/semana y
+  20h/semana, más un plan de 30/60/90 días.
+- [Portafolio y búsqueda de empleo](/roadmap/portfolio-and-job-search) — convertir tu
+  trabajo de hitos en algo que un gerente de contratación realmente pueda evaluar.
+- [Certificaciones: una mirada honesta](/roadmap/certifications) — qué hacen y no hacen
+  realmente las certificaciones por tu carrera.
+- [Anti-patrones del aprendizaje](/roadmap/anti-patterns-of-learning) — formas comunes en
+  que el aprendizaje autodirigido de QA se desvía, y cómo evitarlas.

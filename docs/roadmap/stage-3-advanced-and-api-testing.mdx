@@ -1,0 +1,106 @@
+---
+title: 'Stage 3 — Playwright Advanced & API Testing'
+sidebar_position: 4
+description: Network mocking, accessibility, visual regression, CI operation, flakiness triage, and API testing as its own discipline.
+---
+
+import { milestones } from '@site/src/data/milestones';
+
+# Stage 3 — Playwright Advanced & API Testing
+
+<LevelBadge level="advanced" /> <TimeEstimate minutes={15} />
+
+**Goal.** Move from writing individual tests to operating a real suite: mocking network
+conditions deliberately, running the suite well in CI, diagnosing flakiness with real
+evidence, reviewing automation code critically, and testing APIs as a discipline in their
+own right, not just as a UI-setup shortcut.
+
+**Typical duration.** 4–6 weeks — this is the largest stage by milestone count and content
+depth, spanning Playwright Levels 3–4 plus the entire API Testing track.
+
+**Prerequisites.** [Stage 2 — Playwright Core](/roadmap/stage-2-playwright-core). Everything
+here assumes comfortable, fluent Playwright mechanics already — this stage is about
+professional practice and advanced technique, not basic syntax.
+
+## What you'll learn
+
+- [Network interception and mocking](/playwright/level-3-advanced/network-interception),
+  [accessibility testing](/playwright/level-3-advanced/accessibility-testing), [API testing
+  with the `request` fixture](/playwright/level-3-advanced/api-testing-with-playwright),
+  [visual regression testing](/playwright/level-3-advanced/visual-regression), [component
+  testing, mobile emulation, and multiple
+  contexts](/playwright/level-3-advanced/component-mobile-multi-context), and [custom
+  reporters, tracing, and video](/playwright/level-3-advanced/reporters-tracing-video).
+- [Running Playwright in CI](/playwright/level-4-professional-practice/playwright-in-ci) —
+  the Docker image, caching, sharding, and merging reports for real.
+- The [flakiness triage playbook](/playwright/level-4-professional-practice/flakiness-triage-playbook)
+  — a repeatable process, not guesswork.
+- [Maintainability and PR review](/playwright/level-4-professional-practice/maintainability-and-pr-review)
+  and the full [anti-patterns
+  catalogue](/playwright/level-4-professional-practice/anti-patterns-catalogue).
+- [Suite performance](/playwright/level-4-professional-practice/suite-performance) — what
+  actually makes a suite slow, and what to do about it.
+- The entire [API Testing](/api-testing) track: [HTTP
+  fundamentals](/api-testing/http-fundamentals), [contract vs. schema
+  validation](/api-testing/contract-and-schema-validation), [testing auth
+  flows](/api-testing/auth-flows), and [negative testing](/api-testing/negative-testing).
+
+## Tools introduced
+
+Nothing beyond Playwright itself and its built-in reporting/tracing tooling — the emphasis
+here is depth with the tool you already know, not breadth across new ones. Tool breadth is
+what Stage 4 is for.
+
+## Milestones
+
+<ProgressTracker milestones={milestones.filter((m) => m.roadmapStage === 'stage-3')} />
+
+<MilestoneGrid>
+  {milestones
+    .filter((m) => m.roadmapStage === 'stage-3')
+    .map((milestone) => (
+      <MilestoneCard key={milestone.id} milestone={milestone} />
+    ))}
+</MilestoneGrid>
+
+## Portfolio deliverable
+
+Extend your Stage 2 suite (or start a new one) with: a working GitHub Actions pipeline
+running the suite with sharding and a merged HTML report artifact ([Milestone
+M11](/milestones/m11-ci-sharding-and-reporting)), at least one hybrid API+UI test
+([Milestone M09](/milestones/m09-hybrid-api-ui-test)), and a written note describing how you
+diagnosed and fixed a real or deliberately-introduced flaky test using the Trace Viewer
+([Milestone M12](/milestones/m12-diagnose-flaky-trace-viewer)) — this combination
+demonstrates suite _operation_, not just test-writing, which is what differentiates a
+mid-level from a junior automation candidate.
+
+## Readiness signals — you're ready for Stage 4 when
+
+<Checklist
+  id="stage-3-readiness"
+  items={[
+    'I can diagnose a flaky test from a trace file without guessing, using a repeatable process',
+    'My suite runs in CI with sensible caching, and I can explain the retries/workers local-vs-CI split',
+    'I can review someone else’s automation PR and identify real anti-patterns, not just style nitpicks',
+    'I can explain the difference between contract and schema validation, and when each is worth the investment',
+  ]}
+/>
+
+## Common traps at this stage
+
+- **Writing a large E2E suite without ever checking whether some of it belongs at the API
+  level instead** — see [Suite
+  Performance](/playwright/level-4-professional-practice/suite-performance) for why this is
+  usually the biggest lever on a slow suite, bigger than parallelism.
+- **"Fixing" flaky tests with a retry** instead of using the actual triage playbook —
+  addressed directly in [Determinism and
+  Flakiness](/automation-foundations/determinism-and-flakiness) and the [flakiness triage
+  playbook](/playwright/level-4-professional-practice/flakiness-triage-playbook), but still
+  one of the most common real-world shortcuts under deadline pressure.
+- **Treating API testing as only a UI-test-setup shortcut** and never building genuine,
+  standalone API test suites — the [API Testing](/api-testing) track is deliberately a full
+  discipline in its own right, not just a Playwright convenience feature.
+
+## Next stage
+
+[Stage 4 — Tools & Professional Practice](/roadmap/stage-4-tools-and-professional-practice)

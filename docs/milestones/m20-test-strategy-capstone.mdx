@@ -1,0 +1,224 @@
+---
+title: 'M20 — Capstone: design a test strategy for a real product'
+description: Combine everything from this site into a single written test strategy for a product you choose.
+---
+
+# M20 — Capstone: design a test strategy for a real product
+
+<LevelBadge level="advanced" /> <TimeEstimate minutes={120} />
+
+**Track:** [QA Process & Craft](/qa-process/test-plan-strategy) (capstone)
+
+## Learning objectives
+
+- Synthesize testing theory, process, automation judgment, and tooling knowledge from
+  across this entire site into one coherent, written artifact.
+- Make and justify real strategic trade-offs (what to automate, what to leave manual, what
+  tooling to adopt, what risk to accept) rather than listing every possible practice.
+- Produce a document that could genuinely orient a real team, not just demonstrate that you
+  read the material.
+
+## Prerequisites
+
+This capstone deliberately draws on the whole site. Before attempting it, you should have
+worked through at least:
+
+- [Test Plan & Strategy](/qa-process/test-plan-strategy)
+- [Risk-Based Testing](/testing-fundamentals/risk-based-testing)
+- [Pyramid, Trophy, and Ice-Cream Cone](/testing-fundamentals/test-pyramid-trophy-icecream)
+- [When to Automate](/automation-foundations/when-to-automate)
+- [Tools & Technology Landscape](/tools) (at least skim the category pages relevant to your
+  chosen product)
+- Ideally, most of the other milestones — this capstone is meant to sit at the end of your
+  path, not the beginning.
+
+## Scenario
+
+Pick **one** real or realistic product to design a test strategy for. It's fine to use:
+
+- A real open-source project you're familiar with.
+- A product idea you've made up, as long as it's specific and detailed enough to reason
+  about (not "a social media app" — pick actual core features, actual scale assumptions,
+  actual constraints).
+- A simplified version of a product you actually work on, if you can do so without
+  disclosing anything confidential.
+
+Whatever you pick, write down, in a few sentences, what the product does, roughly how many
+users/how much scale it operates at, and one or two things that make it distinctive (a
+regulated industry, a mobile-first audience, a tight release cadence, a small team, etc.) —
+this context is what makes the rest of the strategy specific rather than generic.
+
+## Tasks
+
+1. **Product context** (as described above) — a few sentences establishing what you're
+   writing a strategy for and why it matters.
+2. **Risk assessment.** Using [risk-based
+   testing](/testing-fundamentals/risk-based-testing) thinking, identify the 3–5
+   highest-risk areas of this product (highest combination of likelihood and impact of
+   failure) and briefly justify each.
+3. **Test level and type strategy.** Describe, in terms of the [test
+   pyramid/trophy/ice-cream-cone](/testing-fundamentals/test-pyramid-trophy-icecream) shape
+   you're deliberately choosing, roughly what proportion of testing effort goes at each
+   level (unit/component, API/integration, E2E/UI) and why that shape fits this specific
+   product — don't just default to "the pyramid" without justifying it for this case.
+4. **Automation strategy.** Using [When to
+   Automate](/automation-foundations/when-to-automate) and the [automation candidate
+   checklist](/automation-foundations/automation-candidate-checklist), identify what gets
+   automated, what stays manual/exploratory, and why — tied back to the risk areas from task 2.
+5. **Tooling choices.** Pick specific tool categories from [Tools & Technology
+   Landscape](/tools) that this product's strategy actually needs (not an exhaustive list of
+   every category on the site), and justify each choice against this product's specific
+   constraints — team size, budget, existing stack, compliance needs, etc.
+6. **CI/quality gates.** Describe what actually blocks a release (a specific quality gate,
+   per [Automation in CI](/automation-foundations/automation-in-ci)) versus what's tracked
+   but non-blocking, and why.
+7. **What you're deliberately choosing NOT to do**, and why. Every real strategy involves
+   leaving something out — name at least two things you're consciously not prioritizing,
+   with the trade-off reasoning, not just an oversight.
+
+## Acceptance criteria
+
+- The document is specific to the chosen product — a reader should not be able to swap in a
+  different, unrelated product and have the strategy still make sense unchanged.
+- Every major claim (this is high-risk, this gets automated, this tool is worth adopting)
+  has a stated reason tied back to the product context or risk assessment, not asserted
+  without justification.
+- The test-level/type proportions are a deliberate choice explained in terms of this
+  product's actual shape, not a generic "always do 70/20/10."
+- Tooling choices are scoped to genuine needs identified earlier in the document, not a
+  checklist of every tool category that exists.
+- Section 7 names real trade-offs, not padding ("we won't test literally everything," which
+  is trivially true of any strategy) — the omissions should be things a reasonable person
+  could disagree with, defended with real reasoning.
+- The whole document is coherent enough that a new team member could read it and understand
+  both what to do and why, not just a checklist of activities.
+
+## Hints
+
+<details>
+<summary>Hint 1 — a reasonable overall length</summary>
+
+This isn't meant to be exhaustive — a genuinely useful strategy document for a real team is
+often 1,500–3,000 words, not a instructions manual. If a section is running very long,
+that's often a sign it's drifting into an overly detailed test _plan_ (see [Test Plan &
+Strategy](/qa-process/test-plan-strategy) for the plan-vs-strategy distinction) rather than
+staying at the strategic level this exercise asks for.
+
+</details>
+
+<details>
+<summary>Hint 2 — a common trap in the risk assessment</summary>
+
+A risk assessment that lists "the login page," "the checkout page," and "the settings page"
+as your top risks, without any differentiation, usually hasn't actually reasoned about
+_likelihood_ and _impact_ separately — it's just listed important-sounding features. Push
+each risk item to answer: what specifically could go wrong, how likely is that specific
+failure, and what would it actually cost if it happened (lost revenue, safety, compliance,
+reputation, wasted user time)?
+
+</details>
+
+## Solution
+
+<details>
+<summary>Reference solution (worked example, condensed)</summary>
+
+This is a condensed worked example for a hypothetical product — **use it to check your
+document's shape and reasoning style, not as a template to copy the specific content of**,
+since your own product context will genuinely differ.
+
+```text
+Product: A small B2B SaaS tool for scheduling shift workers, ~2,000 active companies,
+small (6-person) engineering team, no dedicated QA hire yet — testing is a shared
+engineering responsibility.
+
+Risk assessment:
+1. Shift-conflict detection logic (high likelihood of edge-case bugs given complex
+   overlapping-time-range logic; high impact — a missed conflict means a business
+   literally has nobody scheduled for a shift).
+2. Billing/subscription state transitions (lower likelihood of frequent bugs, but very
+   high impact — billing errors are a trust and revenue problem).
+3. Notification delivery (moderate likelihood of silent failures; moderate-high
+   impact — a missed shift-reminder notification has real downstream consequences for
+   the business's actual staffing).
+
+Test level/type strategy:
+Trophy-shaped, favoring integration-level tests: the core value of this product is in
+business logic (shift-conflict rules, billing state machine) that's best verified at
+the API/service level, not the UI. E2E/UI tests are reserved for the handful of
+genuinely critical, high-traffic user flows (creating a shift, viewing the schedule) —
+a small team can't sustain a large E2E suite, and most of the actual risk lives below
+the UI layer anyway.
+
+Automation strategy:
+- Shift-conflict logic: heavily automated, unit + integration level — this is exactly
+  the kind of deterministic, high-value, frequently-changing logic the automation
+  candidate checklist favors.
+- Billing state transitions: automated at the integration level against a real
+  sandboxed payment provider test mode, not mocked — the actual state machine
+  correctness is the point, and mocking it away would remove exactly what needs
+  verifying.
+- Notification delivery: a mix — automated checks that a notification *job* was
+  correctly triggered and queued, but actual delivery/rendering across email clients
+  stays a periodic manual spot-check, since full delivery automation across every
+  email client is disproportionate for this team's size.
+
+Tooling choices:
+- GitHub Actions for CI (team already hosts on GitHub — zero switching cost).
+- Playwright for the small, curated E2E suite.
+- A lightweight open-source test management approach (plain GitHub issues + labels,
+  not a dedicated paid tool) — team is too small to justify a dedicated ALM tool's
+  overhead right now; revisit if the team or test-case volume grows significantly.
+- No dedicated load-testing tool adopted yet — current scale doesn't warrant it; a
+  simple k6 script gets added only once real growth data suggests it's needed.
+
+CI/quality gates:
+- Blocking: all unit + integration tests, and the small critical-path E2E suite, on
+  every PR.
+- Non-blocking but tracked: notification-delivery manual spot-check results, logged
+  in a shared doc rather than gating any specific release.
+
+Deliberately not doing:
+- Not building a dedicated visual regression suite yet — the product's UI is
+  utilitarian and changes infrequently; the cost doesn't currently justify it, and
+  this will be revisited if the team invests more in visual design and it starts
+  regressing more visibly.
+- Not pursuing formal accessibility auditing beyond automated axe-core scans in CI
+  yet, given the team's current size and the product's current customer base — this
+  is a real, acknowledged trade-off, not an oversight, and would be revisited if
+  compliance requirements or customer requests changed.
+```
+
+<Callout type="qa-insight">
+  Notice this example makes real, arguable choices — someone could reasonably disagree with treating
+  accessibility as lower-priority here, or with not adopting a dedicated test management tool.
+  That's the point: a real strategy takes a position and defends it, rather than hedging by trying
+  to do a little bit of everything. Your own document should be similarly willing to commit to
+  specific, defensible choices for *your* chosen product.
+</Callout>
+
+</details>
+
+## Stretch goals
+
+- Have someone else (a peer, a mentor, or even a careful re-read after a day away) try to
+  poke holes in your risk assessment or your "deliberately not doing" section — a strategy
+  that survives real pushback is a stronger signal of genuine understanding than one that
+  looks complete in isolation.
+- Turn this document into a portfolio piece: many candidates can describe testing
+  frameworks; far fewer can produce a coherent, justified strategy document — this is
+  exactly the kind of artifact worth having ready to discuss in an interview.
+
+## Self-assessment checklist
+
+<Checklist
+  id="m20-self-assessment"
+  items={[
+    'The strategy is specific to my chosen product, not generic enough to apply to any product unchanged',
+    'Every major claim has a stated, product-specific justification',
+    'My test-level/type proportions are a deliberate, explained choice, not a default',
+    'My tooling choices are scoped to genuine needs, not an exhaustive checklist',
+    'I named real, defensible trade-offs in what I am NOT prioritizing',
+    'A new team member could read this and understand both what to do and why',
+  ]}
+/>

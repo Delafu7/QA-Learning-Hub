@@ -1,6 +1,6 @@
 ---
 title: Milestones & Challenges
-description: Fourteen hands-on challenges that turn what you read into what you can do.
+description: Twenty hands-on challenges that turn what you read into what you can do.
 ---
 
 import { milestones } from '@site/src/data/milestones';
@@ -14,7 +14,9 @@ _why_ it's built that way.
 
 They're ordered by difficulty, not by track — jump to whichever one matches what you're
 learning right now, or work through them in order for a structured path from beginner to
-advanced.
+advanced. If you'd rather follow a structured sequence tied to a full learning path instead
+of browsing the flat list below, see the [Learning Roadmap](/roadmap) — each of its stages
+links back to the specific milestones that belong to it.
 
 <ProgressTracker milestones={milestones} />
 
@@ -23,6 +25,14 @@ advanced.
     <MilestoneCard key={milestone.id} milestone={milestone} />
   ))}
 </MilestoneGrid>
+
+## Progress by roadmap stage
+
+The same 20 milestones, grouped by which [Learning Roadmap](/roadmap) stage they belong to
+— useful for seeing at a glance how far along a specific stage you are, rather than only
+the overall count above.
+
+<RoadmapStageProgress milestones={milestones} />
 
 ## How to use a milestone page
 

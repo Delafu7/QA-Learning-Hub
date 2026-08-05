@@ -1,0 +1,109 @@
+---
+title: "Étape 3 — Playwright Avancé et Testing d'APIs"
+sidebar_position: 4
+description: Simulation réseau, accessibilité, régression visuelle, exploitation de CI, triage d'instabilité, et testing d'API comme discipline propre.
+---
+
+import { milestones } from '@site/src/data/milestones';
+
+# Étape 3 — Playwright Avancé et Testing d'APIs
+
+<LevelBadge level="advanced" /> <TimeEstimate minutes={15} />
+
+**Objectif.** Passer de l'écriture de tests individuels à l'exploitation d'une vraie suite :
+simuler délibérément des conditions réseau, exécuter la suite correctement en CI,
+diagnostiquer l'instabilité avec de vraies preuves, réviser le code d'automatisation de
+façon critique, et tester les API comme une discipline à part entière, pas seulement comme
+un raccourci de configuration d'UI.
+
+**Durée typique.** 4–6 semaines — c'est la plus grande étape en nombre de jalons et en
+profondeur de contenu, couvrant les Niveaux 3–4 de Playwright plus l'ensemble du parcours de
+Testing d'API.
+
+**Prérequis.** [Étape 2 — Cœur de Playwright](/roadmap/stage-2-playwright-core). Tout ici
+suppose une mécanique Playwright déjà confortable et fluide — cette étape porte sur la
+pratique professionnelle et la technique avancée, pas la syntaxe de base.
+
+## Ce que vous apprendrez
+
+- [Interception et simulation de réseau](/playwright/level-3-advanced/network-interception),
+  [testing d'accessibilité](/playwright/level-3-advanced/accessibility-testing), [testing
+  d'API avec la fixture `request`](/playwright/level-3-advanced/api-testing-with-playwright),
+  [testing de régression visuelle](/playwright/level-3-advanced/visual-regression), [testing
+  de composants, émulation mobile, et contextes
+  multiples](/playwright/level-3-advanced/component-mobile-multi-context), et [reporters
+  personnalisés, traçage, et vidéo](/playwright/level-3-advanced/reporters-tracing-video).
+- [Exécuter Playwright en CI](/playwright/level-4-professional-practice/playwright-in-ci) —
+  l'image Docker, la mise en cache, le sharding, et la fusion de rapports pour de vrai.
+- Le [manuel de triage d'instabilité](/playwright/level-4-professional-practice/flakiness-triage-playbook)
+  — un processus reproductible, pas une supposition.
+- [Maintenabilité et révision de PR](/playwright/level-4-professional-practice/maintainability-and-pr-review)
+  et le [catalogue complet d'anti-patrons](/playwright/level-4-professional-practice/anti-patterns-catalogue).
+- [Performance de la suite](/playwright/level-4-professional-practice/suite-performance) —
+  ce qui rend réellement une suite lente, et quoi faire à ce sujet.
+- L'ensemble du parcours [Testing d'API](/api-testing) : [fondamentaux
+  HTTP](/api-testing/http-fundamentals), [validation de contrat vs.
+  schéma](/api-testing/contract-and-schema-validation), [testing des flux
+  d'authentification](/api-testing/auth-flows), et [testing négatif](/api-testing/negative-testing).
+
+## Outils introduits
+
+Rien au-delà de Playwright lui-même et son outillage de reporting/traçage intégré — l'accent
+ici est mis sur la profondeur avec l'outil que vous connaissez déjà, pas l'amplitude à
+travers de nouveaux outils. L'amplitude d'outils est ce à quoi sert l'Étape 4.
+
+## Jalons
+
+<ProgressTracker milestones={milestones.filter((m) => m.roadmapStage === 'stage-3')} />
+
+<MilestoneGrid>
+  {milestones
+    .filter((m) => m.roadmapStage === 'stage-3')
+    .map((milestone) => (
+      <MilestoneCard key={milestone.id} milestone={milestone} />
+    ))}
+</MilestoneGrid>
+
+## Livrable de portfolio
+
+Étendez votre suite de l'Étape 2 (ou commencez-en une nouvelle) avec : un pipeline GitHub
+Actions fonctionnel exécutant la suite avec sharding et un artefact de rapport HTML fusionné
+([Jalon M11](/milestones/m11-ci-sharding-and-reporting)), au moins un test hybride
+API+UI ([Jalon M09](/milestones/m09-hybrid-api-ui-test)), et une note écrite décrivant
+comment vous avez diagnostiqué et corrigé un test instable réel ou délibérément introduit en
+utilisant le Trace Viewer ([Jalon M12](/milestones/m12-diagnose-flaky-trace-viewer)) — cette
+combinaison démontre l'_exploitation_ de suite, pas seulement l'écriture de tests, ce qui est
+ce qui différencie un candidat en automatisation de niveau intermédiaire d'un junior.
+
+## Signaux de préparation — vous êtes prêt pour l'Étape 4 quand
+
+<Checklist
+  id="stage-3-readiness"
+  items={[
+    "Je peux diagnostiquer un test instable à partir d'un fichier de trace sans deviner, en utilisant un processus reproductible",
+    "Ma suite s'exécute en CI avec une mise en cache sensée, et je peux expliquer la répartition local vs. CI des nouvelles tentatives/workers",
+    "Je peux réviser la PR d'automatisation de quelqu'un d'autre et identifier de vrais anti-patrons, pas seulement des remarques de style",
+    "Je peux expliquer la différence entre validation de contrat et de schéma, et quand chacune vaut l'investissement",
+  ]}
+/>
+
+## Pièges courants à cette étape
+
+- **Écrire une grande suite E2E sans jamais vérifier si une partie devrait plutôt se situer
+  au niveau API** — voir [Performance de la
+  Suite](/playwright/level-4-professional-practice/suite-performance) pour comprendre
+  pourquoi c'est généralement le plus grand levier sur une suite lente, plus grand que le
+  parallélisme.
+- **« Corriger » les tests instables avec une nouvelle tentative** au lieu d'utiliser le
+  véritable manuel de triage — traité directement dans [Déterminisme et
+  Instabilité](/automation-foundations/determinism-and-flakiness) et le [manuel de triage
+  d'instabilité](/playwright/level-4-professional-practice/flakiness-triage-playbook), mais
+  toujours l'un des raccourcis les plus courants du monde réel sous pression de délai.
+- **Traiter le testing d'API uniquement comme un raccourci de configuration d'UI** et ne
+  jamais construire de véritables suites de tests d'API autonomes — le parcours [Testing
+  d'API](/api-testing) est délibérément une discipline complète à part entière, pas
+  seulement une fonctionnalité de commodité de Playwright.
+
+## Étape suivante
+
+[Étape 4 — Outils et Pratique Professionnelle](/roadmap/stage-4-tools-and-professional-practice)

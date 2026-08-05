@@ -1,0 +1,240 @@
+---
+title: 'M20 — Capstone : concevoir une stratégie de test pour un produit réel'
+description: Combinez tout ce que vous avez appris sur ce site en une seule stratégie de test écrite pour un produit de votre choix.
+---
+
+# M20 — Capstone : concevoir une stratégie de test pour un produit réel
+
+<LevelBadge level="advanced" /> <TimeEstimate minutes={120} />
+
+**Parcours :** [Processus et Métier de la QA](/qa-process/test-plan-strategy) (capstone)
+
+## Objectifs d'apprentissage
+
+- Synthétiser la théorie du testing, le processus, le jugement d'automatisation, et la
+  connaissance des outils de tout ce site en un seul artefact écrit et cohérent.
+- Faire et justifier de vrais compromis stratégiques (quoi automatiser, quoi laisser manuel,
+  quel outillage adopter, quel risque accepter) plutôt que de lister chaque pratique
+  possible.
+- Produire un document qui pourrait véritablement orienter une vraie équipe, pas seulement
+  démontrer que vous avez lu le contenu.
+
+## Prérequis
+
+Ce capstone s'appuie délibérément sur l'ensemble du site. Avant de le tenter, vous devriez
+avoir travaillé au moins :
+
+- [Plan et stratégie de test](/qa-process/test-plan-strategy)
+- [Tests basés sur les risques](/testing-fundamentals/risk-based-testing)
+- [Pyramide, trophée et cornet de glace](/testing-fundamentals/test-pyramid-trophy-icecream)
+- [Quand automatiser](/automation-foundations/when-to-automate)
+- [Outils et Panorama Technologique](/tools) (au moins survoler les pages de catégorie
+  pertinentes pour votre produit choisi)
+- Idéalement, la plupart des autres jalons — ce capstone est censé se situer à la fin de
+  votre parcours, pas au début.
+
+## Scénario
+
+Choisissez **un** produit réel ou réaliste pour lequel concevoir une stratégie de test. Il
+est acceptable d'utiliser :
+
+- Un vrai projet open source que vous connaissez.
+- Une idée de produit inventée, tant qu'elle est suffisamment spécifique et détaillée pour
+  être raisonnée (pas « une application de réseau social » — choisissez de vraies
+  fonctionnalités principales, de vraies hypothèses d'échelle, de vraies contraintes).
+- Une version simplifiée d'un produit sur lequel vous travaillez réellement, si vous pouvez
+  le faire sans divulguer d'information confidentielle.
+
+Quel que soit votre choix, notez, en quelques phrases, ce que fait le produit, à peu près
+combien d'utilisateurs/à quelle échelle il opère, et une ou deux choses qui le rendent
+distinctif (une industrie réglementée, une audience mobile-first, un rythme de sortie serré,
+une petite équipe, etc.) — ce contexte est ce qui rend le reste de la stratégie spécifique
+plutôt que générique.
+
+## Tâches
+
+1. **Contexte produit** (comme décrit ci-dessus) — quelques phrases établissant pour quoi
+   vous écrivez une stratégie et pourquoi cela compte.
+2. **Évaluation des risques.** En utilisant la pensée [tests basés sur les
+   risques](/testing-fundamentals/risk-based-testing), identifiez les 3–5 zones à plus haut
+   risque de ce produit (combinaison la plus élevée de probabilité et d'impact d'échec) et
+   justifiez brièvement chacune.
+3. **Stratégie de niveaux et types de tests.** Décrivez, en termes de la forme [pyramide/
+   trophée/cornet de glace](/testing-fundamentals/test-pyramid-trophy-icecream) que vous
+   choisissez délibérément, approximativement quelle proportion de l'effort de test va à
+   chaque niveau (unitaire/composant, API/intégration, E2E/UI) et pourquoi cette forme
+   convient à ce produit spécifique — ne vous contentez pas de la « pyramide » par défaut
+   sans la justifier pour ce cas.
+4. **Stratégie d'automatisation.** En utilisant [Quand
+   automatiser](/automation-foundations/when-to-automate) et la [checklist des candidats à
+   l'automatisation](/automation-foundations/automation-candidate-checklist), identifiez ce
+   qui est automatisé, ce qui reste manuel/exploratoire, et pourquoi — relié aux zones de
+   risque de la tâche 2.
+5. **Choix d'outillage.** Choisissez des catégories d'outils spécifiques dans [Outils et
+   Panorama Technologique](/tools) dont la stratégie de ce produit a réellement besoin (pas
+   une liste exhaustive de chaque catégorie du site), et justifiez chaque choix par rapport
+   aux contraintes spécifiques de ce produit — taille d'équipe, budget, stack existante,
+   besoins de conformité, etc.
+6. **Portes de qualité CI.** Décrivez ce qui bloque réellement une sortie (une porte de
+   qualité spécifique, selon [Automatisation en CI](/automation-foundations/automation-in-ci))
+   par rapport à ce qui est suivi mais non bloquant, et pourquoi.
+7. **Ce que vous choisissez délibérément de NE PAS faire**, et pourquoi. Toute vraie
+   stratégie implique de laisser quelque chose de côté — nommez au moins deux choses que vous
+   ne priorisez pas consciemment, avec le raisonnement de compromis, pas juste un oubli.
+
+## Critères d'acceptation
+
+- Le document est spécifique au produit choisi — un lecteur ne devrait pas pouvoir substituer
+  un produit différent et sans rapport et voir la stratégie rester valable sans changement.
+- Chaque affirmation majeure (ceci est à haut risque, ceci est automatisé, cet outil vaut la
+  peine d'être adopté) a une raison énoncée reliée au contexte produit ou à l'évaluation des
+  risques, pas affirmée sans justification.
+- Les proportions de niveaux/types de tests sont un choix délibéré expliqué en termes de la
+  forme réelle de ce produit, pas un générique « toujours faire 70/20/10 ».
+- Les choix d'outillage sont cadrés sur de vrais besoins identifiés plus tôt dans le document,
+  pas une checklist de chaque catégorie d'outil existante.
+- La section 7 nomme de vrais compromis, pas du remplissage (« nous ne testerons pas
+  littéralement tout », ce qui est trivialement vrai de toute stratégie) — les omissions
+  devraient être des choses qu'une personne raisonnable pourrait contester, défendues par un
+  vrai raisonnement.
+- L'ensemble du document est suffisamment cohérent pour qu'un nouveau membre d'équipe puisse
+  le lire et comprendre à la fois quoi faire et pourquoi, pas juste une checklist d'activités.
+
+## Indices
+
+<details>
+<summary>Indice 1 — une longueur globale raisonnable</summary>
+
+Ceci n'est pas censé être exhaustif — un document de stratégie véritablement utile pour une
+vraie équipe fait souvent 1 500–3 000 mots, pas un manuel d'instructions. Si une section
+devient très longue, c'est souvent un signe qu'elle dérive vers un _plan_ de test trop
+détaillé (voir [Plan et stratégie de test](/qa-process/test-plan-strategy) pour la
+distinction plan vs. stratégie) plutôt que de rester au niveau stratégique demandé par cet
+exercice.
+
+</details>
+
+<details>
+<summary>Indice 2 — un piège courant dans l'évaluation des risques</summary>
+
+Une évaluation des risques qui liste « la page de connexion », « la page de paiement », et
+« la page de paramètres » comme vos principaux risques, sans aucune différenciation, n'a
+généralement pas réellement raisonné sur la _probabilité_ et l'_impact_ séparément — elle a
+juste listé des fonctionnalités qui semblent importantes. Poussez chaque élément de risque à
+répondre : qu'est-ce qui pourrait spécifiquement mal tourner, quelle est la probabilité de
+cet échec spécifique, et qu'est-ce que cela coûterait réellement si cela se produisait
+(revenu perdu, sécurité, conformité, réputation, temps utilisateur gaspillé) ?
+
+</details>
+
+## Solution
+
+<details>
+<summary>Solution de référence (exemple travaillé, condensé)</summary>
+
+Ceci est un exemple travaillé condensé pour un produit hypothétique — **utilisez-le pour
+vérifier la forme et le style de raisonnement de votre document, pas comme un modèle à
+copier pour le contenu spécifique**, car le contexte de votre propre produit différera
+véritablement.
+
+```text
+Produit : Un petit outil SaaS B2B pour planifier les travailleurs postés, ~2 000 entreprises
+actives, petite équipe d'ingénierie (6 personnes), pas encore d'embauche QA dédiée — le
+testing est une responsabilité d'ingénierie partagée.
+
+Évaluation des risques :
+1. Logique de détection de conflit de poste (probabilité élevée de bugs de cas limites étant
+   donné la logique complexe de plages horaires chevauchantes ; impact élevé — un conflit
+   manqué signifie qu'une entreprise n'a littéralement personne de planifié pour un poste).
+2. Transitions d'état de facturation/abonnement (probabilité plus faible de bugs fréquents,
+   mais impact très élevé — les erreurs de facturation sont un problème de confiance et de
+   revenu).
+3. Livraison de notification (probabilité modérée d'échecs silencieux ; impact
+   modéré-élevé — une notification de rappel de poste manquée a de vraies conséquences en
+   aval pour la dotation réelle de l'entreprise).
+
+Stratégie de niveaux/types de tests :
+En forme de trophée, favorisant les tests au niveau intégration : la valeur principale de
+ce produit réside dans la logique métier (règles de conflit de poste, machine à états de
+facturation) qui se vérifie mieux au niveau API/service, pas l'UI. Les tests E2E/UI sont
+réservés à la poignée de flux utilisateur véritablement critiques et à fort trafic (créer
+un poste, voir le planning) — une petite équipe ne peut pas soutenir une grande suite E2E,
+et la majeure partie du risque réel se situe de toute façon sous la couche UI.
+
+Stratégie d'automatisation :
+- Logique de conflit de poste : fortement automatisée, niveau unitaire + intégration —
+  c'est exactement le genre de logique déterministe, à haute valeur, changeant fréquemment
+  que favorise la checklist des candidats à l'automatisation.
+- Transitions d'état de facturation : automatisées au niveau intégration contre un vrai mode
+  test sandboxé du fournisseur de paiement, pas simulé — la correction réelle de la machine
+  à états est le point, et la simuler retirerait exactement ce qui doit être vérifié.
+- Livraison de notification : un mélange — des vérifications automatisées qu'un *job* de
+  notification a été correctement déclenché et mis en file, mais la livraison/le rendu réels
+  à travers les clients e-mail restent une vérification manuelle ponctuelle périodique,
+  puisque l'automatisation complète de la livraison à travers chaque client e-mail est
+  disproportionnée pour la taille de cette équipe.
+
+Choix d'outillage :
+- GitHub Actions pour la CI (l'équipe héberge déjà sur GitHub — coût de changement nul).
+- Playwright pour la petite suite E2E soignée.
+- Une approche légère de gestion de tests open source (simples issues et labels GitHub, pas
+  un outil payant dédié) — l'équipe est trop petite pour justifier le coût d'un outil ALM
+  dédié pour l'instant ; à revoir si l'équipe ou le volume de cas de test croît
+  significativement.
+- Aucun outil de test de charge dédié adopté pour l'instant — l'échelle actuelle ne le
+  justifie pas ; un simple script k6 sera ajouté seulement une fois que de vraies données de
+  croissance suggéreront que c'est nécessaire.
+
+Portes de qualité CI :
+- Bloquant : tous les tests unitaires + intégration, et la petite suite E2E de chemin
+  critique, sur chaque PR.
+- Non bloquant mais suivi : résultats de vérification manuelle ponctuelle de livraison de
+  notification, journalisés dans un document partagé plutôt que de bloquer une sortie
+  spécifique.
+
+Délibérément non fait :
+- Ne pas construire encore une suite de régression visuelle dédiée — l'UI du produit est
+  utilitaire et change peu fréquemment ; le coût ne le justifie pas actuellement, et ceci
+  sera reconsidéré si l'équipe investit davantage dans le design visuel et que des
+  régressions deviennent plus visibles.
+- Ne pas poursuivre d'audit d'accessibilité formel au-delà des scans automatisés axe-core en
+  CI pour l'instant, étant donné la taille actuelle de l'équipe et la base de clientèle
+  actuelle du produit — c'est un vrai compromis reconnu, pas un oubli, et serait reconsidéré
+  si les exigences de conformité ou les demandes clients changeaient.
+```
+
+<Callout type="qa-insight">
+  Remarquez que cet exemple fait de vrais choix contestables — quelqu'un pourrait raisonnablement
+  être en désaccord avec le fait de traiter l'accessibilité comme moins prioritaire ici, ou avec le
+  fait de ne pas adopter d'outil de gestion de tests dédié. C'est le point : une véritable stratégie
+  prend position et la défend, plutôt que de se couvrir en essayant de faire un peu de tout. Votre
+  propre document devrait être similairement disposé à s'engager sur des choix spécifiques et
+  défendables pour *votre* produit choisi.
+</Callout>
+
+</details>
+
+## Objectifs bonus
+
+- Demandez à quelqu'un d'autre (un pair, un mentor, ou même une relecture attentive après un
+  jour d'absence) d'essayer de trouver des failles dans votre évaluation des risques ou votre
+  section « délibérément non fait » — une stratégie qui survit à une véritable contestation
+  est un signal plus fort de compréhension réelle qu'une qui semble complète isolément.
+- Transformez ce document en pièce de portfolio : beaucoup de candidats peuvent décrire des
+  frameworks de test ; bien moins peuvent produire un document de stratégie cohérent et
+  justifié — c'est exactement le genre d'artefact qui vaut la peine d'être prêt à discuter en
+  entretien.
+
+## Liste d'auto-évaluation
+
+<Checklist
+  id="m20-self-assessment"
+  items={[
+    "La stratégie est spécifique à mon produit choisi, pas assez générique pour s'appliquer à n'importe quel produit sans changement",
+    'Chaque affirmation majeure a une justification énoncée, spécifique au produit',
+    'Mes proportions de niveaux/types de tests sont un choix délibéré et expliqué, pas un défaut',
+    "Mes choix d'outillage sont cadrés sur de vrais besoins, pas une checklist exhaustive",
+    "J'ai nommé de vrais compromis défendables dans ce que je NE priorise PAS",
+    "Un nouveau membre d'équipe pourrait lire ceci et comprendre à la fois quoi faire et pourquoi",
+  ]}
+/>

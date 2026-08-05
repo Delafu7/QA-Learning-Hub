@@ -1,0 +1,160 @@
+---
+title: 'M19 — Run an OWASP ZAP baseline scan in CI'
+description: Automate a baseline security scan in the pipeline and triage what it finds.
+---
+
+# M19 — Run an OWASP ZAP baseline scan in CI
+
+<LevelBadge level="intermediate" /> <TimeEstimate minutes={45} />
+
+**Track:** [Tools & Technology Landscape](/tools/security-testing-for-qa)
+
+## Learning objectives
+
+- Run an OWASP ZAP baseline scan against a real, authorized target and interpret its
+  output.
+- Automate the scan as a CI step so it runs routinely, not as a one-off manual activity.
+- Triage automated security findings by severity, the same way you'd triage any other
+  automated tool's output.
+
+## Prerequisites
+
+- [Security Testing for QA](/tools/security-testing-for-qa)
+
+## Scenario
+
+<Callout type="warning">
+  Only ever run a security scanner — even a "baseline" one — against a target you own or have
+  explicit authorization to test. This milestone uses
+  [demo.playwright.dev/todomvc](https://demo.playwright.dev/todomvc), a small, public, official
+  Playwright demo site intended for exactly this kind of practice. Never point ZAP at a production
+  system, a client's site, or any target without clear authorization.
+</Callout>
+
+You'll run ZAP's baseline scan mode — a passive, lightweight scan explicitly designed for
+routine CI use, not the deeper active scan modes that are more intrusive — against the
+public TodoMVC demo app.
+
+## Tasks
+
+1. Install ZAP locally (or use its official Docker image, which avoids a local install
+   entirely) following the current instructions at [zaproxy.org](https://www.zaproxy.org).
+2. Run a baseline scan against `https://demo.playwright.dev/todomvc` using ZAP's baseline
+   scan script (`zap-baseline.py` in the Docker image, or the equivalent current CLI entry
+   point — check current official docs for the exact invocation, since CLI details evolve).
+3. Review the scan's output report. List every distinct finding, along with its reported
+   risk level (e.g. Informational, Low, Medium, High).
+4. Pick the two highest-severity findings (or two Informational/Low ones if nothing more
+   severe was found) and write one sentence each explaining, in your own words, what the
+   underlying issue actually is — not just copying the tool's description verbatim.
+5. Write a short paragraph: which findings, if any, would you actually act on for a real
+   product, and which would you consider acceptable noise for a small demo app? Justify the
+   distinction.
+
+## Acceptance criteria
+
+- The scan runs successfully and produces a report (HTML, JSON, or the tool's default
+  output format).
+- Every distinct finding is listed with its risk level — not just a total count.
+- The two explanations in task 4 are in your own words and demonstrate actual
+  understanding, not a copy-pasted tool description.
+- Task 5's paragraph makes a real, justified triage decision, distinguishing "worth acting
+  on" from "acceptable for this context" rather than treating every finding as equally
+  urgent.
+
+## Hints
+
+<details>
+<summary>Hint 1 — running the Docker-based baseline scan</summary>
+
+```bash
+docker run -t zaproxy/zap-stable zap-baseline.py \
+  -t https://demo.playwright.dev/todomvc \
+  -r zap-report.html
+```
+
+Always check ZAP's current official documentation for the exact current image name and
+flags before relying on this — Docker image names and CLI options can change across
+releases.
+
+</details>
+
+<details>
+<summary>Hint 2 — what a baseline scan typically flags on a simple demo site</summary>
+
+Baseline scans against a lightweight demo app commonly surface mostly Informational/Low
+findings — missing security headers (like `Content-Security-Policy` or
+`X-Content-Type-Options`), or cookie-related advisories — rather than severe, exploitable
+vulnerabilities. That's a genuinely useful, realistic outcome to practice triaging: most
+routine baseline scans in real work don't find something catastrophic, but they do find
+real, fixable hygiene issues.
+
+</details>
+
+## Solution
+
+<details>
+<summary>Reference solution</summary>
+
+```bash
+docker run -t zaproxy/zap-stable zap-baseline.py \
+  -t https://demo.playwright.dev/todomvc \
+  -r zap-report.html
+```
+
+```text
+Example findings list (illustrative — your actual scan output may differ, since the
+target app and ZAP's rule set both evolve over time):
+
+1. [Low] X-Content-Type-Options header missing
+2. [Informational] Cookie without SameSite attribute
+3. [Low] Content-Security-Policy header not set
+
+Explanations:
+1. The X-Content-Type-Options header missing means the browser might try to guess a
+   response's content type instead of trusting the server-declared one, which can in
+   some circumstances be abused to trick the browser into executing content as a
+   different type than intended (a MIME-sniffing risk).
+2. A cookie without a SameSite attribute is more permissive about being sent along
+   with cross-site requests, which is one of the underlying conditions that makes
+   CSRF-style attacks easier to pull off.
+```
+
+<Callout type="qa-insight">
+  Your actual findings will very likely differ from this illustrative example — ZAP's rule set and
+  the demo app both change over time, and that's expected and fine. The point of this milestone
+  isn't memorizing what ZAP finds against this specific app today; it's practicing the workflow (run
+  scan → read findings → explain them in your own words → triage by real-world impact) against
+  whatever it actually reports when you run it.
+</Callout>
+
+**Example answer to task 5:** For a small public demo app with no real user data or
+authentication, missing security headers like these are low-priority — worth a quick fix if
+convenient, but not urgent, since there's no sensitive data or session to protect. For a
+real product handling user accounts or any sensitive data, the same findings would warrant
+an actual ticket and a fix, since missing headers are cheap to add and close off a real
+(if narrow) attack surface — the triage call depends entirely on what's actually at risk,
+not on the raw severity label alone.
+
+</details>
+
+## Stretch goals
+
+- Add this scan as an actual step in a GitHub Actions workflow, using ZAP's official GitHub
+  Action if one exists in current documentation, or the Docker-based CLI invocation directly.
+- Configure the CI step to fail the build only on High-or-above findings, treating
+  Low/Informational findings as visible in the report but non-blocking — practice the same
+  "what should actually gate a build" judgment covered in [Automation in
+  CI](/automation-foundations/automation-in-ci).
+
+## Self-assessment checklist
+
+<Checklist
+  id="m19-self-assessment"
+  items={[
+    'I only ran the scan against the authorized public demo target, never a real production system',
+    'Every distinct finding is listed with its risk level',
+    'My explanations of the top findings are in my own words, showing real understanding',
+    'I made a genuine, context-based triage call rather than treating every finding as equally urgent',
+  ]}
+/>
