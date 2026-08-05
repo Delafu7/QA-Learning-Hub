@@ -165,6 +165,18 @@ trenchcoat
 deprioritized
 deprioritizing
 deprioritizable
+automatable
+Automatable
+assertable
+pushback
+gatekeeping
+showable
+driftable
+diffable
+scriptable
+thresholding
+browsable
+pentest
 
 # British/international spelling variants used in some pages
 artefact
@@ -173,6 +185,11 @@ Artefacts
 organisation
 Organisation
 prioritisation
+specialisation
+Specialisation
+specialised
+Specialised
+specialise
 
 # Demo APIs and public test sites referenced in examples
 dummyjson
@@ -182,6 +199,7 @@ herokuapp
 tomsmith
 emilyspass
 Noob
+zaproxy
 
 # Book/author names in the reading list
 Hendrickson
@@ -191,3 +209,45 @@ Meszaros
 Dodds
 Cohn
 MTTR
+
+# Roles / acronyms
+SDET
+MGMT
+fintech
+bootcamp
+
+# Tools & Technology Landscape vendors, products, and their doc-domain names
+dequelabs
+deque
+webaim
+Reqnroll
+reqnroll
+vitalets
+saucelabs
+lambdatest
+jmeter
+Katalon
+katalon
+mabl
+Testim
+testim
+Tricentis
+tricentis
+Toxiproxy
+toxiproxy
+chaostoolkit
+allurereport
+reportportal
+datadoghq
+portswigger
+fakerjs
+testrail
+getxray
+smartbear
+qtest
+
+# Literal stub-notice text quoted for documentation purposes
+Traducción
+Traduction
+curso
+cours
